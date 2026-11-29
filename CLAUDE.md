@@ -614,8 +614,9 @@ order) and before the options window and bootstrap.
   tooltip lists them: the leader (`GetSearchResultLeaderInfo`) at any size, then, only when `numMembers` is plainly at
   most 10, the members whose `isLeader` is plainly false; the getters are `SecretInChatMessagingLockdown` and
   `MayReturnNothing`, so the ID, each whole return and each field is read plain or not at all; a name plain and
-  non-blank, else no row; `areaName` (LfgSearchResultPlayerInfo's, unused by Blizzard) plain and non-blank with `|`
-  escaped, else "Unknown" in grey; the class colour from `C_ClassColor`. None known: no box. **The box**
+  non-blank and `areaName` (LfgSearchResultPlayerInfo's, unused by Blizzard) plain and non-blank with `|` escaped,
+  else no row (#167: measured 2026-11-29, 71139, the client fills `areaName` for a solo player and a group's leader,
+  never the other members); the class colour from `C_ClassColor`. No row: no box. **The box**
   (`GlassPearlsLFGLocations`, UIParent child, `TooltipBackdropTemplate`, strata TOOLTIP, click-through, clamped): drawn
   by the hook only while on and both the tooltip and `LFGBrowseFrame` read plainly visible (the tooltip is a UIParent
   child: closing the finder or a tab switch may leave it shown), at least the tooltip's width; hidden by either
@@ -623,7 +624,7 @@ order) and before the options window and bootstrap.
   `UpdateAndShow` shows it again. Below the tooltip; else above; else beside it, right then left; else invisible (alpha 0, still
   shown so its update can place it), never over the tooltip, which clamping would do (Codex on #166); screen pixels,
   plain, the vertical edges unreadable: below, the horizontal ones: invisible; chosen by the `OnUpdate` too since Blizzard anchors the tooltip right after the
-  hook. Unmeasured until checked in game: which `areaName` the client fills.
+  hook. Unmeasured until checked in game: the placement cases.
 - **`Pearls\Sparkle.lua`**: quest loot sparkle (#44, pearl `sparkle`, Loot & Bags > Loot, **off** by default; its
   trade-off is in `desc`; its one setting, and panel, are the stars', below). `SP.WANTED`: `outlineModeShowLootEffectWhenDisabled` "1" and
   the four outline modes "0" (a reference addon's facts). Applied out of combat at Enable, each loading screen
