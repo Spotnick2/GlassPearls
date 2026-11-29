@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: LFGWhoProbe
+## Notes: Throwaway probe for Glass Pearls #168: exact /who from a group finder row click and a key, where the answer goes. A ForeverProbe module: /fp lfgwho
+## Author: Spotnick
+## Version: dev
+## Dependencies: ForeverProbe
+## OptionalDeps: GlassPearls
+## SavedVariables: LFGWhoProbeDB
+## X-FP-Globals: LFGWhoProbeKey
+
+LFGWhoProbe.lua
