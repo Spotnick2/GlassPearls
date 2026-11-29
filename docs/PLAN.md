@@ -567,8 +567,8 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
 **Group finder locations (#165)** (the group finder's Browse page, a solo listing and a group listing)
 - [ ] `areaName` is filled for a solo player, a group's leader and its other members (which ones): the box
       lists each, "Unknown" for those the client leaves out.
-- [ ] The box sits under Blizzard's tooltip at its width, above it near the bottom of the screen; no
-      overlap, no flicker beyond a frame.
+- [ ] The box sits under Blizzard's tooltip at its width, above it near the bottom of the screen, beside
+      it when neither fits (a 10-person group on a small screen); never over it, no flicker beyond a frame.
 - [ ] Closing the finder or switching tabs while hovering hides the box; reopening doesn't bring it back.
 - [ ] Row selection, Invite, Send Message and the right-click menu still work; Bugsy shows no taint
       naming GlassPearls.

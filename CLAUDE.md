@@ -620,8 +620,9 @@ order) and before the options window and bootstrap.
   by the hook only while on and both the tooltip and `LFGBrowseFrame` read plainly visible (the tooltip is a UIParent
   child: closing the finder or a tab switch may leave it shown), at least the tooltip's width; hidden by either
   `OnHide`, `Disable`, and its own `OnUpdate` (only while shown) when that stops being true; only a fresh
-  `UpdateAndShow` shows it again. Below the tooltip; above only when below doesn't fit and above does (screen pixels,
-  plain; anything unreadable: below), chosen by the `OnUpdate` too since Blizzard anchors the tooltip right after the
+  `UpdateAndShow` shows it again. Below the tooltip; else above; else beside it, right then left; else invisible (alpha 0, still
+  shown so its update can place it), never over the tooltip, which clamping would do (Codex on #166); screen pixels,
+  plain, the vertical edges unreadable: below, the horizontal ones: invisible; chosen by the `OnUpdate` too since Blizzard anchors the tooltip right after the
   hook. Unmeasured until checked in game: which `areaName` the client fills.
 - **`Pearls\Sparkle.lua`**: quest loot sparkle (#44, pearl `sparkle`, Loot & Bags > Loot, **off** by default; its
   trade-off is in `desc`; its one setting, and panel, are the stars', below). `SP.WANTED`: `outlineModeShowLootEffectWhenDisabled` "1" and

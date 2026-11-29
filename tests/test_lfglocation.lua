@@ -179,7 +179,8 @@ check(p[1] == "TOPLEFT" and p[3] == "BOTTOMLEFT", "room below again: back below,
 tip._top, tip._bottom = 995, 10
 WoW.tick(0.1)
 p = box()._points[1]
-check(p[1] == "TOPLEFT", "room nowhere: below")
+check(p[1] == "TOPLEFT" and box():GetAlpha() == 0, "room nowhere, the sides unreadable: invisible, never over it")
+check(shown(), "  still shown, so its update can place it later")
 tip._top, tip._bottom = 90, WoW.Secret("bottom")
 WoW.tick(0.1)
 p = box()._points[1]
@@ -199,8 +200,33 @@ WoW.tick(0.1)
 eq(box()._points[1][1], "BOTTOMLEFT", "  an exact fit above: above")
 tip._top = 1000 - LL.GAP - h + 1
 WoW.tick(0.1)
-eq(box()._points[1][1], "TOPLEFT", "  one pixel short above too: below")
-tip._top, tip._bottom, UIParent._top = nil, nil, nil
+eq(box()._points[1][1], "TOPLEFT", "  one pixel short above too, the sides unreadable: none")
+eq(box():GetAlpha(), 0, "  invisible")
+
+-- Neither below nor above (Codex on #166: 10 rows, a 600-tall screen, the tooltip from 140 to 460): beside it,
+-- right first, then left; no room anywhere: invisible.
+UIParent._top, UIParent._right = 600, 1000
+WoW.lfg[14] = group(10)
+WoW.hoverListing(14)
+tip._top, tip._bottom, tip._left, tip._right = 460, 140, 300, 520
+WoW.tick(0.1)
+p = box()._points[1]
+check(p[1] == "TOPLEFT" and p[2] == tip and p[3] == "TOPRIGHT" and p[4] == LL.GAP, "neither fits: right of the tooltip")
+eq(box():GetAlpha(), 1, "  visible")
+tip._left, tip._right = LL.GAP + box():GetWidth(), 1000 - box():GetWidth()
+WoW.tick(0.1)
+p = box()._points[1]
+check(p[1] == "TOPRIGHT" and p[3] == "TOPLEFT" and p[4] == -LL.GAP, "  no room right: left of it, an exact fit")
+tip._left = LL.GAP + box():GetWidth() - 1
+WoW.tick(0.1)
+check(box():GetAlpha() == 0 and shown(), "  no room on any side: invisible, still shown")
+tip._top = 900
+UIParent._top = 1000
+tip._bottom = LL.GAP + box():GetHeight()
+WoW.tick(0.1)
+check(box()._points[1][1] == "TOPLEFT" and box()._points[1][3] == "BOTTOMLEFT" and box():GetAlpha() == 1,
+    "  room below again: below and visible")
+tip._top, tip._bottom, tip._left, tip._right, UIParent._top, UIParent._right = nil, nil, nil, nil, nil, nil
 
 -- Wider than the tooltip: the zone column after the widest name, the box around the widest zone.
 WoW.lfg[13] = { members = {

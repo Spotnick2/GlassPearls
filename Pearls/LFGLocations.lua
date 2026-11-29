@@ -9,7 +9,8 @@
 -- optional areaName, which Blizzard's UI never shows.
 --
 -- Our box is a UIParent child anchored to the tooltip, below it, or above it
--- when below doesn't fit. It shows only while the pearl is on and both the
+-- when below doesn't fit, beside it when neither does, and invisible when
+-- nothing clear is left (never over the tooltip). It shows only while the pearl is on and both the
 -- tooltip and the browse page (LFGBrowseFrame) read plainly visible: the
 -- tooltip is a UIParent child, so a tab switch or the finder closing may leave
 -- it shown. Hidden at once by either frame's OnHide and by Disable, and by its
@@ -119,9 +120,12 @@ local function edge(f, method)
     if e and s then return e * s end
 end
 
--- "below", or "above" when only above fits; "below" when anything can't be read.
+-- Where the box goes without covering the tooltip: "below", else "above", else
+-- beside it ("right", else "left"), else "none" (kept shown but invisible, so
+-- its update can place it once the tooltip moves; clamping would otherwise
+-- push it over the tooltip). "below" when the vertical edges can't be read.
 function LL.Side(tip)
-    local h = edge(box, "GetHeight")
+    local h, w = edge(box, "GetHeight"), edge(box, "GetWidth")
     local bottom, top = edge(tip, "GetBottom"), edge(tip, "GetTop")
     local screenTop = edge(UIParent, "GetTop")
     local s = plain(ask(box.GetEffectiveScale, box), "number")
@@ -129,7 +133,11 @@ function LL.Side(tip)
     local gap = LL.GAP * s
     if bottom - gap - h >= 0 then return "below" end
     if top + gap + h <= screenTop then return "above" end
-    return "below"
+    local left, right, screenRight = edge(tip, "GetLeft"), edge(tip, "GetRight"), edge(UIParent, "GetRight")
+    if not (w and left and right and screenRight) then return "none" end
+    if right + gap + w <= screenRight then return "right" end
+    if left - gap - w >= 0 then return "left" end
+    return "none"
 end
 
 local function place(tip, side)
@@ -138,9 +146,14 @@ local function place(tip, side)
     box:ClearAllPoints()
     if side == "above" then
         box:SetPoint("BOTTOMLEFT", tip, "TOPLEFT", 0, LL.GAP)
-    else
+    elseif side == "right" then
+        box:SetPoint("TOPLEFT", tip, "TOPRIGHT", LL.GAP, 0)
+    elseif side == "left" then
+        box:SetPoint("TOPRIGHT", tip, "TOPLEFT", -LL.GAP, 0)
+    else                                               -- below, and none's anchor
         box:SetPoint("TOPLEFT", tip, "BOTTOMLEFT", 0, -LL.GAP)
     end
+    box:SetAlpha(side == "none" and 0 or 1)
 end
 
 local function hide()
