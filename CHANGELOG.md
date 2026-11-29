@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.4.0 - 2026-11-28
+
+An Update ranks button in the spellbook.
 
 - **Low spell ranks**: an Update ranks button in your spellbook (bottom left) checks your action bars and
   puts the highest rank on them in one click, whenever you like; what it can't change (macros) is listed.
