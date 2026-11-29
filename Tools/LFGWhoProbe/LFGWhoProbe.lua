@@ -93,9 +93,31 @@ local mode            -- the current step's kind: what a key press or a click do
 local obs = {}        -- kind -> the attempt (memory only; the log keeps the lines)
 local current         -- the attempt listening now
 
+-- The who list as the API holds it now: whether its first entry is the queried
+-- player, and the area. Read in the chat route too (round 2): no event says so.
+local function readList(a, label)
+    local fl = rawget(_G, "C_FriendList")
+    local n, total
+    if fl then
+        local ok, x, y = pcall(fl.GetNumWhoResults)
+        if ok then n, total = plain(x, "number"), plain(y, "number") end
+    end
+    local info = n and n >= 1 and fl and ask(fl.GetWhoInfo, 1)
+    local match, area
+    if type(info) == "table" then
+        local full = plain(info.fullName, "string")
+        match = full ~= nil and full == a.name
+        area = plain(info.area, "string")
+    end
+    local line = ("%s: %s of %s match=%s area=%s"):format(label, Show(n), Show(total), Show(match), Show(area))
+    a.lists[#a.lists + 1] = line
+    say("LIST " .. a.kind .. " " .. line)
+end
+
 local function finish(a)
     if a.done then return end
     a.done = true
+    readList(a, "at the end")
     a.after = finder()
     if a.setUi and visible(rawget(_G, "LFGWhoListFrame")) ~= true then
         local fl = rawget(_G, "C_FriendList")
@@ -107,6 +129,7 @@ local function finish(a)
         Show(a.whoArea), Show(a.expected), Show(a.areaMatch), Show(a.lineHasName), Show(a.lineHasZone),
         finderText(a.before), a.atReply and finderText(a.atReply) or "none", finderText(a.after),
         a.setUi and (" restoredRoute=" .. Show(a.restored)) or "")
+        .. " lists[" .. table.concat(a.lists, "; ") .. "]"
     say("RESULT " .. a.summary)
     if current == a then current = nil end
 end
@@ -118,14 +141,15 @@ local function begin(kind, how, name, expected, extra)
     if type(name) ~= "string" then say("ATTEMPT " .. kind .. ": no name to look up"); return end
     local filter, linked = exact(name)
     local a = { kind = kind, how = how, at = GetTime(), name = name, linked = linked, expected = expected, before = finder(),
-        whoUpdates = 0, system = {}, extra = extra }
+        whoUpdates = 0, system = {}, lists = {}, extra = extra }
     obs[kind] = a
+    readList(a, "before")
     say(("ATTEMPT %s via %s: name %s seps[%s] linked seps[%s] tag=%s %s"):format(kind, how, Shape(name), seps(name),
         seps(linked), Show(rawget(_G, "WHO_TAG_EXACT")), extra or ""))
     if not filter then a.sendOk = false; a.sendErr = linked; finish(a); return end
     current = a
     local fl = rawget(_G, "C_FriendList")
-    if kind == "ui" then
+    if kind == "ui" or kind == "ui2" then
         a.setUi = true
         local ok, err = pcall(fl.SetWhoToUi, true)
         say("SetWhoToUi(true): " .. Show(ok) .. " " .. Show(err))
@@ -191,6 +215,7 @@ listen:SetScript("OnEvent", function(_, event, msg)
             shown = Shape(text)
         end
         a.system[#a.system + 1] = shown
+        readList(a, "at line " .. #a.system)
         say(("CHAT_MSG_SYSTEM for %s: hasName=%s hasZone=%s raw link=%s: %s"):format(a.kind, Show(hasName),
             Show(hasZone), Show(msg:find("|Hplayer:", 1, true) ~= nil), shown))
     end
@@ -198,10 +223,10 @@ end)
 
 -- What a key press does in each step.
 local function onKey()
-    if mode == "self" or mode == "ui" then
+    if mode == "self" or mode == "ui" or mode == "ui2" then
         begin(mode, "key", selfName(), zoneNow())
-    elseif mode == "nobody" then
-        begin("nobody", "key", NOBODY, nil)
+    elseif mode == "nobody" or mode == "nobody2" then
+        begin(mode, "key", NOBODY, nil)
     else
         say("KEY pressed with no step armed for it (" .. Show(mode) .. ")")
     end
@@ -209,7 +234,8 @@ end
 
 -- A listing row's left click: a member without a zone, else the leader.
 local function onRow(frame, button)
-    if mode ~= "click" or button ~= "LeftButton" then return end
+    if (mode ~= "click" and mode ~= "click2") or button ~= "LeftButton" then return end
+    local kind = mode
     local id = plain(frame.resultID, "number")
     local api = rawget(_G, "C_LFGList")
     if not id or not api then say("ROW click: no plain resultID"); return end
@@ -224,7 +250,7 @@ local function onRow(frame, button)
             if type(m) == "table" and plain(m.isLeader, "boolean") == false then
                 local name = plain(m.name, "string")
                 if name and name ~= "" then
-                    return begin("click", "row click", name, plain(m.areaName, "string"),
+                    return begin(kind, "row click", name, plain(m.areaName, "string"),
                         ("member %d of %d, its areaName %s, leader's %s"):format(i, n,
                             Show(plain(m.areaName, "string") ~= nil), Show(leaderArea ~= nil)))
                 end
@@ -232,7 +258,7 @@ local function onRow(frame, button)
         end
     end
     local name = type(leader) == "table" and plain(leader.name, "string") or nil
-    begin("click", "row click", name, leaderArea, ("the leader of %s, its areaName %s"):format(Show(n),
+    begin(kind, "row click", name, leaderArea, ("the leader of %s, its areaName %s"):format(Show(n),
         Show(leaderArea ~= nil)))
 end
 
@@ -359,6 +385,65 @@ Probe:Steps("who", {
       timeout = 300, wait = step("ui"), check = checked("ui"), leave = leaving("ui") },
     { text = "Did the group finder switch to its Who tab?", ask = true,
       leave = function() disarm() end },
+    { text = "Type /reload (or press Reload now) to save the results.", reload = true },
+})
+
+-- Round 2 (after "who", 2026-11-29): does the API's who list hold a chat-routed
+-- answer, and where does the finder reopen after a UI-routed one set its
+-- selectedTab to 3 under Browse?
+local reopen = {}   -- the reopen step's observation: hidden seen, then shown
+
+local function armStep(outcome) if outcome == "stopped" then disarm() end end
+
+Probe:Steps("who2", {
+    rev = 1,
+    title = "Exact /who, round 2 (#168)",
+    { text = "Open the group finder on its Browse page and search, so listings show. Out of combat.\n\n"
+        .. "The probe binds " .. KEY .. " while this runs.",
+      timeout = 600,
+      wait = function()
+          for k in pairs(obs) do obs[k] = nil end
+          current = nil
+          if visible(rawget(_G, "LFGBrowseFrame")) ~= true then return false, "Browse not shown" end
+          local rows, key = armRows(), armKey()
+          if not rows then return false, "group finder not loaded" end
+          if not key then return false, "in combat" end
+          return true, finderText(finder())
+      end,
+      leave = armStep },
+    { text = "On Browse: left-click a listing you didn't click last time, best a group of 2 or more.\n\n"
+        .. "The answer goes to chat as before; the probe reads the game's who list too. 8 seconds.",
+      timeout = 300, wait = step("click2"), check = checked("click2"), leave = leaving("click2") },
+    { text = "Wait 5 seconds, then press " .. KEY .. ": a name nobody has. Does the who list empty?",
+      timeout = 300, wait = step("nobody2"), check = checked("nobody2"), leave = leaving("nobody2") },
+    { text = "Wait 5 seconds, then press " .. KEY .. " on Browse: the answer goes to the window, as last time.",
+      timeout = 300, wait = step("ui2"), check = checked("ui2"), leave = leaving("ui2") },
+    { text = "Look at the finder's tabs at the bottom: is the Who tab drawn as the selected one, while the "
+        .. "Browse page still shows?", ask = true, screenshot = "tabs after a UI-routed who", leave = armStep },
+    { text = "Close the group finder, then open it again (same key or button).",
+      timeout = 300,
+      wait = function()
+          local p = rawget(_G, "LFGParentFrame")
+          if not reopen.hooked and type(p) == "table" and p.HookScript then
+              reopen.hooked = true
+              p:HookScript("OnHide", function() if reopen.watching then reopen.hidden = true end end)
+          end
+          reopen.watching = true
+          local shown = visible(p)
+          if shown == false then reopen.hidden = true end
+          if reopen.hidden and shown == true then
+              reopen.at = reopen.at or finderText(finder())
+              return true, "reopened: " .. reopen.at
+          end
+          return false, reopen.hidden and "closed; now open it" or "close it first"
+      end,
+      check = function()
+          if not reopen.at then return false, "not reopened" end
+          return true, reopen.at
+      end,
+      screenshot = "reopened",
+      leave = function(outcome) reopen.hidden, reopen.at, reopen.watching = nil, nil, nil; armStep(outcome) end },
+    { text = "Did it open on its Who tab?", ask = true, leave = function() disarm() end },
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
 })
 
