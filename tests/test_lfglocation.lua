@@ -1,8 +1,8 @@
 -- Group finder locations (#165): the hooks once the load-on-demand group finder
 -- exists (before or after Enable); the people as Blizzard's tooltip lists them
 -- (the leader at any size, then members plainly not the leader, up to 10);
--- every return and field plain or unread; "|" escaped; no box without a known
--- area; below the tooltip, above when only above fits; hidden with the
+-- every return and field plain or unread; only people with a zone (#167: the
+-- client gives a group's leader's only); "|" escaped; no box without one; below the tooltip, above when only above fits; hidden with the
 -- tooltip, the group finder closing, or the pearl off; nothing written on
 -- Blizzard's tooltip.
 dofile("tests/wow_stubs.lua")
@@ -59,6 +59,7 @@ WoW.lfg[2] = { members = {
     { name = "Cid", classFilename = "ROGUE", isLeader = false },
     { name = "Dee", classFilename = "MAGE", areaName = "Ironforge", isLeader = WoW.Secret("lead") },
     { name = "Eve", classFilename = "MAGE", areaName = "Darnassus" },
+    { name = "Gil", classFilename = "DRUID", areaName = "Teldrassil", isLeader = false },
 } }
 local deeLead = WoW.lfg[2].members[4].isLeader
 local realIsSecret, deeChecked = GP.API.IsSecret, 0
@@ -68,12 +69,21 @@ GP.API.IsSecret = function(v)
 end
 WoW.hoverListing(2)
 GP.API.IsSecret = realIsSecret
-eq(rows(), "Lead=Stormwind City,Bob=Duskwood,Cid=Unknown", "a group: leader, then plainly-not-leader members")
+eq(rows(), "Lead=Stormwind City,Bob=Duskwood,Gil=Teldrassil",
+    "a group: leader, then plainly-not-leader members, only those with a zone")
 check(deeChecked > 0, "  a secret isLeader checked for secrecy before any comparison")
-local grey = { box().rows[3].area:GetTextColor() }
-eq(grey[1], LL.GREY[1], "  an unknown zone in grey")
 local white = { box().rows[3].name:GetTextColor() }
-eq(white[1], 1, "  a class the client has no colour for: white")
+eq(white[2], 1, "  a class the client has no colour for: white")
+
+-- As measured (#167): a group's members come with no zone, so the leader's alone.
+WoW.lfg[15] = { members = {
+    { name = "Shae", classFilename = "MAGE", areaName = "Arathi Highlands", isLeader = true },
+    { name = "Sweet", classFilename = "PRIEST", isLeader = false },
+    { name = "Disa", classFilename = "MAGE", isLeader = false },
+    { name = "Yuma", classFilename = "MAGE", isLeader = false },
+    { name = "Vento", classFilename = "MAGE", isLeader = false } } }
+WoW.hoverListing(15)
+eq(rows(), "Shae=Arathi Highlands", "a measured group: the leader's zone alone, no Unknown rows")
 
 -- Row A to row B without a leave: redrawn.
 WoW.hoverListing(1)
@@ -135,7 +145,7 @@ C_LFGList.GetSearchResultLeaderInfo = function() return WoW.Secret("leader") end
 WoW.hoverListing(1)
 check(not shown(), "a secret leader return on a solo listing: no box")
 WoW.hoverListing(2)
-eq(rows(), "Bob=Duskwood,Cid=Unknown", "  a group keeps its readable members")
+eq(rows(), "Bob=Duskwood,Gil=Teldrassil", "  a group keeps its readable members")
 C_LFGList.GetSearchResultLeaderInfo = realLeader
 WoW.lfg[7] = { leader = { name = WoW.Secret("n"), areaName = "Duskwood" }, members = {} , numMembers = 1 }
 WoW.hoverListing(7)
@@ -145,10 +155,10 @@ WoW.hoverListing(8)
 eq(rows(), "Lead=Stormwind City", "a secret member count: the leader alone")
 WoW.lfg[9] = { leader = false, members = WoW.lfg[2].members }
 WoW.hoverListing(9)
-eq(rows(), "Bob=Duskwood,Cid=Unknown", "no leader info: the members, the flagged leader skipped")
+eq(rows(), "Bob=Duskwood,Gil=Teldrassil", "no leader info: the members, the flagged leader skipped")
 WoW.lfg[10] = { members = WoW.lfg[2].members, playerThrows = { [1] = true } }
 WoW.hoverListing(10)
-eq(rows(), "Lead=Stormwind City,Cid=Unknown", "one member's read throwing: that row skipped")
+eq(rows(), "Lead=Stormwind City,Gil=Teldrassil", "one member's read throwing: that row skipped")
 
 -- The 10-member rule: 10 listed, 11 the leader alone.
 local function group(n)
