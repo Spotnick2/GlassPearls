@@ -133,8 +133,13 @@ end
 -- The player's class (UnitClass, documented) and its colour (C_ClassColor).
 WoW.class = "MAGE"
 function UnitClass(unit) if unit == "player" then return "Mage", WoW.class, 8 end end
+-- WoW.classColors[classFile] = a secret, or nil (an unknown class): a test's other classes (#165).
+WoW.classColors = {}
 C_ClassColor = { GetClassColor = function(class)
     if class == "MAGE" then return { r = 0.25, g = 0.78, b = 0.92 } end
+    if class == "WARRIOR" then return { r = 0.78, g = 0.61, b = 0.43 } end
+    if class == "PRIEST" then return { r = 1, g = 1, b = 1 } end
+    return WoW.classColors[class]
 end }
 
 -- GameTooltip: its owner and lines, as text. SetOwner starts it over.
@@ -1296,6 +1301,7 @@ function Methods.GetID(w) return w._id or 0 end
 function Methods.GetLeft(w) return w._left end
 function Methods.GetRight(w) return w._right end   -- SimpleScriptRegionAPI (the bags-full side, #129)
 function Methods.GetTop(w) return w._top end
+function Methods.GetBottom(w) return w._bottom end   -- SimpleScriptRegionAPI (group finder locations' side, #165)
 
 local function gossipOptions()
     local g = WoW.gossip
@@ -2463,6 +2469,91 @@ function C_Container.GetContainerItemLink(bag, slot)
     local s = WoW.bags[bag] and WoW.bags[bag].items[slot]
     return s and WoW.itemLink(s.id)
 end
+
+--------------------------------------------------------------------------------
+-- Blizzard_GroupFinder_VanillaStyle (load on demand; Forever's group finder,
+-- AllowLoadGameType classic, camelot), for group finder locations (#165).
+-- C_LFGList.GetSearchResultInfo / GetSearchResultLeaderInfo /
+-- GetSearchResultPlayerInfo are documented in the 70959 dump
+-- (LfgSearchResultPlayerInfo: optional name, level, areaName; classFilename,
+-- isLeader); LFGBrowseSearchEntryTooltip_UpdateAndShow is in its _G walk.
+--   WoW.lfg[resultID] = { numMembers = n (default #members), members = { { name, classFilename,
+--     areaName, isLeader, level }, ... }, leader = { ... } | false (default: the member with
+--     isLeader, else members[1]; false: nil), throws = true (every read throws),
+--     info = false (GetSearchResultInfo nil), playerThrows = { [i] = true } }; any field may be a WoW.Secret
+--   WoW.loadGroupFinder(): LFGParentFrame, its LFGBrowseFrame, the tooltip frame and its UpdateAndShow (Blizzard_LFGVanilla_Browse.lua:578-875:
+--     sized in script from what it shows, then Show), then ADDON_LOADED. Once a session.
+--   WoW.hoverListing(resultID, row): LFGBrowseSearchEntry_OnEnter (:534-541): UpdateAndShow, then the
+--     tooltip's point, TOPLEFT to the row's TOPRIGHT (8, 38).
+--   WoW.leaveListing(): its OnLeave (:543-546): the tooltip hidden.
+--------------------------------------------------------------------------------
+
+WoW.lfg = {}
+local function lfgResult(id)
+    local r = WoW.lfg[id]
+    if r and r.throws then error("C_LFGList: refused") end
+    return r
+end
+local function lfgCopy(m)
+    if type(m) ~= "table" then return nil end
+    local c = {}
+    for k, v in pairs(m) do c[k] = v end
+    return c
+end
+C_LFGList = C_LFGList or {}
+C_LFGList.GetSearchResultInfo = function(id)
+    local r = lfgResult(id)
+    if not r or r.info == false then return nil end
+    local n = r.numMembers
+    if n == nil then n = #(r.members or {}) end
+    return { searchResultID = id, numMembers = n, isDelisted = r.isDelisted == true, hasSelf = r.hasSelf == true,
+        comment = "", activityIDs = {} }
+end
+C_LFGList.GetSearchResultLeaderInfo = function(id)
+    local r = lfgResult(id)
+    if not r or r.leader == false then return nil end
+    if r.leader ~= nil then return lfgCopy(r.leader) end
+    for _, m in ipairs(r.members or {}) do
+        if m.isLeader == true then return lfgCopy(m) end
+    end
+    return lfgCopy((r.members or {})[1])
+end
+C_LFGList.GetSearchResultPlayerInfo = function(id, i)
+    local r = lfgResult(id)
+    if r and r.playerThrows and r.playerThrows[i] then error("C_LFGList: refused") end
+    return r and lfgCopy((r.members or {})[i])
+end
+
+function WoW.loadGroupFinder()
+    if WoW.loadedAddOns.Blizzard_GroupFinder_VanillaStyle then return end
+    -- The browse page, a child of the finder's window (Classic/Blizzard_LFGVanilla_Browse.xml:364); the
+    -- tooltip is UIParent's (:304), so hiding the window leaves it shown.
+    LFGParentFrame = CreateFrame("Frame", "LFGParentFrame", UIParent)
+    LFGBrowseFrame = CreateFrame("Frame", "LFGBrowseFrame", LFGParentFrame)
+    local tip = CreateFrame("Frame", "LFGBrowseSearchEntryTooltip", UIParent, "TooltipBackdropTemplate")
+    LFGBrowseSearchEntryTooltip = tip
+    tip:SetFrameStrata("TOOLTIP")
+    tip:SetClampedToScreen(true)
+    tip:SetSize(200, 1)
+    tip:Hide()
+    function LFGBrowseSearchEntryTooltip_UpdateAndShow(self, resultID)
+        -- Only its shape: a read the test makes throw or secret still shows it, so the hook runs.
+        local ok, info = pcall(C_LFGList.GetSearchResultInfo, resultID)
+        local n = ok and not issecretvalue(info) and type(info) == "table" and info.numMembers
+        if type(n) ~= "number" or issecretvalue(n) then n = 1 end
+        self:SetWidth(220)
+        self:SetHeight(100 + 14 * math.min(n, 10))
+        self:Show()
+        WoW.lfgUpdates = (WoW.lfgUpdates or 0) + 1
+    end
+    WoW.loadedAddOns.Blizzard_GroupFinder_VanillaStyle = true
+    WoW.fire("ADDON_LOADED", "Blizzard_GroupFinder_VanillaStyle")
+end
+function WoW.hoverListing(id, row)
+    LFGBrowseSearchEntryTooltip_UpdateAndShow(LFGBrowseSearchEntryTooltip, id)
+    LFGBrowseSearchEntryTooltip:SetPoint("TOPLEFT", row or UIParent, "TOPRIGHT", 8, 38)
+end
+function WoW.leaveListing() LFGBrowseSearchEntryTooltip:Hide() end
 
 -- Strict globals: any read of an undefined global is an error, except the
 -- addon's own globals that are legitimately nil before first assignment.

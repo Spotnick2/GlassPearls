@@ -50,6 +50,7 @@ until PearlsProbe's steps 1-3 pass** and the code is adjusted to what they show.
 | #72 | Library books (pearl `books`): the books you still need on the world map and minimap, and a note when you come near one | built; the bank count, the pins and the hand spots wait for day one |
 | #93 | Library books' compass (setting `compass`): NodeRadar's compass toward the toast's book until reached, 150 yd away or no longer needed | built; the arrow's direction, the art and the drag wait for a check in game |
 | #77 | Invite from whispers (pearl `whisperinvite`, off by default): "inv" or "invite" from a Battle.net friend, friend or guild member (Recent Allies by option) sends a group invite | built; the invite calls, the Battle.net game account fields and the queue reads wait for day one |
+| #165 | Group finder locations (pearl `lfglocation`): where a listing's people are, under the group finder's tooltip | built; which `areaName` the client fills and the placement wait for a check in game |
 | #61 | Audit: the pearls that sell, buy, pick or destroy (Junk, Restock, AutoGossip, the bags-full delete) | done offline ([docs/AUDIT.md](AUDIT.md): 15 findings fixed, each with a witness test); its day-one lines are below, marked "audit #61" |
 | GlassUI#163 | Glass UI lists Glass Pearls as a dynamic member | Glass UI's session |
 
@@ -562,6 +563,15 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
       empty: then no sale warning is possible); the sold item's GUID then has no location, or a buyback one.
 - [ ] Disenchant: Esc and moving still cancel after the warning.
 - [ ] `/gpearls setguard` against the equipment manager.
+
+**Group finder locations (#165)** (the group finder's Browse page, a solo listing and a group listing)
+- [ ] `areaName` is filled for a solo player, a group's leader and its other members (which ones): the box
+      lists each, "Unknown" for those the client leaves out.
+- [ ] The box sits under Blizzard's tooltip at its width, above it near the bottom of the screen; no
+      overlap, no flicker beyond a frame.
+- [ ] Closing the finder or switching tabs while hovering hides the box; reopening doesn't bring it back.
+- [ ] Row selection, Invite, Send Message and the right-click menu still work; Bugsy shows no taint
+      naming GlassPearls.
 
 **The probe (#5):** its steps are added here by its PR.
 

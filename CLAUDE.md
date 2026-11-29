@@ -19,7 +19,7 @@ day-one checklist are [docs/PLAN.md](docs/PLAN.md).
 **Status: v1.4.0** (2026-11-28; v1.3.0 2026-11-22; v1.2.0 2026-11-19; v1.1.0 2026-11-18; v1.0.2 2026-11-17; v1.0.1 2026-11-16; v1.0.0, the first release, 2026-11-15); M1 (docs/PLAN.md): the options window and the look (#3) and settings sync
 (#4) and the first pearl, the bags-full helper (#6), are built, the second, map landmarks (#10), and the
 third, low spell ranks (#12), the fourth, junk selling and repair (#15), the fifth, the fixate alert (#17), and the sixth,
-uncrushable (#19), the seventh, buff alerts (#21), the eighth, the paladin tank reminders (#22), the ninth, the training reminder (#27), the tenth, restock (#14), the eleventh, the raid mark wheel (#34), the twelfth, auto gossip (#47), the thirteenth, faster loot (#36), the fourteenth, low-rank buffs (#42), the fifteenth, instance gear reminders (#43), and the sixteenth, hunter pet care (#38), and social automation (#37), easy delete (#40), quest loot sparkle (#44), trade summary (#45), train all (#39), the junk spotlight (#41), easy fishing (#64), library books (#72), invite from whispers (#77), untrained gear (#86), the world buff announcer (#104), gathering tracking (#110), waypoint routes (#139), the equipment set guard (#142), camp timers (#149); the day-one
+uncrushable (#19), the seventh, buff alerts (#21), the eighth, the paladin tank reminders (#22), the ninth, the training reminder (#27), the tenth, restock (#14), the eleventh, the raid mark wheel (#34), the twelfth, auto gossip (#47), the thirteenth, faster loot (#36), the fourteenth, low-rank buffs (#42), the fifteenth, instance gear reminders (#43), and the sixteenth, hunter pet care (#38), and social automation (#37), easy delete (#40), quest loot sparkle (#44), trade summary (#45), train all (#39), the junk spotlight (#41), easy fishing (#64), library books (#72), invite from whispers (#77), untrained gear (#86), the world buff announcer (#104), gathering tracking (#110), waypoint routes (#139), the equipment set guard (#142), camp timers (#149), group finder locations (#165); the day-one
 probe (#5) follows. The pearls that sell, buy, pick or destroy were audited offline (#61,
 [docs/AUDIT.md](docs/AUDIT.md): the property, the trace matrix, 15 findings with witness tests, the
 declared exceptions). Nothing
@@ -41,7 +41,7 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` → `Libs\LibAccountSync-1.
 `Pearls\MarkWheel.lua` → `Pearls\AutoGossipFrame.lua` → `Pearls\AutoGossip.lua` → `Pearls\FastLootFrame.lua` →
 `Pearls\FastLoot.lua` → `Pearls\LowBuffs.lua` → `Pearls\InstanceGearFrame.lua` → `Pearls\InstanceGear.lua` →
 `Pearls\PetCareFrame.lua` → `Pearls\PetCare.lua` → ... → `Pearls\Fishing.lua` → `Pearls\BooksFrame.lua` →
-`Pearls\Books.lua` → ... → `Pearls\WayFrame.lua` → `Pearls\Way.lua` → `Pearls\SetGuard.lua` → `Pearls\CampFrame.lua` → `Pearls\Camp.lua`)* →
+`Pearls\Books.lua` → ... → `Pearls\WayFrame.lua` → `Pearls\Way.lua` → `Pearls\SetGuard.lua` → `Pearls\CampFrame.lua` → `Pearls\Camp.lua` → `Pearls\LFGLocations.lua`)* →
 `Options.lua` → `Minimap.lua` → `GlassPearls.lua`. Pearls load after
 everything they may use (they register sets with settings sync at file scope; test_toc checks the
 order) and before the options window and bootstrap.
@@ -604,6 +604,25 @@ order) and before the options window and bootstrap.
 - **`Pearls\CampFrame.lua`**: its bars (one per view: icon, the client's name and the bag's "n/3", a
   `StatusBar` filled over the period, "m:ss" or "..." while waiting; click-through, draggable and raised above the options window (`FULLSCREEN_DIALOG`) during a test, its digits too,
   per character `camp`), its digits (`GameFont_Gigantic`, centre +260, click-through) and its panel.
+- **`Pearls\LFGLocations.lua`**: group finder locations (#165, pearl `lfglocation`, Social > Group, on by default; no
+  settings; Codex rounds to consensus). Forever's group finder is `Blizzard_GroupFinder_VanillaStyle` (load on demand;
+  the mainline one excludes camelot). **Hooks, once**, at `Enable` or a later `ADDON_LOADED` (any name, through
+  `API.RegisterEvents`, unregistered once hooked or off), when the global `LFGBrowseSearchEntryTooltip_UpdateAndShow`,
+  `LFGBrowseSearchEntryTooltip` and `LFGBrowseFrame` exist: `hooksecurefunc` on the function (a row's OnEnter and
+  Blizzard's refresh of a hovered row both call it by name), `HookScript("OnHide")` on the tooltip and the browse page.
+  Nothing written on Blizzard's tooltip (no field, size, point or child). **The people** (`LL.People`), as Blizzard's
+  tooltip lists them: the leader (`GetSearchResultLeaderInfo`) at any size, then, only when `numMembers` is plainly at
+  most 10, the members whose `isLeader` is plainly false; the getters are `SecretInChatMessagingLockdown` and
+  `MayReturnNothing`, so the ID, each whole return and each field is read plain or not at all; a name plain and
+  non-blank, else no row; `areaName` (LfgSearchResultPlayerInfo's, unused by Blizzard) plain and non-blank with `|`
+  escaped, else "Unknown" in grey; the class colour from `C_ClassColor`. None known: no box. **The box**
+  (`GlassPearlsLFGLocations`, UIParent child, `TooltipBackdropTemplate`, strata TOOLTIP, click-through, clamped): drawn
+  by the hook only while on and both the tooltip and `LFGBrowseFrame` read plainly visible (the tooltip is a UIParent
+  child: closing the finder or a tab switch may leave it shown), at least the tooltip's width; hidden by either
+  `OnHide`, `Disable`, and its own `OnUpdate` (only while shown) when that stops being true; only a fresh
+  `UpdateAndShow` shows it again. Below the tooltip; above only when below doesn't fit and above does (screen pixels,
+  plain; anything unreadable: below), chosen by the `OnUpdate` too since Blizzard anchors the tooltip right after the
+  hook. Unmeasured until checked in game: which `areaName` the client fills.
 - **`Pearls\Sparkle.lua`**: quest loot sparkle (#44, pearl `sparkle`, Loot & Bags > Loot, **off** by default; its
   trade-off is in `desc`; its one setting, and panel, are the stars', below). `SP.WANTED`: `outlineModeShowLootEffectWhenDisabled` "1" and
   the four outline modes "0" (a reference addon's facts). Applied out of combat at Enable, each loading screen

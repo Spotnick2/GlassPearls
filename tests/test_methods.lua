@@ -162,6 +162,18 @@ SlashCmdList.GLASSPEARLS("camp")
 SlashCmdList.GLASSPEARLS("camp test")
 WoW.tick(0.1)
 WoW.auras[429960], WoW.auras[429959], WoW.auras[1229739] = nil, nil, nil
+-- Group finder locations (#165): a group listing hovered, the box flipped above, the finder closed.
+WoW.loadGroupFinder()
+WoW.lfg[1] = { members = {
+    { name = "Lead", classFilename = "MAGE", areaName = "Stormwind City", isLeader = true },
+    { name = "Bob", classFilename = "PRIEST", isLeader = false } } }
+WoW.hoverListing(1)
+check(GP.LFGLocations._test.box():IsShown(), "the group finder locations box shown for the exercise")
+UIParent._top, LFGBrowseSearchEntryTooltip._top, LFGBrowseSearchEntryTooltip._bottom = 1000, 90, 10
+WoW.tick(0.1)
+UIParent._top, LFGBrowseSearchEntryTooltip._top, LFGBrowseSearchEntryTooltip._bottom = nil, nil, nil
+LFGParentFrame:Hide()
+LFGParentFrame:Show()
 -- Each pearl off and on again (its Disable and Enable).
 for _, def in ipairs(P.List()) do
     SlashCmdList.GLASSPEARLS(def.key .. " off")

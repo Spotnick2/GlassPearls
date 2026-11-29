@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Group finder locations** (new, Social, on by default): hovering a listing in the group finder shows,
+  under the game's tooltip, the zone of the player, or of each person in the group (up to 10, as the tooltip
+  lists them), as the game reports it; "Unknown" where it gives none (#165).
+
 ## v1.4.0 - 2026-11-28
 
 An Update ranks button in the spellbook.
