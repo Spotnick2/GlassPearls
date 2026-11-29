@@ -60,8 +60,16 @@ WoW.lfg[2] = { members = {
     { name = "Dee", classFilename = "MAGE", areaName = "Ironforge", isLeader = WoW.Secret("lead") },
     { name = "Eve", classFilename = "MAGE", areaName = "Darnassus" },
 } }
+local deeLead = WoW.lfg[2].members[4].isLeader
+local realIsSecret, deeChecked = GP.API.IsSecret, 0
+GP.API.IsSecret = function(v)
+    if rawequal(v, deeLead) then deeChecked = deeChecked + 1 end
+    return realIsSecret(v)
+end
 WoW.hoverListing(2)
+GP.API.IsSecret = realIsSecret
 eq(rows(), "Lead=Stormwind City,Bob=Duskwood,Cid=Unknown", "a group: leader, then plainly-not-leader members")
+check(deeChecked > 0, "  a secret isLeader checked for secrecy before any comparison")
 local grey = { box().rows[3].area:GetTextColor() }
 eq(grey[1], LL.GREY[1], "  an unknown zone in grey")
 local white = { box().rows[3].name:GetTextColor() }
@@ -109,10 +117,18 @@ local wrappedInfo = C_LFGList.GetSearchResultInfo
 WoW.hoverListing(WoW.Secret("id"))
 check(not shown(), "a secret result ID: no box")
 eq(secretArgs, 1, "  never handed to a getter (only Blizzard's own read in the fake)")
+secretArgs = 0
+check(LL.People(WoW.MarkSecret(4242, "resultID")) == nil, "a secret numeric result ID: no people")
+eq(secretArgs, 0, "  never handed to a getter")
 realInfo = wrappedInfo
 C_LFGList.GetSearchResultInfo = function() return WoW.Secret("info") end
 WoW.hoverListing(1)
 check(not shown(), "a whole secret listing return: no box")
+C_LFGList.GetSearchResultInfo = function(id)
+    return WoW.MarkSecret({ searchResultID = id, numMembers = 1 }, "info")   -- a secret table reads as a table
+end
+WoW.hoverListing(1)
+check(not shown(), "  a secret table: no box (never indexed)")
 C_LFGList.GetSearchResultInfo = realInfo
 local realLeader = C_LFGList.GetSearchResultLeaderInfo
 C_LFGList.GetSearchResultLeaderInfo = function() return WoW.Secret("leader") end
