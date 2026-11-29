@@ -18,10 +18,12 @@
 -- UpdateAndShow shows it again.
 --
 -- The people are Blizzard's tooltip's, in its order: the leader at any size,
--- then, only up to 10 members, each member whose isLeader is plainly false.
--- The getters are SecretInChatMessagingLockdown and MayReturnNothing: every
--- return and field is read plain or not at all. Unmeasured until checked in
--- game: which areaName fields the client fills.
+-- then, only up to 10 members, each member whose isLeader is plainly false;
+-- only those with a zone are listed (#167). Measured 2026-11-29 (71139): the
+-- client fills areaName for a solo player and a group's leader, never for the
+-- other members, so a group shows its leader's zone. The getters are
+-- SecretInChatMessagingLockdown and MayReturnNothing: every return and field
+-- is read plain or not at all.
 
 GlassPearls = GlassPearls or {}
 local GP = GlassPearls
@@ -32,7 +34,6 @@ GP.LFGLocations = LL
 LL.KEY = "lfglocation"
 LL.MAX_MEMBERS = 10          -- Blizzard's tooltip lists members only up to 10 (:646)
 LL.PAD, LL.ROW, LL.GAP, LL.COLUMN = 10, 14, 2, 10
-LL.GREY = { 0.6, 0.6, 0.6 }
 
 local state = { hooked = false }
 LL.state = state
@@ -67,23 +68,23 @@ local function classColor(classFile)
     if r and g and b then return { r, g, b } end
 end
 
--- One person: { name, area (nil: unknown), color } or nil.
+-- One person with a zone: { name, area, color }, or nil (no plain name, or no zone).
 local function person(info)
     if type(info) ~= "table" then return nil end
-    local name = text(info.name)
-    if not name then return nil end
-    return { name = name, area = text(info.areaName), color = classColor(info.classFilename) }
+    local name, area = text(info.name), text(info.areaName)
+    if not (name and area) then return nil end
+    return { name = name, area = area, color = classColor(info.classFilename) }
 end
 
--- The listing's people, as Blizzard's tooltip lists them, or nil when none has
--- a known area (or the listing can't be read).
+-- The listing's people with a zone, as Blizzard's tooltip orders them, or nil
+-- when there are none (or the listing can't be read).
 function LL.People(resultID)
     resultID = plain(resultID, "number")
     local api = rawget(_G, "C_LFGList")
     if not resultID or type(api) ~= "table" then return nil end
     local info = ask(api.GetSearchResultInfo, resultID)
     if type(info) ~= "table" then return nil end
-    local list, known = {}, false
+    local list = {}
     local leader = person(ask(api.GetSearchResultLeaderInfo, resultID))
     if leader then list[1] = leader end
     local n = plain(info.numMembers, "number")
@@ -95,8 +96,7 @@ function LL.People(resultID)
             end
         end
     end
-    for _, p in ipairs(list) do if p.area then known = true end end
-    if not known then return nil end
+    if #list == 0 then return nil end
     return list
 end
 
@@ -211,9 +211,8 @@ function LL.Draw(resultID)
         r.name:SetText(p.name)
         local c = p.color or { 1, 1, 1 }
         r.name:SetTextColor(c[1], c[2], c[3])
-        r.area:SetText(p.area or "Unknown")
-        local a = p.area and { 1, 1, 1 } or LL.GREY
-        r.area:SetTextColor(a[1], a[2], a[3])
+        r.area:SetText(p.area)
+        r.area:SetTextColor(1, 1, 1)
         r.name:Show(); r.area:Show()
         nameW, areaW = math.max(nameW, width(r.name)), math.max(areaW, width(r.area))
     end
@@ -273,11 +272,10 @@ end
 GP.Pearls.Register({
     key = LL.KEY,
     name = "Group finder locations",
-    desc = "Hovering a listing in the group finder shows where its people are, under the game's tooltip.",
+    desc = "Hovering a listing in the group finder shows the zone of its player or group leader, under the game's tooltip.",
     help = "When you hover a listing in the group finder, a small box under the game's tooltip names the zone "
-        .. "of the player, or of each person in the group (up to 10, as the tooltip lists them), as the game "
-        .. "reports it. Someone the game gives no zone for reads Unknown, and when it gives none at all the box "
-        .. "doesn't show.",
+        .. "the player is in, or for a group, its leader's: the game gives no zone for the other members. When it "
+        .. "gives none at all, the box doesn't show.",
     default = true,
     category = "Social",
     section = "Group",
