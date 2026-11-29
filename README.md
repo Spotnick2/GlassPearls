@@ -173,6 +173,9 @@ one you know, it lists it after combat and updates the buttons in one click: all
 spell at a time from its row.
 - It checks at login, after you learn a spell (once the trainer window closes), and after a
   dual-spec swap, where each spec's bars can still hold old ranks.
+- Or check whenever you like: the **Update ranks** button at the bottom left of your spellbook
+  updates your bars in one click and lists what it can't change (macros). The pearl's options can
+  hide it.
 - Keep a rank you use low on purpose: it isn't listed again, on any of your accounts. Spells in
   macros are listed, never edited.
 
