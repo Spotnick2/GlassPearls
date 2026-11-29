@@ -96,9 +96,20 @@ check(not shown(), "the getters throwing: no box, the previous one hidden")
 WoW.lfg[6] = { info = false, members = WoW.lfg[1].members }
 WoW.hoverListing(6)
 check(not shown(), "no listing info: no box")
+local realInfo = C_LFGList.GetSearchResultInfo
+local secretArgs = 0
+for _, fn in ipairs({ "GetSearchResultInfo", "GetSearchResultLeaderInfo", "GetSearchResultPlayerInfo" }) do
+    local real = C_LFGList[fn]
+    C_LFGList[fn] = function(id, ...)
+        if issecretvalue(id) then secretArgs = secretArgs + 1 end
+        return real(id, ...)
+    end
+end
+local wrappedInfo = C_LFGList.GetSearchResultInfo
 WoW.hoverListing(WoW.Secret("id"))
 check(not shown(), "a secret result ID: no box")
-local realInfo = C_LFGList.GetSearchResultInfo
+eq(secretArgs, 1, "  never handed to a getter (only Blizzard's own read in the fake)")
+realInfo = wrappedInfo
 C_LFGList.GetSearchResultInfo = function() return WoW.Secret("info") end
 WoW.hoverListing(1)
 check(not shown(), "a whole secret listing return: no box")
@@ -157,7 +168,35 @@ tip._top, tip._bottom = 90, WoW.Secret("bottom")
 WoW.tick(0.1)
 p = box()._points[1]
 check(p[1] == "TOPLEFT", "a secret edge: below")
+eq(p[5], -LL.GAP, "  below with the gap")
+local h = box():GetHeight()
+tip._top, tip._bottom = 300, LL.GAP + h                  -- an exact fit below
+WoW.tick(0.1)
+eq(box()._points[1][1], "TOPLEFT", "an exact fit below, the gap included: below")
+tip._bottom = LL.GAP + h - 1
+WoW.tick(0.1)
+p = box()._points[1]
+eq(p[1], "BOTTOMLEFT", "one pixel short: above")
+eq(p[5], LL.GAP, "  above with the gap")
+tip._top = 1000 - LL.GAP - h                              -- an exact fit above
+WoW.tick(0.1)
+eq(box()._points[1][1], "BOTTOMLEFT", "  an exact fit above: above")
+tip._top = 1000 - LL.GAP - h + 1
+WoW.tick(0.1)
+eq(box()._points[1][1], "TOPLEFT", "  one pixel short above too: below")
 tip._top, tip._bottom, UIParent._top = nil, nil, nil
+
+-- Wider than the tooltip: the zone column after the widest name, the box around the widest zone.
+WoW.lfg[13] = { members = {
+    { name = "Averyveryverylongname", classFilename = "MAGE", areaName = "Ash", isLeader = true },
+    { name = "Al", classFilename = "MAGE", areaName = "The Eastern Plaguelands, far to the north", isLeader = false } } }
+WoW.hoverListing(13)
+local r = box().rows
+local nameW = math.max(r[1].name:GetStringWidth(), r[2].name:GetStringWidth())
+eq(r[2].area._points[1][2], LL.PAD + nameW + LL.COLUMN, "the zone column after the widest name")
+eq(box():GetWidth(), LL.PAD + nameW + LL.COLUMN + r[2].area:GetStringWidth() + LL.PAD,
+    "the box around the widest zone")
+check(box():GetWidth() > tip:GetWidth(), "  wider than the tooltip")
 
 -- The group finder closing with the tooltip still shown: our box goes.
 WoW.hoverListing(1)
@@ -189,6 +228,12 @@ check(not shown(), "the browse page hidden (a tab switch): hidden")
 WoW.hoverListing(1)
 check(not shown(), "  the browse page hidden: UpdateAndShow draws nothing")
 LFGBrowseFrame:Show()
+WoW.hoverListing(1)
+check(shown(), "(shown)")
+LFGBrowseFrame.IsVisible = function() return false end   -- no longer visible, no OnHide seen
+WoW.tick(0.1)
+check(not shown(), "the browse page no longer visible without an OnHide: hidden on the box's update")
+LFGBrowseFrame.IsVisible = nil
 
 -- Off and on between updates: hidden until a fresh hover. A to B with nothing known: hidden.
 WoW.hoverListing(1)

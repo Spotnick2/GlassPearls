@@ -89,7 +89,7 @@ function LL.People(resultID)
     if n and n % 1 == 0 and n >= 1 and n <= LL.MAX_MEMBERS then
         for i = 1, n do
             local m = ask(api.GetSearchResultPlayerInfo, resultID, i)
-            if type(m) == "table" and m.isLeader == false and not API.IsSecret(m.isLeader) then
+            if type(m) == "table" and plain(m.isLeader, "boolean") == false then   -- a secret is never compared
                 list[#list + 1] = person(m)
             end
         end

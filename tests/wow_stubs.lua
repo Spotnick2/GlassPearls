@@ -1302,6 +1302,15 @@ function Methods.GetLeft(w) return w._left end
 function Methods.GetRight(w) return w._right end   -- SimpleScriptRegionAPI (the bags-full side, #129)
 function Methods.GetTop(w) return w._top end
 function Methods.GetBottom(w) return w._bottom end   -- SimpleScriptRegionAPI (group finder locations' side, #165)
+-- WowTestKit #96: FontString:GetStringWidth (in the 70959 dump) is in the kit after our pin, as 6 px per
+-- character of the widest line; the same here until the pin moves (group finder locations' columns, #165).
+if not Methods.GetStringWidth then
+    function Methods.GetStringWidth(fs)
+        local widest = 0
+        for line in (tostring(fs._text or "") .. "\n"):gmatch("([^\n]*)\n") do widest = math.max(widest, #line) end
+        return widest * 6
+    end
+end
 
 local function gossipOptions()
     local g = WoW.gossip
