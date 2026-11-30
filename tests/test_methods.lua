@@ -172,6 +172,15 @@ check(GP.LFGLocations._test.box():IsShown(), "the group finder locations box sho
 UIParent._top, LFGBrowseSearchEntryTooltip._top, LFGBrowseSearchEntryTooltip._bottom = 1000, 90, 10
 WoW.tick(0.1)
 UIParent._top, LFGBrowseSearchEntryTooltip._top, LFGBrowseSearchEntryTooltip._bottom = nil, nil, nil
+-- Its members setting (#168): the ? row and footer, a row click's /who, the answer, the filter.
+P.SetSetting("lfglocation", "members", true)
+local lfgRow = WoW.addRow(1)
+WoW.clickRow(lfgRow)
+WoW.who = { results = { { fullName = "Bob", area = "Duskwood" } }, total = 1 }
+WoW.systemLine(WoW.whoLine("Bob", "Duskwood"), 1)
+WoW.systemLine("1 |4player:players; total", 2)
+WoW.tick(0.5)
+P.SetSetting("lfglocation", "members", false)
 LFGParentFrame:Hide()
 LFGParentFrame:Show()
 -- Each pearl off and on again (its Disable and Enable).
