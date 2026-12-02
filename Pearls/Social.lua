@@ -7,10 +7,11 @@
 -- Each answer is the API the popup's own button calls (C_SummonInfo
 -- .ConfirmSummon, AcceptResurrect, CancelDuel, AcceptGroup); Blizzard's own
 -- events close the popup. The popups are only read (StaticPopup_Visible,
--- which Blizzard runs through securecallfunction), never shown, hidden,
--- clicked or written: the invite's in particular is left to Blizzard, since
--- hiding it from addon code would mutate the shared dialog table and run its
--- OnHide's DeclineGroup().
+-- which Blizzard runs through securecallfunction), never shown, clicked or
+-- written, and hidden only in one case: the ordinary summon popup, right
+-- after our accept, which nothing else closes (#171, summonClose). The
+-- invite's in particular is left to Blizzard, since hiding it from addon code
+-- would mutate the shared dialog table and run its OnHide's DeclineGroup().
 --
 -- Every offer carries a token per kind. A new event of that kind replaces it
 -- before any filtering, so an offer left to the player still stales the one
@@ -175,6 +176,40 @@ end
 --------------------------------------------------------------------------------
 -- 1. Summons
 
+-- After our accept, close Blizzard's ordinary summon popup as its own Accept
+-- button does (StaticPopup.lua:727-752: OnAccept, then the hide), or it stays
+-- on screen, blank, after arrival (#171, measured 71139). StaticPopup_Hide runs
+-- no OnCancel (CancelSummon), and CONFIRM_SUMMON has no OnHide. Only when it is
+-- the one dialog shown: the hide's table.remove then empties Blizzard's shown
+-- list, which Blizzard reallocates securely (StaticPopup.lua:89-104); with
+-- another dialog shown, the list would keep slots our code wrote. Never with
+-- the gamepad UI on (its PopupClosed listener would run after our call).
+-- Returns nil when closed or nothing was left to close, else why it was left.
+local function summonClose()
+    local v = shown(S.SUMMON_POPUP)
+    if v == false then return nil end              -- closed meanwhile: nothing to do
+    if v == nil then return "its state can't be read" end
+    local each = rawget(_G, "StaticPopup_ForEachShownDialog")
+    if type(each) ~= "function" then return "the popup list can't be read" end
+    local n, which = 0, nil
+    local ok = pcall(each, function(dialog)
+        n = n + 1
+        local w = type(dialog) == "table" and not API.IsSecret(dialog) and dialog.which or nil
+        which = (not API.IsSecret(w) and type(w) == "string") and w or false
+    end)
+    if not ok then return "the popup list can't be read" end
+    if n ~= 1 then return "another popup is shown" end
+    if which ~= S.SUMMON_POPUP then return "the shown popup isn't the summon's" end
+    local iu = rawget(_G, "InputUtil")
+    if flag(type(iu) == "table" and iu.IsGamepadUIEnabled or nil) ~= false then return "the gamepad UI" end
+    local hid, err = pcall(StaticPopup_Hide, S.SUMMON_POPUP)
+    if not hid then
+        API.Fail("pearl social summon popup", err)
+        return "the close failed"
+    end
+    return nil
+end
+
 local function summonTry(token)
     state.summonRetry = nil
     local ok, why = common("summon", token, { S.SUMMON_POPUP })
@@ -196,7 +231,8 @@ local function summonTry(token)
     end
     local area = text(ask(C_SummonInfo.GetSummonConfirmAreaName))
     say(area and ("Accepting the summon to %s."):format(area) or "Accepting the summon.")
-    note("summon", "accepted")
+    local left = summonClose()
+    note("summon", left and ("accepted; popup left: " .. left) or "accepted")
 end
 
 local function summonOffer(token, skipping)

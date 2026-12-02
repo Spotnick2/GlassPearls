@@ -1743,7 +1743,7 @@ end
 --   WoW.summon = { left, area }; WoW.canTeleport (default true); WoW.unitCombat[unit] = true
 --   WoW.resOffer = { offerer, sickness, delay }; WoW.hardcore
 --   WoW.bnetFriends[guid], WoW.guildGUIDs[guid] = true; WoW.queueRemoval
---   WoW.socialCalls = { "ConfirmSummon" | "AcceptResurrect" | "CancelDuel" | "AcceptGroup", ... }
+--   WoW.socialCalls = { "ConfirmSummon" | "HideSummonPopup" | "AcceptResurrect" | "CancelDuel" | "AcceptGroup", ... }
 -- Each value may be set to a WoW.Secret(...) to model a secret answer.
 --------------------------------------------------------------------------------
 
@@ -1756,10 +1756,43 @@ function StaticPopup_Visible(which)
     if v ~= nil and v ~= false then return v end          -- a secret
     return nil
 end
+-- The summon popup's close (#171): StaticPopup_Hide (StaticPopup.lua:450) and
+-- StaticPopup_ForEachShownDialog (:187, fn(dialog) per shown dialog, `which` its
+-- field) are Blizzard's. Only CONFIRM_SUMMON may ever be hidden: any other
+-- `which` fails the test with check() before raising, so a pcall that swallows
+-- the error still leaves the failure counted.
+--   WoW.popupHides = { which, ... }; WoW.popupHideThrows
+--   WoW.shownDialogs = { which | WoW.Secret(...), ... }: the enumeration, apart
+--     from StaticPopup_Visible (default: every true entry of WoW.popups);
+--     WoW.shownDialogsThrow
+--   WoW.onConfirmSummon: run inside ConfirmSummon (state changed during the call)
+WoW.popupHides = {}
+function StaticPopup_Hide(which)
+    if which ~= "CONFIRM_SUMMON" then
+        check(false, "StaticPopup_Hide(" .. tostring(which) .. "): only the summon popup may be hidden")
+        error("forbidden hide")
+    end
+    table.insert(WoW.popupHides, which)
+    social("HideSummonPopup")
+    if WoW.popupHideThrows then error("hide refused") end
+    WoW.popups[which] = nil
+end
+function StaticPopup_ForEachShownDialog(fn)
+    if WoW.shownDialogsThrow then error("popup list refused") end
+    local list = WoW.shownDialogs
+    if not list then
+        list = {}
+        for which, v in pairs(WoW.popups) do if v == true then list[#list + 1] = which end end
+    end
+    for _, which in ipairs(list) do fn({ which = which }) end
+end
 C_SummonInfo = {
     GetSummonConfirmTimeLeft = function() return WoW.summon and WoW.summon.left or 0 end,
     GetSummonConfirmAreaName = function() return WoW.summon and WoW.summon.area or "" end,
-    ConfirmSummon = function() social("ConfirmSummon") end,
+    ConfirmSummon = function()
+        social("ConfirmSummon")
+        if WoW.onConfirmSummon then WoW.onConfirmSummon() end
+    end,
     CancelSummon = function() social("CancelSummon") end,
 }
 function PlayerCanTeleport()

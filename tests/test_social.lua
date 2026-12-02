@@ -2,8 +2,9 @@
 -- Blizzard's ordinary popup, through the API its own button calls, once, and
 -- only while that offer's token, the switch, Shift and the popup still hold.
 -- Popups are modelled with behaviour: shown in either handler order, answered
--- by hand (gone), replaced. Nothing ever hides or writes one (the stubs have no
--- StaticPopup_Hide: a call would fail the test on strict globals).
+-- by hand (gone), replaced. Nothing ever writes one, and the only one ever
+-- hidden is the ordinary summon popup after our accept (#171): the stub's
+-- StaticPopup_Hide fails the test for any other.
 dofile("tests/wow_stubs.lua")
 dofile("tests/harness.lua")
 
@@ -19,6 +20,8 @@ local function reset()
     WoW.socialCalls, WoW.popups, WoW.unitCombat = {}, {}, {}
     WoW.shift, WoW.dead, WoW.summon, WoW.resOffer, WoW.canTeleport = nil, nil, nil, nil, nil
     WoW.hardcore, WoW.queueRemoval, WoW.popupThrows = nil, nil, nil
+    WoW.popupHides, WoW.shownDialogs, WoW.shownDialogsThrow, WoW.popupHideThrows = {}, nil, nil, nil
+    WoW.onConfirmSummon, WoW.gamepad = nil, nil
     WoW.group.party = false
     newChat()
 end
@@ -59,6 +62,82 @@ check(chatHas("Accepting the summon to Ironforge%."), "  said")
 WoW.advance(5)
 eq(calls("ConfirmSummon"), 1, "  once")
 
+-- Blizzard's popup closed after our accept, as its own Accept button does (#171).
+local function lastNote()
+    return S.state.log[#S.state.log]
+end
+eq(#WoW.popupHides, 1, "summon: the popup closed once")
+eq(WoW.popupHides[1], "CONFIRM_SUMMON", "  the summon popup")
+eq(table.concat(WoW.socialCalls, ","), "ConfirmSummon,HideSummonPopup", "  after the accept, no CancelSummon")
+check(not WoW.popups.CONFIRM_SUMMON, "  gone")
+eq(lastNote(), "summon: accepted", "  noted as accepted")
+
+-- An accepted summon whose popup is left: the reason noted, the accept still said.
+local function accepted(label, setup, expectNote)
+    reset()
+    offerSummon()
+    if setup then setup() end
+    WoW.advance(2.1)
+    eq(calls("ConfirmSummon"), 1, "summon close: " .. label .. ": accepted")
+    check(chatHas("Accepting the summon to Ironforge%."), "  said")
+    eq(#WoW.popupHides, 0, "  not closed")
+    eq(lastNote(), expectNote, "  noted")
+end
+accepted("closed during the accept, another popup open", function()
+    WoW.popups.PARTY_INVITE = true
+    WoW.onConfirmSummon = function() WoW.popups.CONFIRM_SUMMON = nil end
+end, "summon: accepted")
+accepted("its state secret after the accept", function()
+    WoW.shownDialogs = { "CONFIRM_SUMMON" }
+    WoW.onConfirmSummon = function() WoW.popups.CONFIRM_SUMMON = WoW.Secret("popup") end
+end, "summon: accepted; popup left: its state can't be read")
+accepted("its state read throwing after the accept", function()
+    WoW.shownDialogs = { "CONFIRM_SUMMON" }
+    WoW.onConfirmSummon = function() WoW.popupThrows = true end
+end, "summon: accepted; popup left: its state can't be read")
+accepted("another popup shown beside it", function()
+    WoW.popups.PARTY_INVITE = true
+end, "summon: accepted; popup left: another popup is shown")
+accepted("the list holds both", function()
+    WoW.shownDialogs = { "CONFIRM_SUMMON", "PARTY_INVITE" }
+end, "summon: accepted; popup left: another popup is shown")
+accepted("the one shown dialog isn't the summon's", function()
+    WoW.shownDialogs = { "PARTY_INVITE" }
+end, "summon: accepted; popup left: the shown popup isn't the summon's")
+accepted("the one shown dialog's which secret", function()
+    WoW.shownDialogs = { WoW.Secret("which") }
+end, "summon: accepted; popup left: the shown popup isn't the summon's")
+accepted("the list read throwing", function()
+    WoW.shownDialogsThrow = true
+end, "summon: accepted; popup left: the popup list can't be read")
+accepted("the gamepad UI on", function() WoW.gamepad = true end,
+    "summon: accepted; popup left: the gamepad UI")
+accepted("the gamepad UI secret", function() WoW.gamepad = WoW.Secret("pad") end,
+    "summon: accepted; popup left: the gamepad UI")
+local padRead = InputUtil.IsGamepadUIEnabled
+accepted("the gamepad UI read throwing", function()
+    InputUtil.IsGamepadUIEnabled = function() error("pad read refused") end
+end, "summon: accepted; popup left: the gamepad UI")
+InputUtil.IsGamepadUIEnabled = padRead
+-- A close that throws: recorded, the accept still said.
+reset()
+offerSummon()
+WoW.popupHideThrows = true
+WoW.advance(2.1)
+eq(calls("ConfirmSummon"), 1, "summon close: a throwing close: accepted")
+eq(#WoW.popupHides, 1, "  tried once")
+check(chatHas("Accepting the summon to Ironforge%."), "  said")
+eq(lastNote(), "summon: accepted; popup left: the close failed", "  noted")
+check(GP.failures["pearl social summon popup"] ~= nil, "  recorded")
+-- A failed accept closes nothing.
+reset()
+offerSummon()
+WoW.onConfirmSummon = function() error("refused") end
+WoW.advance(2.1)
+eq(lastNote(), "summon: the accept failed", "summon close: a throwing accept: noted")
+eq(#WoW.popupHides, 0, "summon close: a throwing accept: nothing closed")
+check(WoW.popups.CONFIRM_SUMMON == true, "  the popup left to you")
+
 -- Blizzard's popup shown after our handler (we look a frame later).
 reset()
 WoW.summon = { left = 100, area = "Ironforge" }
@@ -76,6 +155,7 @@ local function noSummon(label, setup, offerOpts)
     WoW.fire("PLAYER_REGEN_ENABLED")
     WoW.advance(2)
     eq(calls("ConfirmSummon"), 0, "summon: " .. label .. ": not accepted")
+    eq(#WoW.popupHides, 0, "  nothing closed")
 end
 noSummon("Shift held", function() WoW.shift = true end)
 reset()

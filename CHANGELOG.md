@@ -10,6 +10,9 @@
     sends one exact /who for the next one: one at a time, at most one every 5 seconds. The answer is the
     sub-zone, kept 15 minutes. Its two chat lines are hidden, except once you've sent a /who of your own that
     session (#168).
+- **Social automation**: an accepted summon no longer leaves the game's summon window on screen, blank, after
+  you arrive. It closes as the window's own Accept button would. It is left when another window is open
+  or with the gamepad interface on (#171).
 
 ## v1.4.0 - 2026-11-28
 
