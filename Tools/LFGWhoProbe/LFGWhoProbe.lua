@@ -169,6 +169,15 @@ end)
 
 local listen = CreateFrame("Frame")
 Probe:RegisterEvents(listen, { "WHO_LIST_UPDATE", "CHAT_MSG_SYSTEM" })
+-- Only a line that is exactly the client's who count is kept as text: any other line (another
+-- player's who answer has a level in it) is logged by its shape only.
+local function countLine(msg, text)
+    local fmt, n = rawget(_G, "WHO_NUM_RESULTS"), tonumber(text:match("^(%d+)"))
+    if type(fmt) ~= "string" or not n then return false end
+    local ok, want = pcall(string.format, fmt, n)
+    return ok and type(want) == "string" and (msg == want or text == want)
+end
+
 listen:SetScript("OnEvent", function(_, event, msg)
     local a = current
     if event == "WHO_LIST_UPDATE" then
@@ -209,8 +218,8 @@ listen:SetScript("OnEvent", function(_, event, msg)
             shown = text:gsub(key:gsub("%p", "%%%0"), "<name>"):gsub("<[^>]*>", function(s)
                 return s == "<name>" and s or "<guild>"
             end)
-        elseif text:find("%d") then
-            shown = text                      -- a count line ("0 players total"): no name in it
+        elseif countLine(msg, text) then
+            shown = text                      -- the whole line is the client's count ("0 players total")
         else
             shown = Shape(text)
         end
