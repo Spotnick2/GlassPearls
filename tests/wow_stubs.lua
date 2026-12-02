@@ -2588,6 +2588,18 @@ function WoW.loadGroupFinder()
         self:Show()
         WoW.lfgUpdates = (WoW.lfgUpdates or 0) + 1
     end
+    function LFGBrowseSearchEntry_Init(self, elementData)
+        self.resultID = elementData.resultID
+    end
+    -- The rows on screen (a ScrollBox); a grouping header among them has no resultID.
+    LFGBrowseFrame.ScrollBox = { EnumerateFrames = function()
+        local i = 0
+        return function()
+            i = i + 1
+            local f = WoW.rows[i] or (i == #WoW.rows + 1 and WoW.rowHeader) or nil
+            if f then return i, f end
+        end
+    end }
     WoW.loadedAddOns.Blizzard_GroupFinder_VanillaStyle = true
     WoW.fire("ADDON_LOADED", "Blizzard_GroupFinder_VanillaStyle")
 end
@@ -2596,6 +2608,120 @@ function WoW.hoverListing(id, row)
     LFGBrowseSearchEntryTooltip:SetPoint("TOPLEFT", row or UIParent, "TOPRIGHT", 8, 38)
 end
 function WoW.leaveListing() LFGBrowseSearchEntryTooltip:Hide() end
+
+--------------------------------------------------------------------------------
+-- The browse page's rows and an exact /who, for the members setting (#168).
+-- Blizzard_LFGVanilla_Browse.lua:357 (LFGBrowseSearchEntry_Init sets
+-- self.resultID) and :521-532 (the row's OnClick: nothing for isDelisted or
+-- hasSelf; a left click toggles the selection). C_FriendList.SendWho /
+-- GetNumWhoResults / GetWhoInfo (WhoInfo: fullName, area, ...),
+-- C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator, C_ChatInfo.GetChatLineText
+-- and ChatFrameUtil.Add/RemoveMessageEventFilter are in the 70959 dump;
+-- WHO_TAG_EXACT ("x-") and Enum.SocialWhoOrigin.Social (1) were measured in
+-- game (LFGWhoProbe, 71139); the who line formats are the client's global
+-- strings (used by Forever addons; their exact text is a day-one check, these
+-- are the shape measured: a player link, then "Level n race class <guild> - zone").
+--   WoW.addRow(resultID) -> a row on the browse page (initialized by Blizzard's _Init).
+--   WoW.clickRow(row, button): Blizzard's OnClick, then the hooks.
+--   WoW.who = { results = { { fullName, area }, ... }, total = n } (GetNumWhoResults: #results, total)
+--   WoW.whoSent: each SendWho (filter, origin); WoW.whoThrows: the next SendWho throws that value;
+--   WoW.whoInside(fn): run inside the next SendWho (a nested send).
+--   WoW.chatFrames: the frames the filters run on ("A", "B"); WoW.chatLineText[lineID]: GetChatLineText.
+--   WoW.systemLine(msg, lineID, opts) -> { A = shown?, B = shown? }: one CHAT_MSG_SYSTEM.
+--     opts.order: the frames and "obs" (our observer, through WoW.fire) in dispatch order
+--     (default { "A", "B", "obs" }); opts.rewrite[frame]: an earlier filter's text on that
+--     frame; opts.discard: an earlier filter discards it everywhere (ours isn't called);
+--     opts.secret: the message is a secret; opts.noLine: the lineID is unreadable.
+--------------------------------------------------------------------------------
+
+WoW.who = { results = {}, total = 0 }
+WoW.whoSent = {}
+WoW.chatFilters = {}
+WoW.chatFrames = { "A", "B" }
+WoW.chatLineText = {}
+WHO_TAG_EXACT = "x-"
+WHO_LIST_FORMAT = "|Hplayer:%s|h[%s]|h: Level %d %s %s - %s"
+WHO_LIST_GUILD_FORMAT = "|Hplayer:%s|h[%s]|h: Level %d %s %s <%s> - %s"
+WHO_NUM_RESULTS = "%d |4player:players; total"
+Enum.SocialWhoOrigin = { Social = 1 }
+C_NameUtil = { ReplaceSurnameSeparatorWithLinkSeparator = function(name) return (name:gsub(" ", "-")) end }
+C_FriendList.SendWho = function(filter, origin)
+    local inside = WoW.whoInside
+    WoW.whoInside = nil
+    if WoW.whoThrows ~= nil then
+        local e = WoW.whoThrows
+        WoW.whoThrows = nil
+        error(e)
+    end
+    table.insert(WoW.whoSent, { filter = filter, origin = origin })
+    if inside then inside() end
+end
+C_FriendList.GetNumWhoResults = function() return #WoW.who.results, WoW.who.total end
+C_FriendList.GetWhoInfo = function(i)
+    local r = WoW.who.results[i]
+    if not r then return nil end
+    return { fullName = r.fullName, area = r.area, level = 1, raceStr = "", classStr = "", fullGuildName = "", gender = 0 }
+end
+C_ChatInfo.GetChatLineText = function(lineID) return WoW.chatLineText[lineID] end
+ChatFrameUtil = {
+    AddMessageEventFilter = function(event, fn)
+        WoW.chatFilters[event] = WoW.chatFilters[event] or {}
+        for _, f in ipairs(WoW.chatFilters[event]) do if f == fn then return end end
+        table.insert(WoW.chatFilters[event], fn)
+    end,
+    RemoveMessageEventFilter = function(event, fn)
+        for i, f in ipairs(WoW.chatFilters[event] or {}) do
+            if f == fn then table.remove(WoW.chatFilters[event], i); return end
+        end
+    end,
+}
+-- One frame's filters, as ChatFrameFilters.lua:138-171 runs them: true discards.
+local function runFilters(frame, event, ...)
+    local args = { n = select("#", ...), ... }
+    for _, f in ipairs(WoW.chatFilters[event] or {}) do
+        local res = { f(frame, event, unpack(args, 1, args.n)) }
+        if res[1] then return true end
+        if res[2] then args = { n = #res - 1, select(2, unpack(res)) } end
+    end
+    return false
+end
+function WoW.systemLine(msg, lineID, opts)
+    opts = opts or {}
+    local shown = {}
+    local m = opts.secret and WoW.Secret("system line") or msg
+    local id = opts.noLine and WoW.Secret("lineID") or lineID
+    for _, step in ipairs(opts.order or { "A", "B", "obs" }) do
+        if step == "obs" then
+            WoW.fire("CHAT_MSG_SYSTEM", m, "", "", "", "", "", 0, 0, "", 0, id, nil)
+        elseif opts.discard then
+            shown[step] = false
+        else
+            local text = (opts.rewrite and opts.rewrite[step]) or m
+            shown[step] = not runFilters(step, "CHAT_MSG_SYSTEM", text, "", "", "", "", "", 0, 0, "", 0, id, nil)
+        end
+    end
+    return shown
+end
+-- The measured answer: the list filled, then the player's line and the total.
+function WoW.whoLine(name, zone, guild)
+    local link = name:gsub(" ", "-")
+    if guild then
+        return ("|Hplayer:%s|h[%s]|h: Level 45 Troll Hunter <%s> - %s"):format(link, name, guild, zone)
+    end
+    return ("|Hplayer:%s|h[%s]|h: Level 45 Troll Hunter - %s"):format(link, name, zone)
+end
+WoW.rows = {}
+function WoW.addRow(id)
+    local row = CreateFrame("Button", nil, LFGBrowseFrame)
+    row:SetScript("OnClick", function(self, button)
+        if self.isDelisted or self.hasSelf then return end
+        if button == "LeftButton" then WoW.selectedRow = (WoW.selectedRow ~= self) and self or nil end
+    end)
+    LFGBrowseSearchEntry_Init(row, { resultID = id }, LFGBrowseFrame)
+    table.insert(WoW.rows, row)
+    return row
+end
+function WoW.clickRow(row, button) WoW.click(row, button or "LeftButton") end
 
 -- Strict globals: any read of an undefined global is an error, except the
 -- addon's own globals that are legitimately nil before first assignment.

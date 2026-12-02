@@ -5,4 +5,7 @@
     <Binding name="GLASSPEARLS_FISH" category="Glass Pearls">
         GlassPearls.Fishing.OnKey()
     </Binding>
+    <Binding name="GLASSPEARLS_LFGWHO" category="Glass Pearls">
+        GlassPearls.LFGLocations.OnKey()
+    </Binding>
 </Bindings>

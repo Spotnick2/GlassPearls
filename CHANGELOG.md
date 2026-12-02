@@ -5,6 +5,11 @@
 - **Group finder locations** (new, Social, on by default): hovering a listing in the group finder shows,
   under the game's tooltip, the zone of the player, or of a group's leader: the game gives no zone for the
   other members. No box when it gives none (#165, #167).
+  - **The other members' zones, by /who** (a setting, off by default): the other members show "?" until you
+    look them up. A left click on the listing, or a key (Key Bindings > Glass Pearls) while you hover it,
+    sends one exact /who for the next one: one at a time, at most one every 5 seconds. The answer is the
+    sub-zone, kept 15 minutes. Its two chat lines are hidden, except once you've sent a /who of your own that
+    session (#168).
 - **Social automation**: an accepted summon no longer leaves the game's summon window on screen, blank, after
   you arrive. It closes as the window's own Accept button would. It is left when another window is open
   or with the gamepad interface on (#171).

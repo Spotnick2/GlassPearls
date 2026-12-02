@@ -41,7 +41,7 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` → `Libs\LibAccountSync-1.
 `Pearls\MarkWheel.lua` → `Pearls\AutoGossipFrame.lua` → `Pearls\AutoGossip.lua` → `Pearls\FastLootFrame.lua` →
 `Pearls\FastLoot.lua` → `Pearls\LowBuffs.lua` → `Pearls\InstanceGearFrame.lua` → `Pearls\InstanceGear.lua` →
 `Pearls\PetCareFrame.lua` → `Pearls\PetCare.lua` → ... → `Pearls\Fishing.lua` → `Pearls\BooksFrame.lua` →
-`Pearls\Books.lua` → ... → `Pearls\WayFrame.lua` → `Pearls\Way.lua` → `Pearls\SetGuard.lua` → `Pearls\CampFrame.lua` → `Pearls\Camp.lua` → `Pearls\LFGLocations.lua`)* →
+`Pearls\Books.lua` → ... → `Pearls\WayFrame.lua` → `Pearls\Way.lua` → `Pearls\SetGuard.lua` → `Pearls\CampFrame.lua` → `Pearls\Camp.lua` → `Pearls\LFGWho.lua` → `Pearls\LFGLocations.lua`)* →
 `Options.lua` → `Minimap.lua` → `GlassPearls.lua`. Pearls load after
 everything they may use (they register sets with settings sync at file scope; test_toc checks the
 order) and before the options window and bootstrap.
@@ -608,8 +608,8 @@ order) and before the options window and bootstrap.
 - **`Pearls\CampFrame.lua`**: its bars (one per view: icon, the client's name and the bag's "n/3", a
   `StatusBar` filled over the period, "m:ss" or "..." while waiting; click-through, draggable and raised above the options window (`FULLSCREEN_DIALOG`) during a test, its digits too,
   per character `camp`), its digits (`GameFont_Gigantic`, centre +260, click-through) and its panel.
-- **`Pearls\LFGLocations.lua`**: group finder locations (#165, pearl `lfglocation`, Social > Group, on by default; no
-  settings; Codex rounds to consensus). Forever's group finder is `Blizzard_GroupFinder_VanillaStyle` (load on demand;
+- **`Pearls\LFGLocations.lua`**: group finder locations (#165, pearl `lfglocation`, Social > Group, on by default;
+  one setting, `members`, below; Codex rounds to consensus). Forever's group finder is `Blizzard_GroupFinder_VanillaStyle` (load on demand;
   the mainline one excludes camelot). **Hooks, once**, at `Enable` or a later `ADDON_LOADED` (any name, through
   `API.RegisterEvents`, unregistered once hooked or off), when the global `LFGBrowseSearchEntryTooltip_UpdateAndShow`,
   `LFGBrowseSearchEntryTooltip` and `LFGBrowseFrame` exist: `hooksecurefunc` on the function (a row's OnEnter and
@@ -629,6 +629,38 @@ order) and before the options window and bootstrap.
   shown so its update can place it), never over the tooltip, which clamping would do (Codex on #166); screen pixels,
   plain, the vertical edges unreadable: below, the horizontal ones: invisible; chosen by the `OnUpdate` too since Blizzard anchors the tooltip right after the
   hook. Unmeasured until checked in game: the placement cases.
+  **Members by /who** (#168, setting `members`, off; its panel inside; Codex 14 rounds, the plan on #168): every member
+  with a plain name is listed, its `areaName`, else a looked-up zone (with "n min ago" from a minute), else a grey "?",
+  and a footer ("Looking up X...", the click hint only when `LL.Ready` could send now, "Wait a few seconds"). **`LL.Ready`
+  is the only send decision** (the footer, a row's left click, the key `GLASSPEARLS_LFGWHO` in `Bindings.xml` over the
+  hovered listing): `LFGWho.Blocked` (one lookup at a time, 5 s apart, 10 s after someone else's `/who`, chat lockdown
+  plainly false, the APIs), the listing's `isDelisted` and `hasSelf` both plainly false, `LL.Next` (the first member
+  without `areaName`, answer or a 60 s pass after a timeout), its name converted. Rows: `HookScript("OnClick")` from a
+  `hooksecurefunc` on `LFGBrowseSearchEntry_Init` and once over `LFGBrowseFrame.ScrollBox:EnumerateFrames()` (frames
+  with a plain `resultID`), `resultID` read at click time; Blizzard's selection still toggles. The hovered `resultID`
+  is kept from the tooltip hook until either `OnHide`. With `members` on, the box rereads it every 0.5 s (so the hint
+  follows the pacing with the pointer still), stays shown at alpha 0 with no rows when nothing reads (chat lockdown),
+  unplaced while empty, and redraws once when `members` turns on. Off: today's behaviour.
+- **`Pearls\LFGWho.lua`**: the lookup engine behind it (#168; `docs/FOREVER-PROBE.md` has what LFGWhoProbe measured on
+  71139). `C_FriendList.SendWho(WHO_TAG_EXACT .. ReplaceSurnameSeparatorWithLinkSeparator(name),
+  Enum.SocialWhoOrigin.Social)`, never `SetWhoToUi`. **Reading** (the observer, `CHAT_MSG_SYSTEM` and `WHO_LIST_UPDATE`
+  while `members` is on): only on our player line (a whole, anchored match of `WHO_LIST_GUILD_FORMAT` or
+  `WHO_LIST_FORMAT`, positional specifiers honoured, the link target, i.e. the `%s` right after `|Hplayer:`, equal to the
+  name or its linked form) or a `WHO_LIST_UPDATE`, while a lookup is open; `W.Accepted`: `GetNumWhoResults` plainly 1
+  and 1, `GetWhoInfo(1)`'s `fullName` equal and `area` plain and non-blank. Cached 15 min, memory only; 3 s without:
+  passed over 60 s. A zero total names nobody: no "not found". **Hiding** (a `ChatFrameUtil` message filter, only while
+  no foreign `/who` was seen this session, within 2 s of our send; it writes no state and never waits for the
+  observer, which may run before, between or after the chat frames): our player line when the list holds our answer,
+  at most one per send, never one the observer saw and rejected; the `string.format(WHO_NUM_RESULTS, 1)` line that is
+  the raw system event right after the answer the observer accepted. The text judged is `C_ChatInfo.GetChatLineText`'s
+  original when given, and this frame's own text must match too. Documented limits: without the original, a frame
+  judges what earlier filters made of a line (they must keep the `lineID`). **Someone else's `/who`**: a
+  `hooksecurefunc(C_FriendList, "SendWho")` from the pearl's first Enable (ours exempt exactly once per send) abandons
+  ours, starts the 10 s guard and stops hiding for the session; a first Enable after login (the registry's `Start` has
+  run) assumes a `/who` it missed. If the route is already the UI's, Blizzard's Who handler selects the Who tab and
+  shows the finder (`WhoList.lua:257-276`), even closed before the answer; left alone. `W.Stop` is the one cleanup
+  (setting off, Disable); the pacing survives it. Unmeasured until checked in game: the formats and `lineID`s against
+  the raw lines, `GetChatLineText` in a filter, the key through `Bindings.xml`, the 5 s pacing, instances.
 - **`Pearls\Sparkle.lua`**: quest loot sparkle (#44, pearl `sparkle`, Loot & Bags > Loot, **off** by default; its
   trade-off is in `desc`; its one setting, and panel, are the stars', below). `SP.WANTED`: `outlineModeShowLootEffectWhenDisabled` "1" and
   the four outline modes "0" (a reference addon's facts). Applied out of combat at Enable, each loading screen
