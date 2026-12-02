@@ -5,6 +5,9 @@
 - **Group finder locations** (new, Social, on by default): hovering a listing in the group finder shows,
   under the game's tooltip, the zone of the player, or of a group's leader: the game gives no zone for the
   other members. No box when it gives none (#165, #167).
+- **Social automation**: an accepted summon no longer leaves the game's summon window on screen, blank, after
+  you arrive. It closes as the window's own Accept button would. It is left when another window is open
+  or with the gamepad interface on (#171).
 
 ## v1.4.0 - 2026-11-28
 

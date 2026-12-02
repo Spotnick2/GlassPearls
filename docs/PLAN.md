@@ -390,6 +390,13 @@ story NPC, a multi-page NPC)
 - [ ] `IsGuildMember(guid)` and `C_BattleNet.GetAccountInfoByGUID` for a guild mate and a Battle.net
       friend; the duel challenger found by unit (targeted, grouped, on a nameplate).
 - [ ] `StaticPopup_Visible` for each popup name while shown; a summon with combat in the 2 s.
+- [ ] The summon popup's close (#171): a lone summon auto-accepted: the teleport happens, the popup is gone
+      (no blank one after arrival), the note says accepted, Bugsy shows nothing from `AddOns/GlassPearls/`.
+      **Then the next Blizzard popup** reusing the frame (an invite, a resurrection, a delete confirmation):
+      shown and answered normally, nothing blocked. A gamepad transition after our close (so a later
+      `PopupClosed` runs the stock gamepad listener), then a popup. Compared with a manual Accept under the
+      taint log, on and off (porting guide: compare, finish with it off). With another popup open, or the
+      gamepad UI on: the popup left, the note says why.
 
 **Easy delete (#40)** (an epic and a rare to destroy, one of them a quest item)
 - [ ] The fill from addon code: Yes enabled; delete through Yes and through Enter, for the ordinary and
