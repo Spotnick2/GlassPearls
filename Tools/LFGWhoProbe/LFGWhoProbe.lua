@@ -178,6 +178,14 @@ local function countLine(msg, text)
     return ok and type(want) == "string" and (msg == want or text == want)
 end
 
+-- Our answer only when the raw line has exactly one player link and its target is the queried
+-- name (plain or linked): the name elsewhere in a line (another player's guild) doesn't count.
+local function ourLine(msg, a)
+    local target, links = nil, 0
+    for t in msg:gmatch("|Hplayer:([^|]*)|h") do target, links = t, links + 1 end
+    return links == 1 and (target == a.name or (type(a.linked) == "string" and target == a.linked))
+end
+
 listen:SetScript("OnEvent", function(_, event, msg)
     local a = current
     if event == "WHO_LIST_UPDATE" then
@@ -206,18 +214,18 @@ listen:SetScript("OnEvent", function(_, event, msg)
         if secret(msg) then a.system[#a.system + 1] = "<secret>"; say("CHAT_MSG_SYSTEM <secret>"); return end
         if type(msg) ~= "string" then return end
         local text = Probe.Plain(msg)
-        local key = text:find(a.name, 1, true) and a.name
-            or (type(a.linked) == "string" and text:find(a.linked, 1, true) and a.linked) or nil
-        local hasName = key ~= nil
+        local hasName = ourLine(msg, a)
+        local key = hasName and (text:find(a.name, 1, true) and a.name
+            or (type(a.linked) == "string" and text:find(a.linked, 1, true) and a.linked)) or nil
         local zone = a.expected or a.whoArea
         local hasZone = zone and text:find(zone, 1, true) ~= nil or nil
         local shown
         if hasName then
             a.lineHasName = true
             if hasZone then a.lineHasZone = true end
-            shown = text:gsub(key:gsub("%p", "%%%0"), "<name>"):gsub("<[^>]*>", function(s)
+            shown = key and text:gsub(key:gsub("%p", "%%%0"), "<name>"):gsub("<[^>]*>", function(s)
                 return s == "<name>" and s or "<guild>"
-            end)
+            end) or Shape(text)
         elseif countLine(msg, text) then
             shown = text                      -- the whole line is the client's count ("0 players total")
         else
