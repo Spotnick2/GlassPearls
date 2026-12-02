@@ -27,9 +27,9 @@ THIRD-PARTY COMPONENTS
 The MIT terms above cover Glass Pearls' own code. They do NOT relicense the
 libraries bundled under Libs/, which are redistributed unmodified under their
 own terms and remain the work of their authors. Each library's own notice
-ships in its folder. LibGlass-1.0 and LibAccountSync-1.0 are fetched at
-build time; HereBeDragons-2.0 and CallbackHandler-1.0 are vendored in this
-repository, unmodified.
+ships in its folder. LibGlass-1.0, LibAccountSync-1.0 and LibCompass-1.0 are
+fetched at build time; HereBeDragons-2.0 and CallbackHandler-1.0 are vendored
+in this repository, unmodified.
 
   Libs/LibGlass-1.0          LibGlass-1.0, copyright (c) 2026 Spotnick2.
                              MIT License; its LICENSE ships beside it.
@@ -39,6 +39,10 @@ repository, unmodified.
                              MIT License; its LICENSE ships beside it.
                              Bundles LibStub (public domain, as above) and
                              ChatThrottleLib v32 (Mikk; public domain).
+  Libs/LibCompass-1.0        LibCompass-1.0, copyright (c) 2026 Spotnick2.
+                             MIT License; its LICENSE ships beside it.
+                             Bundles LibStub (public domain, as above). The
+                             compass ring of library books and waypoint routes.
   Libs/HereBeDragons-2.0     HereBeDragons-2.0 and HereBeDragons-Pins-2.0,
                              Hendrik "Nevcairiel" Leppkes, 2.18-release,
                              vendored unmodified. Declared BSD in its TOC; no

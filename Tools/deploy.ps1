@@ -4,12 +4,12 @@
     The repo keeps "## Version: @project-version@" for the packager; the deployed
     copy gets "dev". The repo copy is never modified.
 
-    The embedded libraries are LibGlass-1.0 and LibAccountSync-1.0. The packager
-    fetches them into Libs\ (.pkgmeta externals); for a dev copy this script
-    hands that job to each checkout's own deploy.ps1, which checks the checkout,
-    copies only the shipped files and prints its commit. The checkouts are
-    $env:LIBGLASS / $env:LIBACCOUNTSYNC, else ..\LibGlass / ..\LibAccountSync
-    (GlassChat's pattern).
+    The embedded libraries are LibGlass-1.0, LibAccountSync-1.0 and LibCompass-1.0.
+    The packager fetches them into Libs\ (.pkgmeta externals); for a dev copy this
+    script hands that job to each checkout's own deploy.ps1, which checks the
+    checkout, copies only the shipped files and prints its commit. The checkouts are
+    $env:LIBGLASS / $env:LIBACCOUNTSYNC / $env:LIBCOMPASS, else ..\LibGlass /
+    ..\LibAccountSync / ..\LibCompass (GlassChat's pattern).
 
     The files copied are the TOC, Bindings.xml and every Lua file the TOC lists
     (Pearls\ included), so a new pearl deploys once it is in the TOC.
@@ -31,13 +31,15 @@ if (-not (Test-Path $AddOnsPath)) { Write-Error "AddOns path not found: $AddOnsP
 $Parent = Split-Path -Parent $RepoRoot
 $LibGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path $Parent "LibGlass" }
 $LibSync = if ($env:LIBACCOUNTSYNC) { $env:LIBACCOUNTSYNC } else { Join-Path $Parent "LibAccountSync" }
+$LibCompass = if ($env:LIBCOMPASS) { $env:LIBCOMPASS } else { Join-Path $Parent "LibCompass" }
 
 # The libraries first: their deploys check the checkout and may refuse, and a
 # refusal must leave the deployed addon as it was (a new TOC naming a library
 # that never arrived loads no frames at all).
 foreach ($lib in @(
     @{ Name = "LibGlass"; Path = $LibGlass; Env = "LIBGLASS"; Pin = "Libs/LibGlass-1.0" },
-    @{ Name = "LibAccountSync"; Path = $LibSync; Env = "LIBACCOUNTSYNC"; Pin = "Libs/LibAccountSync-1.0" }
+    @{ Name = "LibAccountSync"; Path = $LibSync; Env = "LIBACCOUNTSYNC"; Pin = "Libs/LibAccountSync-1.0" },
+    @{ Name = "LibCompass"; Path = $LibCompass; Env = "LIBCOMPASS"; Pin = "Libs/LibCompass-1.0" }
 )) {
     if (-not (Test-Path -LiteralPath (Join-Path $lib.Path "Tools\deploy.ps1"))) {
         Write-Error "$($lib.Name) checkout not found at $($lib.Path) (clone github.com/Spotnick2/$($lib.Name) there, or set `$env:$($lib.Env))"

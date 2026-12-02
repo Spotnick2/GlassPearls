@@ -22,6 +22,8 @@ $libGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path (Split-Path -P
 if (Test-Path -LiteralPath $libGlass) { Write-LibGlassPinStatus $RepoRoot $libGlass "CI tests the pin" }
 $libSync = if ($env:LIBACCOUNTSYNC) { $env:LIBACCOUNTSYNC } else { Join-Path (Split-Path -Parent $RepoRoot) "LibAccountSync" }
 if (Test-Path -LiteralPath $libSync) { Write-LibGlassPinStatus $RepoRoot $libSync "CI tests the pin" "Libs/LibAccountSync-1.0" }
+$libCompass = if ($env:LIBCOMPASS) { $env:LIBCOMPASS } else { Join-Path (Split-Path -Parent $RepoRoot) "LibCompass" }
+if (Test-Path -LiteralPath $libCompass) { Write-LibGlassPinStatus $RepoRoot $libCompass "CI tests the pin" "Libs/LibCompass-1.0" }
 
 . (Join-Path $PSScriptRoot "kit.ps1")
 $kit = Get-WowTestKit -RepoRoot $RepoRoot -KitDev:$KitDev

@@ -12,14 +12,16 @@ function tocLines() return Kit.tocLines(TOC) end
 function tocFiles() return Kit.tocFiles(TOC) end
 
 -- The embedded libraries come from checkouts, not from Libs\ (gitignored,
--- filled by the packager): $LIBGLASS / $LIBACCOUNTSYNC, else the sibling
+-- filled by the packager): $LIBGLASS / $LIBACCOUNTSYNC / $LIBCOMPASS, else the sibling
 -- folder. No checkout fails the run loudly; a silently skipped library would
 -- test nothing. (GlassUnitFrames' harness, #64.)
 LIBGLASS_XML = "Libs\\LibGlass-1.0\\LibGlass-1.0.xml"
 LIBACCOUNTSYNC_XML = "Libs\\LibAccountSync-1.0\\LibAccountSync-1.0.xml"
+LIBCOMPASS_XML = "Libs\\LibCompass-1.0\\LibCompass-1.0.xml"
 LIBS = {
     [LIBGLASS_XML] = { env = "LIBGLASS", dir = "../LibGlass", xml = "LibGlass-1.0.xml" },
     [LIBACCOUNTSYNC_XML] = { env = "LIBACCOUNTSYNC", dir = "../LibAccountSync", xml = "LibAccountSync-1.0.xml" },
+    [LIBCOMPASS_XML] = { env = "LIBCOMPASS", dir = "../LibCompass", xml = "LibCompass-1.0.xml" },
 }
 
 function libRoot(line)

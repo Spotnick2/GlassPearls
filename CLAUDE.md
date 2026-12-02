@@ -29,7 +29,7 @@ client claim is on the day-one checklist in docs/PLAN.md.
 ## Layout
 
 TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` → `Libs\LibAccountSync-1.0\LibAccountSync-1.0.xml`
-→ `Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua` → `Libs\HereBeDragons-2.0\HereBeDragons-2.0.lua` →
+→ `Libs\LibCompass-1.0\LibCompass-1.0.xml` → `Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua` → `Libs\HereBeDragons-2.0\HereBeDragons-2.0.lua` →
 `Libs\HereBeDragons-2.0\HereBeDragons-Pins-2.0.lua` → `Compat.lua` → `Theme.lua` → `UI.lua` →
 `AccountSync.lua` → `Pearls.lua` → `SettingsSync.lua` → `Core\ToolItems.lua` → `Core\Bags.lua` →
 `Core\Merchant.lua` → `Core\AuraAlert.lua` → `Core\Notice.lua` → `Core\BagMarks.lua` → `Core\Compass.lua` → `Core\EquipSets.lua` →
@@ -46,8 +46,8 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` → `Libs\LibAccountSync-1.
 everything they may use (they register sets with settings sync at file scope; test_toc checks the
 order) and before the options window and bootstrap.
 
-- **`Libs\`**: two kinds. **Externals** (LibGlass-1.0, LibAccountSync-1.0): `.pkgmeta` pins,
-  gitignored, never committed. **Vendored** (HereBeDragons-2.0 + Pins 2.18-release, CallbackHandler-1.0
+- **`Libs\`**: two kinds. **Externals** (LibGlass-1.0, LibAccountSync-1.0, LibCompass-1.0): `.pkgmeta` pins,
+  gitignored, never committed (tests and deploy read `..\LibCompass` or `$env:LIBCOMPASS`, like the others). **Vendored** (HereBeDragons-2.0 + Pins 2.18-release, CallbackHandler-1.0
   minor 8): committed **unmodified** with their notices, for the map landmarks' pins. Update one only
   by copying the new release over it whole (`References\Addons\Libraries\HereBeDragons`); test_toc
   checks the versions, the notices and that nothing is both.
@@ -889,20 +889,24 @@ order) and before the options window and bootstrap.
   Unmeasured until day one.
 - **`Pearls\BooksFrame.lua`**: its toast (icon, name, where, how far; **stays until OK**: no timeout, not in
   `UISpecialFrames`; position per character) and its panel (the four switches, Test).
-- **`Core\Compass.lua`**: the compass ring any pearl points with (#93's, shared in #139), NodeRadar's
-  (`Compass.lua` and its six `Media\Compass*.tga`, MIT, the same owner): lens with an icon or a label, rim
-  bronze (WoW Forever) or pearl (Glass UI, `Theme.Active()`), arrow and arc at `bearing - facing` (NodeRadar's
-  measured convention: `atan2(-east, north)`, `GetPlayerFacing` counter-clockwise from north), "n yd"
-  capsule, the owner's tooltip, mouse motion only. **Owners**: `Register(owner, { priority, Point(continent,
-  north, west), Icon, Label, Tooltip, Hidden, near?, Arrive? })`, `Want` / `Drop` (only that owner's
-  request), `Changed` (re-dressed the next frame, never at once). The ring shows the highest-priority owner
-  with a request, **even while that owner's frame keeps it hidden** (no stale lower target flashing in).
-  Its OnUpdate runs only while shown: hides at once (the owner's `Hidden`, a read failing, another
-  continent; the request stays, the owner's ticker `Want`s again); only an owner with `near` arrives in the
-  ring (books, priority 1); one without is drawn at any distance (a route, priority 2, advances on its own).
-  `Position()` (HereBeDragons' world position, plain) is Books'. Alt-drag (NodeRadar's grip from live input),
-  the whole footprint clamped, saved in `GlassPearlsCharDB.booksCompass` (the key kept from #93). Built on
-  its first show. Books' owner is registered in `Pearls\Books.lua` (quiet or combat hides it; its target's
+- **`Core\Compass.lua`**: the compass ring any pearl points with (#93's, shared in #139), **drawn by
+  LibCompass-1.0** (#172, `tag: r2`; requires MINOR 2+ for the lens label and per-target arrival: older or
+  absent, no ring, recorded once as `compass library`). The library draws (lens with an icon or a label, rim,
+  arrow and arc at `bearing - facing`, "n yd" capsule, tooltip on mouse motion only, Alt-drag clamped to the
+  screen) and evaluates each frame while shown; this file is the **owners' adapter over one instance** (made
+  on the first `Want`; `near = false`, `home = { -110, -160 }`, the library's place for GlassPearls beside
+  NodeRadar's ring). **Owners**: `Register(owner, { priority, Point(continent, north, west), Icon, Label,
+  Tooltip, Hidden, near?, Arrive? })`; one target table per owner (`arrive` = `near` or false, `position` =
+  `Point` at HereBeDragons' world position, no `instance`: HBD's north and west are UnitPosition's, only the
+  instance ID may differ). `Want` shows the highest-priority owner's target, **even while that owner keeps
+  it hidden** (`Hidden` is the library's `policy`: exactly false shows); `Drop` decides from the winner before
+  removal and hands the ring over only if it was showing or arriving (`onArrive` -> the owner's `Arrive`),
+  else it stays hidden until a `Want`; `Changed` is applied at the owner's next `Want` as a **fresh target
+  table** (the library refreshes an owned tooltip only for a new table). The tint follows `Theme.Active()`
+  (bronze or pearl, `SetStyle` at a `Want` when it changed). The saved spot is the library's `position`
+  store over `GlassPearlsCharDB.booksCompass` (the key kept from #93). `Position()`, `Angle`, `Facing` stay
+  ours (the route list; `Media\CompassArrow.tga` its row arrow); the library reports failures to
+  `API.Fail("compass <kind>")`. Books' owner is registered in `Pearls\Books.lua` (quiet or combat hides it; its target's
   nearest spot; arrival within `NEAR`; `Changed` when its target changes).
 - **`Data\SpellRanks.lua`**: **generated** by `Tools\gen_ranks.py` (never edit it): every class
   spell that comes in ranks, `groups[g]` (IDs, lowest rank first) and `ranks[id] = { g, rank,
@@ -1054,8 +1058,9 @@ pwsh Tools\deploy.ps1                                                # copy the 
 
 - Default AddOns path: `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`
   (`-AddOnsPath` to change).
-- In game: `/console scriptErrors 1` first, then `/reload`. A brand-new addon folder no longer
-  needs a client restart, unless it brings new textures (owner, 2026-10-09; see the porting guide).
+- In game: `/console scriptErrors 1` first, then `/reload`. `/reload` is enough for a brand-new
+  addon folder, new textures and a changed TOC (re-measured 2026-11-16, the porting guide's §5); a
+  full client exit only tests persistence.
 - The tests load the sibling library checkouts as they are and warn when one is off its `.pkgmeta`
   pin; CI fetches the pins (`tests\fetch_external.sh`) and also checks the packaged zip's exact
   contents.

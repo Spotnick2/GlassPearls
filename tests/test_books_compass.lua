@@ -3,13 +3,16 @@
 -- kept and hidden while unknown, quiet, unreadable, on another continent, in
 -- combat; brought back by the ticker with no new toast), the bearing
 -- (NodeRadar's measured convention), the tooltip and its entrance line, the
--- rim's tint, Alt-drag and its clamp, and the reset command.
+-- rim's tint, Alt-drag and its clamp, and the reset command. The ring is
+-- LibCompass-1.0's (#172): its widgets are read through its test handle.
 dofile("tests/wow_stubs.lua")
 dofile("tests/harness.lua")
 
 WoW.player.faction = "Alliance"
 local GP = loadAddon()
 local B, P, D, C = GP.Books, GP.Pearls, GP.BookData, GP.Compass
+local L = LibStub("LibCompass-1.0")
+local function W() return C._test.widgets() end
 
 local function book(item) for _, b in ipairs(D.books) do if b.item == item then return b end end end
 local THEO = 203755
@@ -20,7 +23,7 @@ WoW.items[THEO] = { name = "Archmage Theocritus' Research Journal", icon = 13374
 local function at(dx, dn, continent) WoW.playerWorld = { spot.y + (dx or 0), spot.x - (dn or 0), continent or spot.c } end
 local function shown() return C.IsShown() end
 local function arrowAt()
-    local a = C._test.arrow()
+    local a = W().arrow
     local p = a._points[#a._points]
     return p[4], p[5]
 end
@@ -39,35 +42,35 @@ WoW.facing = 0
 -- Set by the toast, shown
 
 eq(B.Target(), nil, "no target before a toast")
-check(C._test.root() == nil, "  nothing built")
+check(C._test.ring() == nil, "  nothing built")
 at(50)
 newChat()
 B.Tick()
 eq(#newChat(), 1, "within 100 yards: the toast's chat line")
 eq(B.Target(), theo, "the toast's book is the compass's target")
 check(shown(), "  the compass shows")
-eq(C._test.text()._text, "50 yd", "  the distance")
-eq(C._test.icon()._file, 133740, "  the book's icon")
-local v = C._test.rim()._vertex
+eq(W().text._text, "50 yd", "  the distance")
+eq(W().icon._file, 133740, "  the book's icon")
+local v = W().rim._vertex
 check(v and near(v[1], 0.80) and near(v[3], 0.38), "  the rim bronze in WoW Forever's look")
 
 -- The bearing: the book east of a character facing north points right; facing west, behind.
 local x, y = arrowAt()
-check(near(x, C.ORBIT) and near(y, 0), "east, facing north: the arrow on the right")
-check(near(C._test.arc()._rotation, -math.pi / 2), "  the arc turned with it")
+check(near(x, L.ORBIT) and near(y, 0), "east, facing north: the arrow on the right")
+check(near(W().arc._rotation, -math.pi / 2), "  the arc turned with it")
 WoW.facing = math.pi / 2
 WoW.tick()
 x, y = arrowAt()
-check(near(x, 0) and near(y, -C.ORBIT), "east, facing west: the arrow behind")
+check(near(x, 0) and near(y, -L.ORBIT), "east, facing west: the arrow behind")
 WoW.facing = 0
 at(0, 50)
 WoW.tick()
 x, y = arrowAt()
-check(near(x, 0) and near(y, C.ORBIT), "north, facing north: the arrow ahead")
+check(near(x, 0) and near(y, L.ORBIT), "north, facing north: the arrow ahead")
 WoW.facing = math.pi / 2
 WoW.tick()
 x, y = arrowAt()
-check(near(x, C.ORBIT) and near(y, 0), "north, facing west: the arrow on the right")
+check(near(x, L.ORBIT) and near(y, 0), "north, facing west: the arrow on the right")
 WoW.facing = 0
 at(50)
 
@@ -163,7 +166,7 @@ at(5)
 B.Tick()
 check(B.Target() == nil and not shown(), "within 10 yards (the ticker): arrived, ended")
 leave()
-local before = C._test.root():IsShown()
+local before = W().root:IsShown()
 at(5)
 B.Tick()
 check(B.Target() == nil and not shown() and not before, "a toast already within 10 yards: never shown")
@@ -208,7 +211,7 @@ WoW.flushTimers(0)
 B._test.latched[THEO] = nil
 at(50)
 B.Tick()
-local disc = C._test.disc()
+local disc = W().disc
 check(disc._clicks == false, "the disc lets clicks through")
 disc:GetScript("OnEnter")(disc)
 eq(GameTooltip:GetOwner(), disc, "hovered: the book's tooltip")
@@ -217,7 +220,7 @@ local cave
 for _, b in ipairs(D.books) do if b.entrance then cave = b end end
 B._test.setTarget(cave)
 C.Changed("books")
-WoW.tick()
+C.Want("books")
 check(table.concat(GameTooltip._lines, "\n"):find(B.ENTRANCE, 1, true),
     "the target changed under the cursor: its tooltip follows, the entrance line for a cave book")
 disc:GetScript("OnLeave")(disc)
@@ -232,16 +235,14 @@ WoW.playerWorld = { cs.y + 50, cs.x, cs.c }
 B.Tick()
 eq(B.Target(), cave, "another book's toast: the new target")
 WoW.tick()
-eq(C._test.icon()._file, 4242, "  the ring re-dressed with its icon")
+eq(W().icon._file, 4242, "  the ring re-dressed with its icon")
 B._test.latched[THEO] = nil
 at(50)
 B.Tick()
 eq(B.Target(), theo, "  back to the journal")
 
 UIParent:SetSize(1000, 800)
-local cx, cy = C._test.clamp(10000, -10000)
-check(near(cx, 500 - C.REACH) and near(cy, -400 + C.FOOT), "the drag's clamp keeps the whole footprint on screen")
-local hit, grip, root = C._test.hit(), C._test.grip(), C._test.root()
+local hit, grip, root = W().hit, W().grip, W().root
 rawset(hit, "IsMouseOver", function() return true end)
 WoW.tick()
 check(not grip:IsShown(), "over the compass without Alt: no grip (clicks reach the world)")
@@ -249,16 +250,24 @@ WoW.altDown = true
 WoW.tick()
 check(grip:IsShown(), "Alt over the compass: the grip")
 grip:GetScript("OnDragStart")(grip)
-check(C._test.dragging(), "  dragging")
+check(W().dragging(), "  dragging")
 rawset(root, "GetCenter", function() return 600, 300 end)
 rawset(UIParent, "GetCenter", function() return 500, 400 end)
 grip:GetScript("OnDragStop")(grip)
 check(GP.charDB.booksCompass and near(GP.charDB.booksCompass.x, 100) and near(GP.charDB.booksCompass.y, -100),
     "  dropped: the spot saved per character")
+-- Dropped far off screen: clamped so the whole footprint stays on it (the library's clamp).
+WoW.tick()
+grip:GetScript("OnDragStart")(grip)
+rawset(root, "GetCenter", function() return 500 + 10000, 400 - 10000 end)
+grip:GetScript("OnDragStop")(grip)
+check(near(GP.charDB.booksCompass.x, 500 - L.REACH) and near(GP.charDB.booksCompass.y, -400 + L.FOOT),
+    "the drag's clamp keeps the whole footprint on screen")
+WoW.tick()
 grip:GetScript("OnDragStart")(grip)
 WoW.altDown = false
 WoW.fire("MODIFIER_STATE_CHANGED", "LALT", 0)
-check(not C._test.dragging() and not grip:IsShown(), "Alt let go mid-drag: the drag ends")
+check(not W().dragging() and not grip:IsShown(), "Alt let go mid-drag: the drag ends")
 rawset(UIParent, "GetCenter", nil)
 P.Set("books", false)
 newChat()
