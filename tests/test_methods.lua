@@ -136,7 +136,7 @@ for icon, r in pairs(WoW.hbd.mini) do
         break
     end
 end
-GP.Compass._test.disc():GetScript("OnEnter")(GP.Compass._test.disc())
+GP.Compass._test.widgets().disc:GetScript("OnEnter")(GP.Compass._test.widgets().disc)
 -- The equipment set guard's destroy warning under a popup, and its report.
 WoW.bags[0] = { size = 16, items = { [1] = { id = 19140, count = 1, guid = "Item-SG" } } }
 WoW.addSet(1, "Shadow", { [11] = WoW.packBag(0, 1) })

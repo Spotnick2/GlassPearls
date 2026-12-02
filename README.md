@@ -359,6 +359,7 @@ pearl's place stays per account.
 - [LibGlass-1.0](https://github.com/Spotnick2/LibGlass): the Glass family's material.
 - [LibAccountSync-1.0](https://github.com/Spotnick2/LibAccountSync): messages between your own
   accounts, with ownership proven before anything is sent or accepted.
+- [LibCompass-1.0](https://github.com/Spotnick2/LibCompass): the compass ring under your character.
 - [HereBeDragons](https://github.com/Nevcairiel/HereBeDragons) (BSD) and CallbackHandler-1.0 (BSD):
   the map pins.
 

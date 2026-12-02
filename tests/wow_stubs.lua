@@ -2186,6 +2186,15 @@ function GetPlayerFacing()
     return WoW.facing
 end
 function IsAltKeyDown() return WoW.altDown == true end
+-- LibCompass-1.0 (#172) reads the player from UnitPosition (documented): north, west, z, the raw
+-- instance ID, the same place as the fake HereBeDragons' WoW.playerWorld = { west, north, continent,
+-- raw = <a raw instance ID, when it differs from HBD's continent> } | "throw" | nil.
+function UnitPosition(unit)
+    local p = WoW.playerWorld
+    if p == "throw" then error("position refused") end
+    if type(p) ~= "table" then return nil, nil, nil, nil end
+    return p[2], p[1], 0, p.raw or p[3]
+end
 
 -- Library books (#72). In the 70532 dump: C_QuestLog.IsQuestFlaggedCompleted,
 -- C_Item.GetItemIconByID, C_Map.GetMapInfo (documented). The position is the

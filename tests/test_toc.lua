@@ -40,6 +40,7 @@ end
 -- AccountSync.lua call LibStub at file scope.
 eq(tocLines()[1], LIBGLASS_XML, "LibGlass-1.0 loads first")
 eq(tocLines()[2], LIBACCOUNTSYNC_XML, "LibAccountSync-1.0 loads second")
+eq(tocLines()[3], LIBCOMPASS_XML, "LibCompass-1.0 loads third")
 local own = {}
 for _, f in ipairs(tocFiles()) do if not f:match("^Libs/") then own[#own + 1] = f end end
 eq(own[1], "Compat.lua", "Compat is the first of our own files")
@@ -114,6 +115,17 @@ for line in pairs(LIBS) do
     local dir = line:match("^(Libs\\[^\\]+)\\"):gsub("\\", "/")
     check(pkgmeta:find("\n  " .. dir .. ":", 1, true), ".pkgmeta pins " .. dir)
 end
+-- LibCompass (#172): pinned by a tag rN (never a commit) whose N meets the adapter's floor, and the
+-- copy the tests load meets it too (the label and per-target arrival are r2's).
+local compassEntry = pkgmeta:gsub("\r", ""):match("\n  Libs/LibCompass%-1%.0:\n(.-)\n  %S")
+    or pkgmeta:gsub("\r", ""):match("\n  Libs/LibCompass%-1%.0:\n(.*)")
+-- The active field only: a line of its own "    tag: rN", the whole value (a commented-out pin or "r2-beta" fails).
+local compassPin
+for line in ((compassEntry or "") .. "\n"):gmatch("([^\n]*)\n") do
+    local n = line:match("^    tag: r(%d+)$")
+    if n then compassPin = tonumber(n) end
+end
+check(compassEntry and not compassEntry:find("commit:", 1, true), "LibCompass is pinned by a tag, not a commit")
 
 -- Every Libs\ line is an external (.pkgmeta, gitignored) or vendored
 -- (committed, unmodified, with its notice), and every vendored file is loaded.
@@ -172,5 +184,12 @@ eq(inst.MEDIA, "Interface\\AddOns\\GlassPearls\\Libs\\LibGlass-1.0\\Media\\", "M
 for _, k in ipairs({ "Apply", "Reflect", "SetSurfaceAlpha", "Mask", "MEDIA", "SIZES" }) do
     check(inst[k] ~= nil, "the instance has Glass." .. k)
 end
+
+-- The LibCompass pin (parsed above) and the copy the tests load both meet the adapter's floor.
+local floor = GlassPearls.Compass.MINOR
+check(compassPin and compassPin >= floor,
+    "the LibCompass pin (r" .. tostring(compassPin) .. ") meets the adapter's floor (" .. floor .. ")")
+local _, loadedCompass = LibStub:GetLibrary("LibCompass-1.0")
+check(loadedCompass and loadedCompass >= floor, "the loaded LibCompass meets the floor")
 
 done("test_toc")

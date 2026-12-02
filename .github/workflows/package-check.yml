@@ -50,7 +50,7 @@ jobs:
 
       # The embedded libraries at the refs .pkgmeta pins (read from there,
       # never written twice), each checked to BE that commit. The tests load
-      # them from $LIBGLASS / $LIBACCOUNTSYNC; the packager fetches the same
+      # them from $LIBGLASS / $LIBACCOUNTSYNC / $LIBCOMPASS; the packager fetches the same
       # pins into Libs/.
       - name: Fetch the embedded libraries at their pinned refs
         run: |
@@ -58,6 +58,12 @@ jobs:
           echo "LIBGLASS=$RUNNER_TEMP/LibGlass" >> "$GITHUB_ENV"
           bash tests/fetch_external.sh Libs/LibAccountSync-1.0 "$RUNNER_TEMP/LibAccountSync"
           echo "LIBACCOUNTSYNC=$RUNNER_TEMP/LibAccountSync" >> "$GITHUB_ENV"
+          # LibCompass since #172: a manual run of an older tag (no such external in
+          # its .pkgmeta) builds without it; any tree that pins it must fetch it.
+          if tr -d '\r' < .pkgmeta | grep -q '^  Libs/LibCompass-1.0:'; then
+            bash tests/fetch_external.sh Libs/LibCompass-1.0 "$RUNNER_TEMP/LibCompass"
+            echo "LIBCOMPASS=$RUNNER_TEMP/LibCompass" >> "$GITHUB_ENV"
+          fi
 
       # WoW runs Lua 5.1, so the tests do too. tests/run.ps1 is the Windows
       # entry point for the same files. Our own files only: the library is
@@ -119,6 +125,7 @@ jobs:
           rm -rf unpacked && mkdir unpacked && unzip -q "$zip" -d unpacked
           lib=GlassPearls/Libs/LibGlass-1.0
           sync=GlassPearls/Libs/LibAccountSync-1.0
+          compass=GlassPearls/Libs/LibCompass-1.0
           {
             echo GlassPearls/GlassPearls.toc
             echo GlassPearls/LICENSE
@@ -145,9 +152,18 @@ jobs:
             echo "$sync/LICENSE"
             tr -d '\r' < "$LIBACCOUNTSYNC/LibAccountSync-1.0.xml" | perl -0pe 's/<!--.*?-->//gs' |
               sed -n 's/.*<Script file="\([^"]*\)".*/\1/p' | tr '\\' '/' | sed "s|^|$sync/|"
+            # LibCompass-1.0 (when the tree pins it): its XML, every file the XML loads
+            # (LibStub, LibCompass.lua), LICENSE, and its Media/*.tga (read by path).
+            if [ -n "${LIBCOMPASS:-}" ]; then
+              echo "$compass/LibCompass-1.0.xml"
+              echo "$compass/LICENSE"
+              tr -d '\r' < "$LIBCOMPASS/LibCompass-1.0.xml" | perl -0pe 's/<!--.*?-->//gs' |
+                sed -n 's/.*<Script file="\([^"]*\)".*/\1/p' | tr '\\' '/' | sed "s|^|$compass/|"
+              (cd "$LIBCOMPASS" && ls Media/*.tga) | sed "s|^|$compass/|"
+            fi
           } | sort > expected.txt
           (cd unpacked && find . -type f | sed 's|^\./||' | sort) > actual.txt
-          echo "library files expected: $(grep -c "^$lib/" expected.txt) ($(grep -c "^$lib/Media/" expected.txt) textures), $(grep -c "^$sync/" expected.txt) LibAccountSync"
+          echo "library files expected: $(grep -c "^$lib/" expected.txt) ($(grep -c "^$lib/Media/" expected.txt) textures), $(grep -c "^$sync/" expected.txt) LibAccountSync, $(grep -c "^$compass/" expected.txt) LibCompass"
           if ! diff -u expected.txt actual.txt; then
             echo "the package differs from the addon + libraries (- missing, + extra)"
             exit 1
@@ -161,7 +177,9 @@ jobs:
       - name: The packaged libraries are the pinned commits
         run: |
           bad=0
-          for pair in "LibGlass-1.0:$LIBGLASS" "LibAccountSync-1.0:$LIBACCOUNTSYNC"; do
+          pairs=("LibGlass-1.0:$LIBGLASS" "LibAccountSync-1.0:$LIBACCOUNTSYNC")
+          if [ -n "${LIBCOMPASS:-}" ]; then pairs+=("LibCompass-1.0:$LIBCOMPASS"); fi
+          for pair in "${pairs[@]}"; do
             name=${pair%%:*}; src=${pair#*:}
             lib=unpacked/GlassPearls/Libs/$name
             while read -r f; do

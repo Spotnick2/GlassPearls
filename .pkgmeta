@@ -19,6 +19,10 @@ externals:
   Libs/LibAccountSync-1.0:
     url: https://github.com/Spotnick2/LibAccountSync
     tag: r8
+  # r2: a label in the lens (the route's step) and arrival per target (books); Core/Compass.lua requires r2+.
+  Libs/LibCompass-1.0:
+    url: https://github.com/Spotnick2/LibCompass
+    tag: r2
 
 manual-changelog:
   filename: CHANGELOG.md
@@ -54,3 +58,10 @@ ignore:
   - Libs/LibAccountSync-1.0/Tools
   - Libs/LibAccountSync-1.0/CLAUDE.md
   - Libs/LibAccountSync-1.0/README.md
+  # LibCompass's LibStub/ and its textures ship: its XML loads LibStub, and the ring reads the textures by path.
+  - Libs/LibCompass-1.0/tests
+  - Libs/LibCompass-1.0/docs
+  - Libs/LibCompass-1.0/Tools
+  - Libs/LibCompass-1.0/AGENTS.md
+  - Libs/LibCompass-1.0/CLAUDE.md
+  - Libs/LibCompass-1.0/README.md
