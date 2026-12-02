@@ -86,6 +86,7 @@ Pearls\Way.lua
 Pearls\SetGuard.lua
 Pearls\CampFrame.lua
 Pearls\Camp.lua
+Pearls\LFGWho.lua
 Pearls\LFGLocations.lua
 Options.lua
 Minimap.lua

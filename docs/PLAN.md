@@ -50,7 +50,7 @@ until PearlsProbe's steps 1-3 pass** and the code is adjusted to what they show.
 | #72 | Library books (pearl `books`): the books you still need on the world map and minimap, and a note when you come near one | built; the bank count, the pins and the hand spots wait for day one |
 | #93 | Library books' compass (setting `compass`): NodeRadar's compass toward the toast's book until reached, 150 yd away or no longer needed | built; the arrow's direction, the art and the drag wait for a check in game |
 | #77 | Invite from whispers (pearl `whisperinvite`, off by default): "inv" or "invite" from a Battle.net friend, friend or guild member (Recent Allies by option) sends a group invite | built; the invite calls, the Battle.net game account fields and the queue reads wait for day one |
-| #165 | Group finder locations (pearl `lfglocation`): where a listing's people are, under the group finder's tooltip | built; zones measured (#167: the leader's only); the placement waits for a check in game |
+| #165 | Group finder locations (pearl `lfglocation`): where a listing's people are, under the group finder's tooltip | built; zones measured (#167: the leader's only); the other members by /who as a setting (#168, measured by LFGWhoProbe); the placement and the /who lookups wait for a check in game |
 | #61 | Audit: the pearls that sell, buy, pick or destroy (Junk, Restock, AutoGossip, the bags-full delete) | done offline ([docs/AUDIT.md](AUDIT.md): 15 findings fixed, each with a witness test); its day-one lines are below, marked "audit #61" |
 | GlassUI#163 | Glass UI lists Glass Pearls as a dynamic member | Glass UI's session |
 
@@ -572,6 +572,19 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
 - [ ] Closing the finder or switching tabs while hovering hides the box; reopening doesn't bring it back.
 - [ ] Row selection, Invite, Send Message and the right-click menu still work; Bugsy shows no taint
       naming GlassPearls.
+
+**Group finder locations: the members setting (#168)** (on, a group listing, chat open; LFGWhoProbe measured
+the routes on 71139)
+- [ ] A left click on a listing looks up its next "?" member; its zone replaces the "?" within a second.
+- [ ] The key (Key Bindings > Glass Pearls) does the same over a hovered listing, through `Bindings.xml`
+      (the probe pressed an override binding instead).
+- [ ] The two chat lines of the pearl's own lookup are hidden: the client's `WHO_LIST_GUILD_FORMAT` /
+      `WHO_LIST_FORMAT` match the raw answer line, `WHO_NUM_RESULTS` is the total's format, and each system
+      line has its own `lineID`.
+- [ ] `C_ChatInfo.GetChatLineText(lineID)` returns a system line's original text inside a chat filter.
+- [ ] A typed `/who` shows as usual, and the pearl's own lines aren't hidden after it that session.
+- [ ] The server answers a lookup every 5 s (no who throttle message).
+- [ ] In an instance or chat lockdown: no lookup, no hint, nothing broken; back to normal outside.
 
 **The probe (#5):** its steps are added here by its PR.
 
