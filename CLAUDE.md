@@ -1058,8 +1058,9 @@ pwsh Tools\deploy.ps1                                                # copy the 
 
 - Default AddOns path: `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`
   (`-AddOnsPath` to change).
-- In game: `/console scriptErrors 1` first, then `/reload`. A brand-new addon folder no longer
-  needs a client restart, unless it brings new textures (owner, 2026-10-09; see the porting guide).
+- In game: `/console scriptErrors 1` first, then `/reload`. `/reload` is enough for a brand-new
+  addon folder, new textures and a changed TOC (re-measured 2026-11-16, the porting guide's §5); a
+  full client exit only tests persistence.
 - The tests load the sibling library checkouts as they are and warn when one is off its `.pkgmeta`
   pin; CI fetches the pins (`tests\fetch_external.sh`) and also checks the packaged zip's exact
   contents.

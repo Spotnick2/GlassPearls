@@ -33,13 +33,6 @@ $LibGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path $Parent "LibGl
 $LibSync = if ($env:LIBACCOUNTSYNC) { $env:LIBACCOUNTSYNC } else { Join-Path $Parent "LibAccountSync" }
 $LibCompass = if ($env:LIBCOMPASS) { $env:LIBCOMPASS } else { Join-Path $Parent "LibCompass" }
 
-# The compass ring's textures (LibCompass's Media) are new files the first time:
-# any of them missing is read before the library deploys, said at the end like
-# our own new media.
-$compassDest = Join-Path $AddOnsPath "GlassPearls\Libs\LibCompass-1.0\Media"
-$newCompassMedia = @(Get-ChildItem -LiteralPath (Join-Path $LibCompass "Media") -Filter *.tga -File -ErrorAction SilentlyContinue |
-    Where-Object { -not (Test-Path -LiteralPath (Join-Path $compassDest $_.Name)) }).Count -gt 0
-
 # The libraries first: their deploys check the checkout and may refuse, and a
 # refusal must leave the deployed addon as it was (a new TOC naming a library
 # that never arrived loads no frames at all).
@@ -93,7 +86,6 @@ Get-ChildItem -LiteralPath $dest -File -Recurse | Where-Object {
 }
 
 Write-Host ""
-if ($newCompassMedia) { $newMedia += "Libs\LibCompass-1.0\Media\*.tga" }
 if ($newMedia.Count -gt 0) {
     Write-Host "New media files ($($newMedia -join ', ')): restart the game client once to load them; /reload isn't enough." -ForegroundColor Yellow
 } else {

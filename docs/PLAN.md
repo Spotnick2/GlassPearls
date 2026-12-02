@@ -526,10 +526,11 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
 
 **Library books (#72)** (a character with books still to find; one with a book in the bank)
 - [ ] #172, the compass drawn by LibCompass-1.0 r2 (also r2's first check in game; a library bug goes to
-      LibCompass as r3): after a client restart (new textures), a route's step number in the lens and a
-      book's icon; a book's arrival at 10 yd (the ring's own frame and the ticker); a route drawn at 0 yd;
-      the rim bronze and pearl; the tooltip, also after the target changes under the cursor; Alt-drag and a
-      saved spot kept from before; the default place beside NodeRadar's ring; Bugsy clean.
+      LibCompass as r3): after a `/reload` (it loads the library's new textures), a route's step number in
+      the lens and a book's icon; a book's arrival at 10 yd (the ring's own frame and the ticker); a route
+      drawn at 0 yd; the rim bronze and pearl; the tooltip, also after the target changes under the cursor;
+      Alt-drag, a saved spot kept from before, and a dragged spot kept across a full client exit and
+      relaunch; the default place beside NodeRadar's ring; Bugsy clean.
 - [ ] #93, the compass: after a toast, the arrow points at the book walking around it (NodeRadar's convention
       on our spots), the distance falls, it ends within 10 yd; hidden in a fight and back after; on a flight
       and back; the art after a client restart; Alt-drag, a `/reload` keeps the spot; a cave book points at
