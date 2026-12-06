@@ -245,6 +245,11 @@ already have counts too.
 or "You received 3g from Name" (or how your money changed, when both sides offered), and the items
 each way. The last 10 are kept in its panel, on that character only.
 
+**Bags for trades** (on). When you start a trade, from a player's menu or with /trade, your bags open
+with the trade window, and close again when it closes.
+- Bags you already had open are left as they are. Nothing opens or closes in combat.
+- Optionally also when the other player starts the trade; optionally left open afterwards.
+
 **Invite from whispers** (off). When a Battle.net friend, a friend or a guild member whispers you
 "inv" or "invite", you send them a group invite: a game whisper invites that character, a
 Battle.net whisper the character they're playing here.
@@ -328,6 +333,7 @@ you can place it:
 | Raid mark wheel | `/gpearls markwheel`, `markwheel test` |
 | Low-rank buffs | `/gpearls lowbuffs`: what it said this session |
 | Trade summary | `/gpearls trades`: the last trades on this character |
+| Bags for trades | `/gpearls tradebags`: what it last did, and why |
 | Invite from whispers | `/gpearls whisperinvite`: the last requests and what was done |
 | Auto gossip | `/gpearls gossip`: the NPC's options; `gossip always <id>`, `gossip forget <id>` |
 | Social automation | `/gpearls social`: what it answered or left to you |

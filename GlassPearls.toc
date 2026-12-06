@@ -89,6 +89,7 @@ Pearls\CampFrame.lua
 Pearls\Camp.lua
 Pearls\LFGWho.lua
 Pearls\LFGLocations.lua
+Pearls\TradeBags.lua
 Options.lua
 Minimap.lua
 GlassPearls.lua

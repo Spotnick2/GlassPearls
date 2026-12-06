@@ -19,7 +19,7 @@ day-one checklist are [docs/PLAN.md](docs/PLAN.md).
 **Status: v1.4.0** (2026-11-28; v1.3.0 2026-11-22; v1.2.0 2026-11-19; v1.1.0 2026-11-18; v1.0.2 2026-11-17; v1.0.1 2026-11-16; v1.0.0, the first release, 2026-11-15); M1 (docs/PLAN.md): the options window and the look (#3) and settings sync
 (#4) and the first pearl, the bags-full helper (#6), are built, the second, map landmarks (#10), and the
 third, low spell ranks (#12), the fourth, junk selling and repair (#15), the fifth, the fixate alert (#17), and the sixth,
-uncrushable (#19), the seventh, buff alerts (#21), the eighth, the paladin tank reminders (#22), the ninth, the training reminder (#27), the tenth, restock (#14), the eleventh, the raid mark wheel (#34), the twelfth, auto gossip (#47), the thirteenth, faster loot (#36), the fourteenth, low-rank buffs (#42), the fifteenth, instance gear reminders (#43), and the sixteenth, hunter pet care (#38), and social automation (#37), easy delete (#40), quest loot sparkle (#44), trade summary (#45), train all (#39), the junk spotlight (#41), easy fishing (#64), library books (#72), invite from whispers (#77), untrained gear (#86), the world buff announcer (#104), gathering tracking (#110), waypoint routes (#139), the equipment set guard (#142), camp timers (#149), group finder locations (#165); the day-one
+uncrushable (#19), the seventh, buff alerts (#21), the eighth, the paladin tank reminders (#22), the ninth, the training reminder (#27), the tenth, restock (#14), the eleventh, the raid mark wheel (#34), the twelfth, auto gossip (#47), the thirteenth, faster loot (#36), the fourteenth, low-rank buffs (#42), the fifteenth, instance gear reminders (#43), and the sixteenth, hunter pet care (#38), and social automation (#37), easy delete (#40), quest loot sparkle (#44), trade summary (#45), train all (#39), the junk spotlight (#41), easy fishing (#64), library books (#72), invite from whispers (#77), untrained gear (#86), the world buff announcer (#104), gathering tracking (#110), waypoint routes (#139), the equipment set guard (#142), camp timers (#149), group finder locations (#165), bags for trades (#177); the day-one
 probe (#5) follows. The pearls that sell, buy, pick or destroy were audited offline (#61,
 [docs/AUDIT.md](docs/AUDIT.md): the property, the trace matrix, 15 findings with witness tests, the
 declared exceptions). Nothing
@@ -41,7 +41,7 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` → `Libs\LibAccountSync-1.
 `Pearls\MarkWheel.lua` → `Pearls\AutoGossipFrame.lua` → `Pearls\AutoGossip.lua` → `Pearls\FastLootFrame.lua` →
 `Pearls\FastLoot.lua` → `Pearls\LowBuffs.lua` → `Pearls\InstanceGearFrame.lua` → `Pearls\InstanceGear.lua` →
 `Pearls\PetCareFrame.lua` → `Pearls\PetCare.lua` → ... → `Pearls\Fishing.lua` → `Pearls\BooksFrame.lua` →
-`Pearls\Books.lua` → ... → `Pearls\WayFrame.lua` → `Pearls\Way.lua` → `Pearls\SetGuard.lua` → `Pearls\CampFrame.lua` → `Pearls\Camp.lua` → `Pearls\LFGWho.lua` → `Pearls\LFGLocations.lua`)* →
+`Pearls\Books.lua` → ... → `Pearls\WayFrame.lua` → `Pearls\Way.lua` → `Pearls\SetGuard.lua` → `Pearls\CampFrame.lua` → `Pearls\Camp.lua` → `Pearls\LFGWho.lua` → `Pearls\LFGLocations.lua` → `Pearls\TradeBags.lua`)* →
 `Options.lua` → `Minimap.lua` → `GlassPearls.lua`. Pearls load after
 everything they may use (they register sets with settings sync at file scope; test_toc checks the
 order) and before the options window and bootstrap.
@@ -700,6 +700,20 @@ order) and before the options window and bootstrap.
   said, an unconfirmed one dropped) and a trade opened then, or within 2 s of a line, is **ambiguous and never
   reported** (the message names no trade). The log: the last 10 lines in `GlassPearlsCharDB.trades`, never
   synced. Unmeasured until day one.
+- **`Pearls\TradeBags.lua`**: bags for trades (#177, pearl `tradebags`, Social > Trade, on by default; its panel
+  inside; `received` off, `close` on; Codex one round). Forever's trade window opens the bags only in the gamepad
+  UI (`Mainline/TradeFrame.lua:29-32`). **Yours**: one `hooksecurefunc("InitiateTrade")` (the unit menu, `/trade`;
+  once, checks the pearl) records an ask `{ at, guid }`; at `TRADE_SHOW` the trade is yours when the ask is under
+  `ASK_WINDOW` (65 s: the request popup's 60 s plus slack) and, when both read plainly, its GUID equals
+  `UnitGUID("NPC")`; consumed by that `TRADE_SHOW`; someone else's `TRADE_REQUEST` forgets it; an item dropped on a
+  player in the world isn't seen (the bags are open then). One session from `TRADE_SHOW` to the first
+  `TRADE_CLOSED` (it fires twice), a token; a frame later: yours or `received`, `TradeFrame` shown, out of combat,
+  the gamepad UI plainly off, `IsAnyBagOpen()` plainly false, then **`OpenAllBags()` with no frame** (a frame
+  argument writes Blizzard's `FRAME_THAT_OPENED_BAGS`). The close (`close`, only bags this session opened, out of
+  combat, gamepad off): `CloseBackpack` and `CloseBag(1..NUM_TOTAL_BAG_FRAMES)`, `CloseAllBags`' body without
+  its write of that variable, never the keyring. A loading screen or Disable ends the session closing nothing.
+  `/gpearls tradebags`: the last decision. Unmeasured until checked in game: who gets `TRADE_REQUEST`, the GUID,
+  taint from bags opened by addon code.
 - **`Pearls\Fishing.lua`**: easy fishing (#64, pearl `fishing`, Professions > Fishing, on by default; its panel
   inside; `interact` on, `sounds` and `names` off, `volume` 10-100). Never click the bobber. **A session** is a
   Fishing channel of the player's, from anywhere: `UNIT_SPELLCAST_CHANNEL_START` / `_STOP` with a plain ID of

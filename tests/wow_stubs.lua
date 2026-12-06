@@ -2732,6 +2732,60 @@ function WoW.addRow(id)
 end
 function WoW.clickRow(row, button) WoW.click(row, button or "LeftButton") end
 
+--------------------------------------------------------------------------------
+-- Bags for trades (#177). In the 70959 dump (functions): InitiateTrade (the unit
+-- menu's Trade, UnitPopupSharedButtonMixins.lua:262), IsAnyBagOpen, OpenAllBags,
+-- CloseBackpack, CloseBag; TRADE_REQUEST / TRADE_SHOW / TRADE_CLOSED events.
+-- NUM_TOTAL_BAG_FRAMES (Mainline/ContainerFrame.lua:3: 4 bags + 1 reagent bag) and
+-- TradeFrame (TradeFrame.xml) are Blizzard's Lua. OpenAllBags as :2153: nothing when a
+-- bag is open, else the backpack and bags 1..NUM_TOTAL_BAG_FRAMES (no keyring).
+--   WoW.openBags[id] = true (0 the backpack, -2 the keyring); WoW.bagCalls = { "open" |
+--     "open:<frame name>" | "close:<id>", ... }; WoW.bagsUnreadable: IsAnyBagOpen
+--     answers a secret; WoW.openBagsThrows: OpenAllBags throws
+--   WoW.tradeShow(partnerGUID) shows TradeFrame (unless WoW.tradeRefused) and fires
+--     TRADE_SHOW; WoW.tradeClose() hides it and fires TRADE_CLOSED twice, as the client can
+--   WoW.initiated = { unit, ... } (InitiateTrade's calls)
+--------------------------------------------------------------------------------
+
+NUM_TOTAL_BAG_FRAMES = 5
+WoW.openBags, WoW.bagCalls, WoW.initiated = {}, {}, {}
+function IsAnyBagOpen()
+    if WoW.bagsUnreadable then return WoW.Secret("IsAnyBagOpen") end
+    return next(WoW.openBags) ~= nil
+end
+function OpenAllBags(frame)
+    if WoW.openBagsThrows then error("OpenAllBags refused") end
+    table.insert(WoW.bagCalls, frame and ("open:" .. tostring(frame:GetName())) or "open")
+    if next(WoW.openBags) ~= nil then return end
+    for i = 0, NUM_TOTAL_BAG_FRAMES do WoW.openBags[i] = true end
+end
+function CloseBackpack()
+    table.insert(WoW.bagCalls, "close:0")
+    local was = WoW.openBags[0] == true
+    WoW.openBags[0] = nil
+    return was
+end
+function CloseBag(id)
+    table.insert(WoW.bagCalls, "close:" .. id)
+    local was = WoW.openBags[id] == true
+    WoW.openBags[id] = nil
+    return was
+end
+function InitiateTrade(unit) table.insert(WoW.initiated, unit) end
+TradeFrame = CreateFrame("Frame", "TradeFrame", UIParent)
+TradeFrame:Hide()
+function WoW.tradeShow(partnerGUID)
+    WoW.units.NPC = partnerGUID ~= false and { id = "partner", guid = partnerGUID } or nil
+    if not WoW.tradeRefused then TradeFrame:Show() end
+    WoW.fire("TRADE_SHOW")
+end
+function WoW.tradeClose()
+    TradeFrame:Hide()
+    WoW.fire("TRADE_CLOSED")
+    WoW.fire("TRADE_CLOSED")
+    WoW.units.NPC = nil
+end
+
 -- Strict globals: any read of an undefined global is an error, except the
 -- addon's own globals that are legitimately nil before first assignment.
 -- LibStub: the embedded libraries' loaders read _G.LibStub before creating it.
