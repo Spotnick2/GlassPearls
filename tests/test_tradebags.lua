@@ -11,10 +11,12 @@ local GP = loadAddon()
 local TB, P = GP.TradeBags, GP.Pearls
 local function frame() WoW.advance(0) end
 local A, B = "Player-1-0000000A", "Player-1-0000000B"
+local KEYRING = Enum.BagIndex.Keyring
 
 local function reset()
     WoW.openBags, WoW.bagCalls, WoW.initiated = {}, {}, {}
     WoW.combat, WoW.gamepad, WoW.bagsUnreadable, WoW.openBagsThrows, WoW.tradeRefused = false, nil, nil, nil, nil
+    WoW.closeBagThrows = nil
 end
 local function ask(guid)
     WoW.units.target = { id = "target", guid = guid }
@@ -59,10 +61,10 @@ check(not anyOpen(), "  nothing before the frame after TRADE_SHOW")
 frame()
 check(allOpen(), "your trade: the bags open")
 eq(WoW.bagCalls[1], "open", "  OpenAllBags with no frame argument")
-WoW.openBags[-2] = true                           -- the player opens the keyring meanwhile
+WoW.openBags[KEYRING] = true                      -- the player opens the keyring meanwhile
 WoW.tradeClose()
 check(not WoW.openBags[0] and not WoW.openBags[1] and not WoW.openBags[NUM_TOTAL_BAG_FRAMES], "  closed with the window")
-check(WoW.openBags[-2], "  the keyring left open")
+check(WoW.openBags[KEYRING], "  the keyring left open")
 eq(closes(), NUM_TOTAL_BAG_FRAMES + 1, "  closed once, though TRADE_CLOSED came twice")
 
 -- The ask is consumed: the next trade with the same player is received.
@@ -106,6 +108,34 @@ GP.failures["pearl tradebags open"] = nil
 check(not trade({ before = function() WoW.openBagsThrows = true end }), "OpenAllBags throws: nothing")
 check(GP.failures["pearl tradebags open"], "  recorded")
 eq(closes(), 0, "  and nothing closed")
+
+-- A bag add-on that replaces Blizzard's bags: it hooks OpenAllBags, hides Blizzard's
+-- and shows its own window, which only CloseAllBags closes. Blizzard's read closed, so
+-- its window is left as it is, opened by the trade or already open.
+do
+    local blizzard, addonShown = OpenAllBags, false
+    OpenAllBags = function(...)
+        blizzard(...)
+        WoW.openBags = {}
+        addonShown = true
+    end
+    check(not trade(), "a bag add-on: Blizzard's bags read closed")
+    eq(WoW.bagCalls[1], "open", "  OpenAllBags called (the add-on shows its window)")
+    eq(closes(), 0, "  nothing closed with the window")
+    check(addonShown, "  its window left open")
+    check(TB.state.last:find("bag add%-on"), "  and the report says so")
+    check(not trade({ before = function() addonShown = true end }), "the add-on's window already open")
+    eq(closes(), 0, "  still nothing closed")
+    OpenAllBags = blizzard
+end
+
+-- A bag that won't close: the others still close, and the report says it failed.
+GP.failures["pearl tradebags close"] = nil
+check(trade({ between = function() WoW.closeBagThrows = 2 end }), "CloseBag(2) throws: opened")
+check(not WoW.openBags[0] and not WoW.openBags[1] and not WoW.openBags[NUM_TOTAL_BAG_FRAMES], "  the others closed")
+check(WoW.openBags[2], "  bag 2 left open")
+check(GP.failures["pearl tradebags close"], "  recorded")
+eq(TB.state.last, ("opened; closing failed for 1 of %d bags"):format(NUM_TOTAL_BAG_FRAMES + 1), "  the report says so")
 
 -- A frame never comes: the trade closed first.
 reset()

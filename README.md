@@ -249,6 +249,7 @@ each way. The last 10 are kept in its panel, on that character only.
 with the trade window, and close again when it closes.
 - Bags you already had open are left as they are. Nothing opens or closes in combat.
 - Optionally also when the other player starts the trade; optionally left open afterwards.
+- With an add-on that replaces Blizzard's bags, its window opens but stays open after the trade.
 
 **Invite from whispers** (off). When a Battle.net friend, a friend or a guild member whispers you
 "inv" or "invite", you send them a group invite: a game whisper invites that character, a

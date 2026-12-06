@@ -701,7 +701,7 @@ order) and before the options window and bootstrap.
   reported** (the message names no trade). The log: the last 10 lines in `GlassPearlsCharDB.trades`, never
   synced. Unmeasured until day one.
 - **`Pearls\TradeBags.lua`**: bags for trades (#177, pearl `tradebags`, Social > Trade, on by default; its panel
-  inside; `received` off, `close` on; Codex one round). Forever's trade window opens the bags only in the gamepad
+  inside; `received` off, `close` on; Codex one round on the plan). Forever's trade window opens the bags only in the gamepad
   UI (`Mainline/TradeFrame.lua:29-32`). **Yours**: one `hooksecurefunc("InitiateTrade")` (the unit menu, `/trade`;
   once, checks the pearl) records an ask `{ at, guid }`; at `TRADE_SHOW` the trade is yours when the ask is under
   `ASK_WINDOW` (65 s: the request popup's 60 s plus slack) and, when both read plainly, its GUID equals
@@ -711,7 +711,10 @@ order) and before the options window and bootstrap.
   the gamepad UI plainly off, `IsAnyBagOpen()` plainly false, then **`OpenAllBags()` with no frame** (a frame
   argument writes Blizzard's `FRAME_THAT_OPENED_BAGS`). The close (`close`, only bags this session opened, out of
   combat, gamepad off): `CloseBackpack` and `CloseBag(1..NUM_TOTAL_BAG_FRAMES)`, `CloseAllBags`' body without
-  its write of that variable, never the keyring. A loading screen or Disable ends the session closing nothing.
+  its write of that variable, never the keyring; a call that throws is recorded, the rest still closed, the report
+  says how many failed. **A bag add-on** that hooks `OpenAllBags` and hides Blizzard's frames (it closes on
+  `CloseAllBags`): Blizzard's bags read closed after the open, so its window, opened or already open, is left as it
+  is (Codex on #178). A loading screen or Disable ends the session closing nothing.
   `/gpearls tradebags`: the last decision. Unmeasured until checked in game: who gets `TRADE_REQUEST`, the GUID,
   taint from bags opened by addon code.
 - **`Pearls\Fishing.lua`**: easy fishing (#64, pearl `fishing`, Professions > Fishing, on by default; its panel

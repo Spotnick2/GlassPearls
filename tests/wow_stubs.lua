@@ -2739,15 +2739,19 @@ function WoW.clickRow(row, button) WoW.click(row, button or "LeftButton") end
 -- NUM_TOTAL_BAG_FRAMES (Mainline/ContainerFrame.lua:3: 4 bags + 1 reagent bag) and
 -- TradeFrame (TradeFrame.xml) are Blizzard's Lua. OpenAllBags as :2153: nothing when a
 -- bag is open, else the backpack and bags 1..NUM_TOTAL_BAG_FRAMES (no keyring).
---   WoW.openBags[id] = true (0 the backpack, -2 the keyring); WoW.bagCalls = { "open" |
---     "open:<frame name>" | "close:<id>", ... }; WoW.bagsUnreadable: IsAnyBagOpen
---     answers a secret; WoW.openBagsThrows: OpenAllBags throws
+-- Enum.BagIndex: the client's (TradeBags only needs the keyring); measured on 1.60.1,
+-- Keyring is -1, -2 a bank pseudo-ID (References PORTING-TBC-TO-FOREVER.md, "Bag IDs").
+--   WoW.openBags[id] = true (0 the backpack, Enum.BagIndex.Keyring the keyring);
+--     WoW.bagCalls = { "open" | "open:<frame name>" | "close:<id>", ... };
+--     WoW.bagsUnreadable: IsAnyBagOpen answers a secret; WoW.openBagsThrows: OpenAllBags
+--     throws; WoW.closeBagThrows = id: CloseBag(id) throws (and leaves it open)
 --   WoW.tradeShow(partnerGUID) shows TradeFrame (unless WoW.tradeRefused) and fires
 --     TRADE_SHOW; WoW.tradeClose() hides it and fires TRADE_CLOSED twice, as the client can
 --   WoW.initiated = { unit, ... } (InitiateTrade's calls)
 --------------------------------------------------------------------------------
 
 NUM_TOTAL_BAG_FRAMES = 5
+Enum.BagIndex = { Keyring = -1, Characterbanktab = -2, Accountbanktab = -3, Backpack = 0, ReagentBag = 5 }
 WoW.openBags, WoW.bagCalls, WoW.initiated = {}, {}, {}
 function IsAnyBagOpen()
     if WoW.bagsUnreadable then return WoW.Secret("IsAnyBagOpen") end
@@ -2767,6 +2771,7 @@ function CloseBackpack()
 end
 function CloseBag(id)
     table.insert(WoW.bagCalls, "close:" .. id)
+    if WoW.closeBagThrows == id then error("CloseBag refused") end
     local was = WoW.openBags[id] == true
     WoW.openBags[id] = nil
     return was

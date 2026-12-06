@@ -492,7 +492,8 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
 - [ ] The other player starts it: the bags stay closed ("received, left closed"); with the setting, they
       open. Does the receiver get `TRADE_REQUEST` (the "Trade with ...?" popup) first?
 - [ ] After a trade that opened the bags, use a potion from the bags in combat: no blocked action in Bugsy.
-- [ ] A bag replacement add-on, if the owner uses one: its bags open and close too.
+- [ ] A bag replacement add-on (none installed today): its window opens with the trade and stays open after;
+      `/gpearls tradebags` says "Blizzard's bags didn't open".
 
 **Train all (#39)** (a character with spells waiting at its class trainer)
 - [ ] `BuyTrainerService` from addon code, repeated outside the click: if it needs a hardware event,

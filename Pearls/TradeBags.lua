@@ -10,7 +10,10 @@
 -- :2166) from addon code. The close is CloseAllBags' own body without its write
 -- of that variable (:2282-2306): the backpack and bags 1 to NUM_TOTAL_BAG_FRAMES,
 -- never the keyring, which OpenAllBags never opens. Only bags this pearl opened
--- for this trade are closed; never in combat or in the gamepad UI.
+-- for this trade are closed; never in combat or in the gamepad UI. A bag add-on
+-- that replaces Blizzard's bags (hooks OpenAllBags, hides them, closes on
+-- CloseAllBags) shows its window, which stays open: Blizzard's bags read closed,
+-- so it can't be told from one already open, and CloseAllBags isn't called.
 --
 -- Yours: an InitiateTrade (the unit menu's Trade, /trade; hooked once) less than
 -- ASK_WINDOW old, consumed by the next TRADE_SHOW; when its GUID and the
@@ -80,17 +83,27 @@ local function open(token)
     local any = read(IsAnyBagOpen)
     if any ~= false then return skip(any and "bags already open" or "bags unreadable") end
     if not call("open", OpenAllBags) then return skip("opening failed") end
-    s.opened = read(IsAnyBagOpen) == true
-    skip(s.opened and ("opened (" .. (s.yours and "your trade" or "received") .. ")") or "nothing opened")
+    local now = read(IsAnyBagOpen)
+    s.opened = now == true
+    if s.opened then return skip("opened (" .. (s.yours and "your trade" or "received") .. ")") end
+    -- Blizzard's bags still closed: a bag addon that hooks OpenAllBags and hides them
+    -- may have shown its own window, or it was already open; it closes on CloseAllBags,
+    -- which this never calls (it writes FRAME_THAT_OPENED_BAGS). Left to the player.
+    skip(now == false and "Blizzard's bags didn't open (a bag add-on's window is left as it is)"
+        or "bags unreadable after opening: left as they are")
 end
 
 local function close(s)
     if not s.opened or not setting("close") then return end
     if API.InCombat() then state.last = "left open: in combat"; return end
     if not gamepadOff() then state.last = "left open: the gamepad UI"; return end
-    call("close", CloseBackpack)
-    for i = 1, NUM_TOTAL_BAG_FRAMES or 0 do call("close", CloseBag, i) end
-    state.last = "opened, then closed"
+    local n, failed = (NUM_TOTAL_BAG_FRAMES or 0) + 1, 0
+    if not call("close", CloseBackpack) then failed = failed + 1 end
+    for i = 1, n - 1 do
+        if not call("close", CloseBag, i) then failed = failed + 1 end
+    end
+    state.last = failed == 0 and "opened, then closed"
+        or ("opened; closing failed for %d of %d bags"):format(failed, n)
 end
 
 local function finish()
@@ -146,7 +159,8 @@ local function configure(panel, refreshers)
     local closeAfter, r2 = GP.UI.Check(panel, "Close them when the trade window closes",
         function() return P.Setting(KEY, "close") end,
         function(on) P.SetSetting(KEY, "close", on) end,
-        { tip = "Only the bags this opened for the trade. Bags you had open before stay open." })
+        { tip = "Only the bags this opened for the trade. Bags you had open before stay open, "
+            .. "and so does a bag add-on's own window." })
     closeAfter:SetPoint("TOPLEFT", received, "BOTTOMLEFT", 0, -4)
     refreshers[#refreshers + 1] = r1
     refreshers[#refreshers + 1] = r2
@@ -177,7 +191,8 @@ GP.Pearls.Register({
     desc = "Opens your bags when you start a trade, and closes them after.",
     help = "When you start a trade (from a player's menu or with /trade), your bags open with the trade window, "
         .. "and close again when it closes. Bags you already had open are left as they are. Optionally also when "
-        .. "the other player starts the trade. Nothing opens or closes in combat. /gpearls tradebags shows the "
+        .. "the other player starts the trade. Nothing opens or closes in combat. With an add-on that replaces "
+        .. "Blizzard's bags, its window opens but isn't closed after. /gpearls tradebags shows the "
         .. "last decision. Unverified until checked in game.",
     default = true,
     category = "Social",
