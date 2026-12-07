@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.5.0 - 2026-12-07
+
+Two new pearls: bags for trades and group finder locations.
 
 - **Bags for trades** (new, Social, on by default): when you start a trade, from a player's menu or with
   /trade, your bags open with the trade window and close again with it. Bags you already had open are left

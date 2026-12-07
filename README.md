@@ -2,7 +2,7 @@
 
 <img src="https://raw.githubusercontent.com/Spotnick2/GlassPearls/main/docs/screenshots/pearl.png" alt="" width="96" align="right">
 
-**Thirty-one small things World of Warcraft: Forever should have done for you all along, in one
+**Thirty-three small things World of Warcraft: Forever should have done for you all along, in one
 addon.** Junk sold and gear repaired the moment you open a merchant. Bags that never block your
 loot. A trainer that tells you what's new when you level. Library books, dungeon doors and boats on
 your map, and a compass along any `/way` route you paste. Bars that tell you when your sleeping bag and campfire are done with you. Fishing without hunting for the bobber. A raid mark wheel at your cursor. And many more.
@@ -241,6 +241,14 @@ already have counts too.
   expected. Casters from level 60 by default (a setting).
 - Optionally a polite whisper, only to your group, guild or friends.
 
+**Group finder locations** (on). Hover a listing in the group finder: a small box under the game's
+tooltip names the zone the player is in, or for a group, its leader's (the game gives no zone for the
+other members). No box when the game gives none.
+- "Look up the other members' zones" (off) lists them too, with "?" until you look one up: a left
+  click on the listing, or its key (Key Bindings > Glass Pearls) while you hover it, sends one exact
+  `/who` for the next one. One at a time, at most one every 5 seconds; an answer is kept 15 minutes.
+- Its two chat lines are hidden, except once you've sent a `/who` of your own that session.
+
 **Trade summary** (off). After each completed trade, one line in your chat: "You gave 12g to Name"
 or "You received 3g from Name" (or how your money changed, when both sides offered), and the items
 each way. The last 10 are kept in its panel, on that character only.
@@ -271,7 +279,7 @@ hearthstone binding or the spirit healer, by default; a setting chooses).
   money, binds your hearthstone or resets talents still asks you first.
 
 **Social automation** (off). Answers Blizzard's popups for you, each with its own switch: accepts a
-summon after 2 seconds (hold Shift to stay), a resurrection once you and your group are out of
+summon after 2 seconds (hold Shift to stay; the summon window then closes, unless another popup is open), a resurrection once you and your group are out of
 combat, and a group invite from a friend, a guild mate or your group; optionally declines duels from
 anyone you don't know. Never a group finder invite, a scenario summon or a resurrection with
 sickness.
