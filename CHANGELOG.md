@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Bags for trades** (new, Social, on by default): when you start a trade, from a player's menu or with
+  /trade, your bags open with the trade window and close again with it. Bags you already had open are left
+  as they are, and nothing opens or closes in combat. A setting does the same when the other player starts
+  the trade, another keeps the bags open afterwards. An add-on that replaces Blizzard's bags gets its window
+  opened, but not closed (#177).
 - **Group finder locations** (new, Social, on by default): hovering a listing in the group finder shows,
   under the game's tooltip, the zone of the player, or of a group's leader: the game gives no zone for the
   other members. No box when it gives none (#165, #167).

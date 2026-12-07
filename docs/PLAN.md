@@ -44,6 +44,7 @@ until PearlsProbe's steps 1-3 pass** and the code is adjusted to what they show.
 | #79 | Quest loot sparkle's stars (experimental option `stars`): NodeRadar's twinkling stars on the soft-interact quest object | built; the stars measured 2026-11-06 (with NodeRadar's values); the quest test waits |
 | #90 | The stars' three interact CVars claimed like NodeRadar's marker (two are secure: temps never reached them) | built; the claim at the defaults, the put-back and a full exit wait for a check in game |
 | #45 | Trade summary (pearl `trades`, off by default): the money and items of each completed trade, in chat and a local log | built; the completion message and the event order wait for day one |
+| #177 | Bags for trades (pearl `tradebags`): the bags open with a trade you start (by option one you receive) and close with it | built; who started the trade, the partner's GUID and taint from opening the bags wait for a check in game |
 | #39 | Train all (pearl `trainall`, off by default): a Train all button at the class trainer | built; `BuyTrainerService` from addon code and the trainer tooltip's identity wait for day one |
 | #41 | Junk spotlight (pearl `junkspot`, off by default): what the junk seller may sell, marked in the bags and tooltips | built; the marks beside pet care's and the tooltip owner wait for day one |
 | #64 | Easy fishing (pearl `fishing`): one key casts and reels in; the Interact Key, focused sounds and hidden NPC names while fishing, all through temp CVars | built; the channel ID, the key's edges, the bobber's reach and the temp CVars wait for day one |
@@ -481,6 +482,18 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
       `PLAYER_MONEY` (does the ambiguous order, a message after the next window opened, ever happen?).
 - [ ] Accept, change an offer, accept again: do the accepts reset (the last read is taken as traded)?
 - [ ] `GetUnitName("NPC", false)` during a trade; the item getters' returns (name, texture, count).
+
+**Bags for trades (#177)** (two characters, bags closed, mouse and keyboard)
+- [ ] Trade from the other player's menu: the bags open with the window, and close with it (traded or
+      cancelled); `/gpearls tradebags` says "opened (your trade)", then "opened, then closed".
+- [ ] When does the starter's `TRADE_SHOW` come: at once, or once the other player accepts? Either way
+      within the 65 s window.
+- [ ] `UnitGUID("NPC")` reads plainly at `TRADE_SHOW`, and equals the GUID asked.
+- [ ] The other player starts it: the bags stay closed ("received, left closed"); with the setting, they
+      open. Does the receiver get `TRADE_REQUEST` (the "Trade with ...?" popup) first?
+- [ ] After a trade that opened the bags, use a potion from the bags in combat: no blocked action in Bugsy.
+- [ ] A bag replacement add-on (none installed today): its window opens with the trade and stays open after;
+      `/gpearls tradebags` says "Blizzard's bags didn't open".
 
 **Train all (#39)** (a character with spells waiting at its class trainer)
 - [ ] `BuyTrainerService` from addon code, repeated outside the click: if it needs a hardware event,
