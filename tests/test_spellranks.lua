@@ -130,6 +130,13 @@ WoW.actions[3].text = WoW.Secret("text")
 mr = macroRows()
 eq(#mr, 1, "a secret macro name: still listed")
 eq(mr[1].macro, nil, "  no name")
+WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = WoW.Secret("text") }
+eq(#macroRows(), 2, "  two of them: one row each, by slot")
+WoW.actions[8] = nil
+WoW.actions[3].text = "Shock"
+eq(select(3, SR.MacroSlot(3, 8044, "spell")), 7, "a name of a macro: its index")
+WoW.actions[3].text = "Gone"
+eq(select(3, SR.MacroSlot(3, 8044, "spell")), nil, "a name no macro has (GetMacroIndexByName's 0): no index")
 WoW.actions[3].text = "Shock"
 -- A macro of an item, or a third value that can't be read: no spell, even when
 -- its ID would read as a low rank (8042) or as a macro's index (decoys).
@@ -169,6 +176,15 @@ WoW.fire("SPELLS_CHANGED")
 flush()
 check(F.IsShown(), "a second macro of a spell already seen: new (#159)")
 WoW.actions[8], WoW.macros[9] = nil, nil
+SR.Later()
+-- A macro replaced by another with the same index and spell: new (Codex on #188).
+WoW.macros[7] = { name = "Bolt", spell = 8044 }
+WoW.actions[3] = { kind = "macro", id = 8044, sub = "spell", text = "Bolt" }
+WoW.fire("SPELLS_CHANGED")
+flush()
+check(F.IsShown(), "a macro replaced at the same index, same spell: new")
+WoW.macros[7] = { name = "Shock", spell = 8044 }
+WoW.actions[3] = { kind = "macro", id = 8044, sub = "spell", text = "Shock" }
 SR.Later()
 
 -- The debounce: a burst of events, one check.

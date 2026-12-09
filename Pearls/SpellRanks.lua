@@ -268,9 +268,12 @@ function SR.Scan()
                 if sid then onBars[sid] = true end   -- its casts are this row's, not a cast row
                 local best = sid and SR.Judge(sid)
                 if best then
-                    -- One row per macro: by its index, else its name, else the slot.
-                    -- Two macros of one name (account and character) share a row.
-                    local extra = index and ("#i" .. index) or name and ("#n" .. name) or ("#s" .. slot)
+                    -- One row per macro: by its index and name, else its name, else
+                    -- the slot. The name too, so a macro replaced by another at the
+                    -- same index is new (Codex on #188). Two macros of one name
+                    -- (account and character) share a row.
+                    local extra = (index and ("#i" .. index) or "") .. (name and ("#n" .. name) or "")
+                    if extra == "" then extra = "#s" .. slot end
                     local r = row("macro", sid, best, extra)
                     r.macro = name
                     r.slots[#r.slots + 1] = slot
