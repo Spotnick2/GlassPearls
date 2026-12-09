@@ -1005,12 +1005,24 @@ order) and before the options window and bootstrap.
   macro's **spell ID** and `"spell"`, `GetMacroSpell` of that ID is nil, the macro is found by
   `GetActionText`'s name through `GetMacroIndexByName`; `"item"` or an unreadable third value is no
   spell; none at all reads the ID as the index; a spell slot's ID is the rank on the bar, so no
-  tooltip read); a low rank seen cast (`UNIT_SPELLCAST_SUCCEEDED`) is listed too. One debounced
+  tooltip read), and only when the macro's own text (`GetMacroBody` by that index) names a rank of
+  the spell, `Name(Rank n)` with the client's `RANK` (`SR.MacroNamesRank`, #196: the owner's rankless
+  `/cast [@cursor] Flamestrike` was listed; no index, no text: not listed); a low rank seen cast
+  (`UNIT_SPELLCAST_SUCCEEDED`) is listed too. **Click Casting** (#156, measured on 71309 by QuirksProbe
+  `clickbind`: a bound rank stays as bound; `SetProfileByInfo` from a click or a timer takes at once): rows
+  of kind `"click"` from `C_ClickBindings.GetProfileInfo`, entries of `Enum.ClickBindingType.Spell` with
+  every field plain, one row per (spell, best) with its `bindings` (button, modifiers). One debounced
   scheduler (login, learning, a spec swap plus a second pass); never in combat or with a class
   trainer open. **Update all** runs in our button's click, out of combat, cursor empty; after each
   `PlaceAction` it reads the slot and the cursor again: a slot read as the best rank counts, a spell
   of the group on the cursor is cleared, anything else is left and said, a failed placement is
-  undone only into an empty slot, and the first unclean result stops the run. Unmeasured until
+  undone only into an empty slot, and the first unclean result stops the run. Then the click rows (Codex
+  two rounds): only after a bar pass that didn't stop, with the cursor plainly empty, and with
+  `InClickBindingMode()` plainly nil or false (Blizzard's window open would save its own copy over ours);
+  the profile read again, every entry plain (else no write), each entry still bound to a row's spell on
+  one of its combinations raised to `SR.Judge` read now, **one** `SetProfileByInfo` of the whole copy, then
+  read back by button and modifiers (what didn't take is said: set it by hand, `/cc`). `byHand` (a bar
+  refused) skips bar rows only; click rows stay updatable. Unmeasured until
   day one: whether the client updates bars itself, `PlaceAction` from addon code, the page mapping.
 - **`Pearls\SpellRanksFrame.lua`**: its popup (per row Update, which is Update all with that row alone, #75, and Keep; Later, Update all; position per character),
   the spellbook's **Update ranks** button (#162: our own, a child of `PlayerSpellsFrame.SpellBookFrame`, made at

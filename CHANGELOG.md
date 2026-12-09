@@ -22,7 +22,11 @@
 - **Social automation**: after it accepts a group invite, the invite window closes once you've joined, instead
   of staying on screen (#186).
 - **Low spell ranks**: a macro on your bars that casts a low rank is now listed. The game reports a macro's
-  button differently than documented, so until now none was found (#159).
+  button differently than documented, so until now none was found (#159). Only a macro whose text names a
+  rank (`Flamestrike(Rank 3)`) is listed: one with no rank casts your highest (#196).
+- **Low spell ranks**: spells bound in Click Casting are checked too. A binding made with a lower rank keeps
+  casting it, so it's listed "in Click Casting", and Update or Update all raises it to your highest rank.
+  Close Click Casting's own window first (#156).
 - **Sell junk & repair**: a damaged item is valued at what the merchant actually pays, its tooltip price, so
   the "worth" total and the cheapest-first order are right for worn gear (#161).
 - **Bags full helper**: Esc closes it, like the X (#155). Loot worth exactly as much as the cheapest item it

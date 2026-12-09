@@ -4,8 +4,9 @@
 --
 -- The popup: "Low spell ranks", a line under it, pages of MAX_ROWS rows (the
 -- spell's icon, its name, "Rank 1 > Rank 4", what it is: "(3 buttons)", "in a
--- macro: edit by hand", "was cast: not on your bars", an Update button on a
--- row of action buttons (that row alone, #75), a Keep button) with
+-- macro: edit by hand", "was cast: not on your bars", "in Click Casting", an
+-- Update button on a row of action buttons or Click Casting bindings (that row
+-- alone, #75), a Keep button) with
 -- < n/N > past one page, then Later and Update all. Esc closes it (UISpecialFrames); it drags
 -- and remembers where (per character); above the centre otherwise. Each row's
 -- tooltip is the rank it would get.
@@ -48,6 +49,8 @@ function Frame.RowNote(r)
         return "in a macro" .. (r.macro and (" (" .. r.macro .. ")") or "") .. ": edit by hand"
     elseif r.kind == "cast" then
         return "was cast: not on your bars"
+    elseif r.kind == "click" then
+        return "in Click Casting"
     end
     local n = #r.slots
     local note = n > 1 and (n .. " buttons") or ""
@@ -90,7 +93,7 @@ local function newRow(i)
     end)
     r.update:SetPoint("RIGHT", r.keep, "LEFT", -6, 0)
     GP.UI.Tooltip(r.update, "Update",
-        "Puts the highest rank you know on this spell's buttons (same place, same key).")
+        "Puts the highest rank you know on this spell's buttons (same place, same key) or Click Casting bindings.")
     GP.UI.Tooltip(r.keep, "Keep this rank",
         "For a spell you use in a low rank on purpose. This rank isn't listed again, on any of your accounts; "
         .. "the gear on Glass Pearls' Combat page lists the kept ones.")
@@ -148,7 +151,8 @@ local function build()
     end)
     f.update:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -18, 16)
     GP.UI.Tooltip(f.update, "Update all",
-        "Puts the highest rank you know on these buttons (same place, same key). Macros aren't changed.")
+        "Puts the highest rank you know on these buttons (same place, same key) and Click Casting bindings. "
+        .. "Macros aren't changed.")
     f.later = GP.UI.Button(f, "Later", 90, function() SR().Later() end)
     f.later:SetPoint("RIGHT", f.update, "LEFT", -8, 0)
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, Frame.NAME) end
@@ -160,14 +164,21 @@ function Frame.Show(rows, opts)
     opts = opts or {}
     if not f then build() end
     f.entries, f.opts = rows, { byHand = opts.byHand }   -- a page click re-shows without focus
-    local bars, others = 0, 0
+    local bars, clicks = 0, 0
     for _, r in ipairs(rows) do
-        if r.kind == "bar" then bars = bars + 1 else others = others + 1 end
+        if r.kind == "bar" then bars = bars + 1 elseif r.kind == "click" then clicks = clicks + 1 end
     end
-    if opts.byHand then
+    -- A refused bar change makes the bar rows by hand; Click Casting rows still
+    -- update (Codex on #156).
+    local function updatable(kind) return kind == "click" or (kind == "bar" and not opts.byHand) end
+    if opts.byHand and bars > 0 then
         f.sub:SetText("Drag the highest rank from your spellbook onto each button: the game refused a change.")
+    elseif bars > 0 and clicks > 0 then
+        f.sub:SetText("These action buttons and Click Casting bindings use a lower rank than you know.")
     elseif bars > 0 then
         f.sub:SetText("These action buttons use a lower rank than you know.")
+    elseif clicks > 0 then
+        f.sub:SetText("These Click Casting bindings use a lower rank than you know.")
     else
         f.sub:SetText("These spells were used in a lower rank than you know.")
     end
@@ -193,8 +204,8 @@ function Frame.Show(rows, opts)
             row.entry = e
             row.icon:SetTexture(icon(e.best))
             row.text:SetText(Frame.RowText(e))
-            row.update:SetShown(e.kind == "bar")
-            row.update:SetEnabled(e.kind == "bar" and not opts.byHand)
+            row.update:SetShown(e.kind == "bar" or e.kind == "click")
+            row.update:SetEnabled(updatable(e.kind))
             row:Show()
         elseif row then
             row.entry = nil
@@ -206,8 +217,8 @@ function Frame.Show(rows, opts)
     f.next:SetShown(pages > 1)
     f.prev:SetEnabled(f.page > 1)
     f.next:SetEnabled(f.page < pages)
-    f.update:SetShown(bars > 0)
-    f.update:SetEnabled(bars > 0 and not opts.byHand)
+    f.update:SetShown(bars + clicks > 0)
+    f.update:SetEnabled(clicks > 0 or (bars > 0 and not opts.byHand))
     -- As tall as a full page, so paging doesn't move the buttons.
     f:SetHeight(TOP + BOTTOM + math.min(#rows, per) * ROW_H)
     place()
@@ -253,8 +264,8 @@ function Frame.EnsureBookButton()
     bookButton:SetFrameLevel(book:GetFrameLevel() + 10)
     bookButton:SetScript("OnClick", function() SR().UpdateNow() end)
     GP.UI.Tooltip(bookButton, "Update ranks",
-        "Checks your action bars for spells in a lower rank than you know and puts the highest rank on those "
-        .. "buttons (same place, same key). Macros are listed, never changed.")
+        "Checks your action bars and Click Casting for spells in a lower rank than you know and puts the highest "
+        .. "rank on those buttons (same place, same key) and bindings. Macros are listed, never changed.")
     Frame.RefreshBookButton()
     return bookButton
 end
@@ -292,7 +303,7 @@ function Frame.Configure(panel, refreshers)
     what:SetPoint("TOPLEFT", a, "BOTTOMLEFT", 4, -14)
     a = check(what, "Low ranks you cast", "warnCasts",
         "A lower rank you cast from a key, a macro or anywhere: listed after combat.", -4, -6)
-    a = check(a, "Low ranks in macros", "macros", "Listed only: a macro is yours to edit.")
+    a = check(a, "Low ranks in macros", "macros", "Listed only, when the macro names a rank: a macro is yours to edit.")
     local now = GP.UI.Button(panel, "Check now", 110, function() SR().CheckNow() end)
     now:SetPoint("TOPLEFT", a, "BOTTOMLEFT", 4, -10)
 

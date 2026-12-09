@@ -14,7 +14,7 @@ local preloaded = arg and arg[1] == "loaded"
 -- A shaman who knows Earth Shock to rank 4.
 for _, id in ipairs({ 8042, 8044, 8045, 8046 }) do WoW.spells[id] = { name = "Earth Shock" } end
 for _, id in ipairs({ 8042, 8044, 8045, 8046 }) do WoW.known[id] = true end
-WoW.macros[7] = { name = "Shock", spell = 8044 }
+WoW.macros[7] = { name = "Shock", spell = 8044, body = "/cast Earth Shock(Rank 2)" }
 local function bars(withMacro)
     WoW.actions = { [1] = { kind = "spell", id = 8042 }, [2] = { kind = "spell", id = 8046 } }
     if withMacro then WoW.actions[3] = { kind = "macro", id = 7 } end
@@ -66,7 +66,7 @@ check(not none, "  and not also 'no low spell ranks'")
 
 -- Nothing low: said, no popup.
 click()
-check(said("No low spell ranks on your action bars."), "nothing low: said")
+check(said("No low spell ranks on your action bars or in Click Casting."), "nothing low: said")
 check(not F.IsShown(), "  no popup")
 
 -- A low bar rank and a macro: the bar updated, the popup lists the macro.
