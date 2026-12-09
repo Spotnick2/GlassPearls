@@ -4,8 +4,9 @@
 -- Core/Merchant.lua; bag facts are Core/Bags.lua.
 --
 -- Junk, judged per stack on known data only (anything unknown, secret or
--- locked is not junk; bags 0-4): grey items with a sell price, and anything on
--- the sell list up to rare. Never: the keep list, quest items, tools,
+-- locked is not junk; bags 0-4 and the reagent bag, J.BAGS): grey items with a
+-- sell price, and anything on the sell list up to rare. Never: the keep list,
+-- quest items, tools,
 -- equipment-set items, the Hearthstone, refundable purchases
 -- (C_Item.CanBeRefunded, even when listed), no value. The grey rule also skips
 -- unbound grey gear (it may be worth more elsewhere) and greys with a use;
@@ -185,10 +186,24 @@ local function numSlots(bag)
     return ok and plainNumber(n) or 0
 end
 
+-- The bags it sells from: 0-4 and the reagent bag (#157; a grey reagent can
+-- land there), when the client names one. Without one carried, it reads 0 slots.
+J.BAGS = {}
+for bag = Bags.FIRST, Bags.LAST do J.BAGS[#J.BAGS + 1] = bag end
+if Bags.REAGENT then J.BAGS[#J.BAGS + 1] = Bags.REAGENT end
+
+-- Is `bag` (a plain whole number) one it sells from?
+function J.SellsFrom(bag)
+    for _, b in ipairs(J.BAGS) do
+        if b == bag then return true end
+    end
+    return false
+end
+
 -- Every junk stack, cheapest first (value, then item ID, bag, slot).
 function J.Candidates()
     local list, setItems = {}, Bags.SetItems()
-    for bag = Bags.FIRST, Bags.LAST do
+    for _, bag in ipairs(J.BAGS) do
         for slot = 1, numSlots(bag) do
             local s = Bags.Slot(bag, slot)
             local e = s and J.Judge(s, setItems)

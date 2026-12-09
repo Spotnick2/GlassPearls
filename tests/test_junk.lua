@@ -162,6 +162,24 @@ eq(WoW.bags[0].items[4].id, 104, "the grey with a use stays")
 eq(WoW.bags[0].items[11].id, 102, "  the unbound grey gear stays")
 eq(#WoW.buyback, 3, "three on the buyback page")
 reset()
+
+-- The reagent bag (#157): a grey there is sold too; a bank bag never is, and
+-- without a reagent bag (0 slots) nothing changes.
+local function soldAt() local t = {} for _, c in ipairs(WoW.calls) do if c[1] == "UseContainerItem" then t[#t + 1] = c[2] .. ":" .. c[3] end end return table.concat(t, ",") end
+eq(GP.Bags.REAGENT, Enum.BagIndex.ReagentBag, "the reagent bag is the client's container 5")
+eq(table.concat(J.BAGS, ","), "0,1,2,3,4,5", "it sells from bags 0-4 and the reagent bag")
+WoW.bags[5] = { size = 4, items = { [3] = { id = 101, count = 2 } } }   -- grey: 10c
+WoW.bags[6] = { size = 4, items = { [1] = { id = 108 } } }              -- a bank bag's grey
+check(J.Judge(GP.Bags.Slot(5, 3), {}) ~= nil, "a grey in the reagent bag is junk")
+visit()
+eq(soldAt(), "0:8,5:3,0:1,0:2", "the reagent bag's grey sold in value order (2c, 10c, 15c, 30c)")
+eq(WoW.bags[5].items[3], nil, "  it left the reagent bag")
+eq(WoW.bags[6].items[1].id, 108, "  the bank bag's grey stays")
+reset()
+WoW.bags[5] = nil
+visit()
+eq(soldAt(), "0:8,0:1,0:2", "no reagent bag: the same three as before")
+reset()
 -- Nothing to sell: nothing said.
 WoW.bags = { [0] = { size = 4, items = { [1] = { id = 103 } } } }
 lines = visit()

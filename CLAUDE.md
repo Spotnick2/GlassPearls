@@ -156,7 +156,8 @@ order) and before the options window and bootstrap.
   `Await(key, s, seconds, fn)` (told the report, or "skip" after `seconds`; nothing once closed).
   Deliberately small: what a pearl does at a merchant stays in it.
 - **`Pearls\Junk.lua`**: sell junk & repair (#15, pearl `junk`, Loot & Bags > Merchant, on by
-  default). Junk, on known data only (bags 0-4): greys with a price, and the sell list (sync set
+  default). Junk, on known data only (`J.BAGS`: bags 0-4 and the reagent bag, `Bags.REAGENT` from the client's `Enum.BagIndex.ReagentBag` (5), #157; every
+  other pearl reads 0-4 only): greys with a price, and the sell list (sync set
   `junk.sell`) up to rare. Never: the keep list (`junk.keep`), quest items, tools, equipment-set
   items, the Hearthstone, refundable purchases (`C_Item.CanBeRefunded`, even listed); the grey rule
   skips unbound grey gear and greys with a use. A single item's value (the order, the preview) is its bag
@@ -284,7 +285,7 @@ order) and before the options window and bootstrap.
   separate pools; a numbered disc, current gold, done grey; tooltip only) and its panel.
 - **`Pearls\JunkSpot.lua`**: junk spotlight (#41, pearl `junkspot`, Loot & Bags > Merchant, **off** by default;
   its panel inside; `show` = `both` | `bags` | `tooltip`). Shows what the junk seller **may** sell: only while
-  it sells (`junk` on and its `autoSell`), only bags 0-4, by `Junk.Judge` alone (the equipment-set snapshot
+  it sells (`junk` on and its `autoSell`), only the bags it sells from (`Junk.SellsFrom`), by `Junk.Judge` alone (the equipment-set snapshot
   once per pass). A coin (`Core\BagMarks.lua`'s kind `junkspot`) and a tooltip line, only for a bag button
   owner whose slot holds `data.id` ("Eligible for automatic sale: value" / "Kept: on your keep list"; a visit
   can still leave an eligible stack; a single item's value is the post-call's own data's sell price,

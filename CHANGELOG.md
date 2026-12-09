@@ -29,6 +29,7 @@
   could destroy is now "not worth picking up", since that swap gains nothing (#153). A warlock's Drain Soul on
   a kill with full bags no longer opens it to make room: the error comes from the Soul Shard, and there was no
   loot to make room for (#154).
+- **Sell junk & repair** and **junk spotlight**: grey items in your reagent bag are sold and marked too (#157).
 - `/gpearls version` names the client build and no longer a build the add-on was "measured on" (#148).
 
 ## v1.5.0 - 2026-12-07
