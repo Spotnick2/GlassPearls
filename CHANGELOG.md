@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Easy fishing**: the key now really turns on the game's Interact Key while you fish. Its two settings are protected
+  from temporary changes, so the pearl never set them and reeling in worked only if you had turned the Interact Key on
+  yourself. They're now changed for the cast and put back when it ends, unless you changed them meanwhile; the quest loot
+  sparkle's stars share them (#198).
 - **Restock**: food and drink values follow the game's build 71309. Most food and drink restores about 25%
   more, merchants' included, so it picks the same merchant food and water as before. A few with their own
   effect don't (the Manna Biscuits, Essence Mango, Scorpid Surprise, ...), and Murloc Fin Soup now restores

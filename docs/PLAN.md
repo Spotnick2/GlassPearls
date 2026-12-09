@@ -47,7 +47,7 @@ until PearlsProbe's steps 1-3 pass** and the code is adjusted to what they show.
 | #177 | Bags for trades (pearl `tradebags`): the bags open with a trade you start (by option one you receive) and close with it | built; who started the trade, the partner's GUID and taint from opening the bags wait for a check in game |
 | #39 | Train all (pearl `trainall`, off by default): a Train all button at the class trainer | built; `BuyTrainerService` from addon code and the trainer tooltip's identity wait for day one |
 | #41 | Junk spotlight (pearl `junkspot`, off by default): what the junk seller may sell, marked in the bags and tooltips | built; the marks beside pet care's and the tooltip owner wait for day one |
-| #64 | Easy fishing (pearl `fishing`): one key casts and reels in; the Interact Key, focused sounds and hidden NPC names while fishing, all through temp CVars | built; the channel ID, the key's edges, the bobber's reach and the temp CVars wait for day one |
+| #64 | Easy fishing (pearl `fishing`): one key casts and reels in; the Interact Key (claimed with the sparkle's stars, #198), focused sounds and hidden NPC names while fishing (temp CVars) | built; the channel ID, the key's edges, the bobber's reach, the claims and the temp CVars wait for day one |
 | #72 | Library books (pearl `books`): the books you still need on the world map and minimap, and a note when you come near one | built; the bank count, the pins and the hand spots wait for day one |
 | #93 | Library books' compass (setting `compass`): NodeRadar's compass toward the toast's book until reached, 150 yd away or no longer needed | built; the arrow's direction, the art and the drag wait for a check in game |
 | #77 | Invite from whispers (pearl `whisperinvite`, off by default): "inv" or "invite" from a Battle.net friend, friend or guild member (Recent Allies by option) sends a group invite | built; the invite calls, the Battle.net game account fields and the queue reads wait for day one |
@@ -524,7 +524,13 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
       the channel start (the override changes under it): no instant reel or cancel.
 - [ ] Interact: reaches the bobber at full cast distance with range 60 / arc 2; against a hard target;
       against another object nearby (a herb, a chest); the game's own Interact key works too.
-- [ ] Temp CVars: `GetCVarInfo` for each of our 17 names (public, not secure, not read-only); `GetCVar`
+- [ ] The claims (#198), with "Enable Interact Key" off in the options and the stars off: a cast turns
+      `SoftTargetInteract`, `SoftTargetInteractRange` and `SoftTargetIconGameObject` to 3 / 60 / 1
+      (`/gpearls fishing` lists them "ours (yours was ...)"), the key reels in, and the cast's end puts the
+      player's values back; with the stars on, nothing changes across a cast; a cast in combat or right after
+      login (the 5 s settle); a `/reload` mid-cast (put back at the loading screen, claimed again once settled);
+      whether a client crash mid-cast leaves the three at ours after a restart (the record isn't saved).
+- [ ] Temp CVars: `GetCVarInfo` for each of our 14 names (public, not secure, not read-only); `GetCVar`
       reads the temp; numeric formatting of the volume readback; set then removed restores the player's
       own value (listen and look: a removal can't be read back); a player's own change of one of them during
       a session; whether temps survive `/reload`, a relog and a **full client exit** (if they do, add the

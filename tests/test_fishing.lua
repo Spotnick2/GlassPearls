@@ -108,11 +108,11 @@ check(o and o.kind == "command" and o.target == "INTERACTTARGET", "  the key int
 press("F")
 eq(WoW.commands[#WoW.commands], "INTERACTTARGET", "  a press reels in")
 eq(casts(), 4, "  and casts nothing")
-eq(WoW.tempCVars.SoftTargetInteract, "3", "  the Interact Key is on")
+check(GP.SparkleStars.WantedBy("fishing"), "  the Interact Key's claims wanted (#198)")
 stop()
 check(not F.IsFishing(), "the channel stops: the session ends")
 eq(WoW.overrides.F.kind, "click", "  the key casts again")
-eq(WoW.tempCVars.SoftTargetInteract, nil, "  the Interact Key's temp is gone")
+check(not GP.SparkleStars.WantedBy("fishing"), "  no longer wanted")
 eq(F.state.lastEnd, "it stopped", "  the reason is kept")
 
 -- Other channels, secret or other IDs: nothing.
@@ -176,7 +176,7 @@ WoW.channel = { id = 7732 }
 P.Set("fishing", true)
 check(F.IsFishing(), "switched on mid-cast: the running channel is adopted")
 eq(WoW.overrides.F.kind, "command", "  the key interacts")
-eq(WoW.tempCVars.SoftTargetInteract, "3", "  the Interact Key is on")
+check(GP.SparkleStars.WantedBy("fishing"), "  the Interact Key's claims wanted")
 -- START after an adoption: renewed, one session.
 local token = F.state.session.token
 start(7732)

@@ -194,7 +194,8 @@ local function configure(panel, refreshers)
     refreshers[#refreshers + 1] = refresh
     local note = GP.UI.Label(panel,
         "Twinkling stars on the object the game picks for interaction, within about 15 yards, one at a time. "
-            .. "While on, three interact settings are changed and saved; yours come back when the stars go off. "
+            .. "While on, three interact settings are changed and saved; yours come back when the stars go off, or after "
+            .. "the cast if easy fishing is using them. "
             .. "One you or another add-on change meanwhile stays yours (with NodeRadar's stars too: whichever "
             .. "turned it on puts it back, so the other's stars may stop until switched off and on). /gpearls sparkle target says what the game reports "
             .. "about the object you're facing.", "GameFontDisableSmall")

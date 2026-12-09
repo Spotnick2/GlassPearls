@@ -11,7 +11,20 @@
 -- reading UnitChannelInfo each second, and F.Adopt for a channel that was
 -- already running (switched on mid-cast, a /reload mid-cast).
 --
--- Everything changed while fishing is a TEMP CVar (C_CVar.SetTempCVar /
+-- The Interact Key itself, its range and the object icon (SoftTargetInteract,
+-- SoftTargetInteractRange, SoftTargetIconGameObject) are CLAIMED, not temps
+-- (#198): the client reports the first two secure (measured 2026-11-06), so a
+-- temp never reached them. They are the sparkle's stars' claims (Pearls/
+-- SparkleStars.lua, the same names and values): fishing wants them during a
+-- session (GP.SparkleStars.Want, from F.Reconcile), SetCVar'd with the player's
+-- value recorded and put back, if still ours, when the last wanter leaves.
+-- Limitations (Codex, four rounds; our review): a /reload mid-cast puts them
+-- back at its loading screen and claims them again once the new session settles
+-- (the channel adopted), so a change the player made during that cast is
+-- overwritten for the rest of it (recorded, put back at its end). A client crash
+-- mid-cast saves no record: the claims may stay until changed by hand (day one).
+--
+-- Everything else changed while fishing is a TEMP CVar (C_CVar.SetTempCVar /
 -- RemoveTempCVar): nothing of the player's is remembered or written back. One
 -- reconciler compares `held` (every name we set without a throw and haven't
 -- removed: the cleanup marker) with F.Wanted() (current state only) and
@@ -63,10 +76,11 @@ F.UNREADABLE_MAX = 35   -- seconds of unreadable channel before a session ends
 F.ADOPT_TRIES = 3       -- one a second, when the channel can't be read at Enable
 
 local VOLUME = {}       -- marks the value that is the volume setting
+-- The interact group's temps; the key itself, its range and the object icon are
+-- the shared claims (#198, the header).
 F.GROUPS = {
     { setting = "interact", mkbOnly = true, cvars = {
-        { "SoftTargetInteract", "3" }, { "SoftTargetInteractRange", "60" }, { "SoftTargetInteractArc", "2" },
-        { "SoftTargetIconGameObject", "1" }, { "SoftTargetIconInteract", "1" } } },
+        { "SoftTargetInteractArc", "2" }, { "SoftTargetIconInteract", "1" } } },
     { setting = "sounds", cvars = {
         { "Sound_EnableAllSound", "1" }, { "Sound_EnableSFX", "1" }, { "Sound_EnableSoundWhenGameIsInBG", "1" },
         { "Sound_SFXVolume", VOLUME }, { "Sound_MasterVolume", VOLUME }, { "Sound_MusicVolume", "0" },
@@ -77,6 +91,9 @@ F.GROUPS = {
 }
 F.INTERACT = {}
 for _, c in ipairs(F.GROUPS[1].cvars) do F.INTERACT[c[1]] = true end
+-- The claimed names (#198): temps of them came only from an earlier version
+-- (the icon; the other two are secure), so reset still removes one it finds.
+F.CLAIMED = { "SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetIconGameObject" }
 
 BINDING_NAME_GLASSPEARLS_FISH = "Fish, then reel in"
 
@@ -208,7 +225,21 @@ local function remove(name)
     return true
 end
 
+-- Does fishing want the shared claims now (#198)? A session (only while on) and
+-- the interact setting. Not the input style: the engine's own gamepad mask holds
+-- the names untouched, so a switch mid-cast keeps the cast's records (a change of
+-- the player's stays theirs; Codex on #199), as it does for the stars.
+function F.WantsClaims()
+    return state.session ~= nil and setting("interact") == true
+end
+
+local function claims()
+    local ST = GP.SparkleStars
+    if type(ST) == "table" and type(ST.Want) == "function" then ST.Want("fishing", F.WantsClaims()) end
+end
+
 function F.Reconcile()
+    claims()
     local want = F.Wanted()
     for name, h in pairs(state.held) do
         if want[name] ~= h.value and remove(name) then state.held[name] = nil end
@@ -245,7 +276,8 @@ end
 F.TempsPending = tempsPending
 
 -- The player's own request: every eligible name of ours, the interact ones
--- only in mouse-and-keyboard style. Returns how many were removed.
+-- (and an earlier version's temp of a claimed name) only in mouse-and-keyboard
+-- style. Returns how many were removed.
 function F.Reset()
     if state.session then return nil end
     local mkb, n = F.Style() == "mkb", 0
@@ -257,6 +289,11 @@ function F.Reset()
                     n = n + 1
                 end
             end
+        end
+    end
+    if mkb then
+        for _, name in ipairs(F.CLAIMED) do
+            if remove(name) then n = n + 1 end
         end
     end
     return n
@@ -449,6 +486,12 @@ function F.Report()
         #keys > 0 and table.concat(keys, ", ") or "not bound (Key Bindings > Glass Pearls)",
         F.Rank() and ("rank " .. F.Rank()) or "nothing (Fishing not known)", F.Style() or "unknown"))
     say("  " .. (state.session and "Fishing now." or ("Not fishing; the last session ended: " .. state.lastEnd .. ".")))
+    local ST = GP.SparkleStars
+    if type(ST) == "table" and type(ST.ClaimLines) == "function" then
+        say(("  The Interact Key's settings (shared with the sparkle's stars; %s):"):format(
+            ST.WantedBy("fishing") and "wanted now" or "not wanted by fishing now"))
+        for _, l in ipairs(ST.ClaimLines()) do say(l) end
+    end
     local names = {}
     for name in pairs(state.held) do names[#names + 1] = name end
     table.sort(names)
@@ -476,8 +519,9 @@ local function configure(panel, refreshers)
     head:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
     local interact, r1 = GP.UI.Check(panel, "The Interact key reels in the bobber",
         function() return P.Setting(KEY, "interact") end, function(on) P.SetSetting(KEY, "interact", on) end,
-        { tip = "The game's own Interact Key, on only while you fish, reaching the bobber: the fishing key or the "
-            .. "Interact key reels in. With a controller the game already does this." })
+        { tip = "The game's own Interact Key, on while you fish, reaching the bobber: the fishing key or the "
+            .. "Interact key reels in. Your own Interact Key settings come back after the cast (out of combat, unless "
+            .. "you changed them, or the sparkle's stars still use them). With a controller the game already does this." })
     interact:SetPoint("TOPLEFT", head, "BOTTOMLEFT", -4, -8)
     local sounds, r2 = GP.UI.Check(panel, "Hear the splash: music, ambience and pet sounds off, effects up",
         function() return P.Setting(KEY, "sounds") end, function(on) P.SetSetting(KEY, "sounds", on) end)
@@ -500,8 +544,8 @@ local function configure(panel, refreshers)
     refreshers[#refreshers + 1] = r3
     refreshers[#refreshers + 1] = r4
     refreshers[#refreshers + 1] = refreshKey
-    local note = GP.UI.Label(panel, "Everything changed while you fish is put back when you stop. Unverified until "
-        .. "the game is live.", "GameFontDisableSmall")
+    local note = GP.UI.Label(panel, "What changes while you fish is put back when you stop (the Interact Key out of "
+        .. "combat, unless you changed it meanwhile). Unverified until the game is live.", "GameFontDisableSmall")
     note:SetPoint("TOPLEFT", keyText, "BOTTOMLEFT", 0, -10)
     note:SetWidth(380)
     note:SetWordWrap(true)
@@ -546,9 +590,12 @@ GP.Pearls.Register({
         .. "the bobber splashes, press it again to reel in. While you fish, the game's own Interact Key is on and "
         .. "reaches the bobber, so its Interact key works too; with a controller the game already does this. "
         .. "Optionally, while you fish: the splash louder (music, ambience and pet sounds off, effects and master "
-        .. "volume up) and NPC names hidden. All of it is put back when you stop; /gpearls fishing reset removes it "
-        .. "by hand (and any other addon's temporary change of the same settings). The key changes only out of "
-        .. "combat: in a fight, use the Interact key. Unverified until the game is live.",
+        .. "volume up) and NPC names hidden. All of it is put back when you stop. The Interact Key itself and its "
+        .. "range are your own saved settings, changed for the cast and put back when the last feature using them "
+        .. "stops (the quest loot sparkle's stars use them too), out of combat, unless you changed them meanwhile. "
+        .. "/gpearls fishing reset removes the other changes by hand (and any other addon's temporary change of "
+        .. "the same settings). The key changes only out of combat: in a fight, use the Interact key. Unverified "
+        .. "until the game is live.",
     default = true,
     category = "Professions",
     section = "Fishing",

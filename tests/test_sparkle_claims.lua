@@ -318,33 +318,194 @@ eq(saved(IA), "3", "  claimed once out of it")
 stars("off")
 
 --------------------------------------------------------------------------------
--- Easy fishing's temp masks its name (only the icon: the other two are secure)
+-- Easy fishing, a second wanter of the same claims (#198; Codex, four rounds)
 
-stars("quest")
 local function fish(on)
     WoW.channel = on and { id = 7620 } or nil
     WoW.fire(on and "UNIT_SPELLCAST_CHANNEL_START" or "UNIT_SPELLCAST_CHANNEL_STOP", "player", "C", 7620)
 end
-fish(true)
-check(F.state.held[ICON] ~= nil and F.state.held[IA] == nil, "fishing holds the icon, never the secure two")
-WoW.cvarValues[ICON] = "0"                     -- the saved value changed under fishing's temp
-fish(false)                                    -- the whole session between two passes (r2)
-pass()
-eq(st(ICON), "cancelled", "its temp gone: the saved value judged, someone else's: cancelled")
-stars("off")
-defaults()
+local function all() return saved(IA) .. "," .. saved(RANGE) .. "," .. saved(ICON) end
 
+-- Fishing alone: claimed for the cast, put back at its end.
 fish(true)
+eq(all(), "3,60,1", "a cast, the stars off: the three claimed at once (SetCVar)")
+for _, n in ipairs({ IA, RANGE, ICON }) do eq(F.state.held[n], nil, "  never a temp of " .. n) end
+check(ST.WantedBy("fishing"), "  wanted by fishing")
+check(lines():find("easy fishing is using them", 1, true), "  the stars' report says who")
+newChat()
+SlashCmdList.GLASSPEARLS("fishing")
+check(chatHas("SoftTargetInteractRange: 60 now, 60 wanted, ours %(yours was 10%)"), "  /gpearls fishing lists the claims")
+check(chatHas("shared with the sparkle's stars; wanted now"), "  and that fishing wants them")
+check(not chatHas("Stars: "), "  without the stars' heading")
+fish(false)
+eq(all(), "1,10,0", "the cast over: put back")
+newChat()
+SlashCmdList.GLASSPEARLS("fishing")
+check(chatHas("not wanted by fishing now"), "  /gpearls fishing: no longer wanted")
+check(next(store().soft) == nil and store().softActive == nil, "  nothing left, the activation closed")
+check(ST._test.driver._scripts.OnUpdate == nil, "  the passes stop")
+
+-- The stars on through a cast: no edge, nothing written or put back.
 stars("quest")
 pass()
-eq(rec(ICON), nil, "turned on while fishing holds the icon: its claim waits")
-check(store().softPending[ICON], "  still pending")
-check(lines():find("waiting: easy fishing", 1, true), "  the report says why")
-eq(st(IA), "owned", "  the others claimed")
+local n0 = #WoW.cvarSets
+fish(true)
 fish(false)
 pass()
-eq(st(ICON), "owned", "  fishing over: claimed")
+eq(#WoW.cvarSets, n0, "the stars on, a cast: nothing written")
+eq(all(), "3,60,1", "  the stars' claims kept after it")
+-- The stars switched off during a cast: kept until the cast ends.
+fish(true)
 stars("off")
+pass()
+eq(all(), "3,60,1", "the stars off mid-cast: kept for the cast")
+eq(st(RANGE), "owned", "  still owned")
+fish(false)
+eq(all(), "1,10,0", "  put back when the cast ends")
+-- The stars on during a cast: kept when the cast ends.
+fish(true)
+stars("quest")
+fish(false)
+pass()
+eq(all(), "3,60,1", "the stars on mid-cast: the cast's end puts nothing back")
+stars("off")
+eq(all(), "1,10,0", "  the stars off: put back")
+
+-- The player changes one during a cast: theirs stands, and comes back after the next cast.
+fish(true)
+WoW.cvarValues[RANGE] = "30"
+pass()
+eq(st(RANGE), "cancelled", "changed during a cast: cancelled")
+fish(false)
+eq(saved(RANGE), "30", "  theirs stands after the cast")
+eq(saved(IA) .. saved(ICON), "10", "  the others put back")
+fish(true)
+eq(saved(RANGE), "60", "the next cast: claimed again")
+eq(rec(RANGE).old, "30", "  their 30 recorded")
+fish(false)
+eq(saved(RANGE), "30", "  and put back")
+
+-- Not wanted: the interact setting off, gamepad style, the pearl off.
+P.SetSetting("fishing", "interact", false)
+fish(true)
+eq(all(), "1,30,0", "the interact setting off: nothing claimed")
+P.SetSetting("fishing", "interact", true)
+eq(all(), "3,60,1", "  on mid-cast: claimed at once")
+P.SetSetting("fishing", "interact", false)
+eq(all(), "1,30,0", "  off mid-cast: put back at once")
+P.SetSetting("fishing", "interact", true)
+fish(false)
+-- The input style: the engine's mask, never the want (Codex on #199).
+local function style(gamepad)
+    WoW.inputStyle = gamepad and Enum.InputDeviceInterfaceType.Gamepad or Enum.InputDeviceInterfaceType.Mkb
+    WoW.fire("INPUT_DEVICE_INTERFACE_TRANSITION", gamepad and 1 or 0, gamepad and 0 or 1)
+    WoW.advance(0.05)
+    pass()
+end
+style(true)
+local n2 = #WoW.cvarSets
+fish(true)
+check(ST.WantedBy("fishing"), "a cast in gamepad style: still wanted")
+pass()
+eq(#WoW.cvarSets, n2, "  masked: nothing written")
+fish(false)
+pass()
+eq(#WoW.cvarSets, n2, "  its end: nothing written")
+style(false)
+eq(all(), "1,30,0", "  nor back in Mkb")
+-- A change of the player's, then gamepad and back within the same cast: theirs stays.
+fish(true)
+eq(saved(RANGE), "60", "Mkb cast: claimed")
+WoW.cvarValues[RANGE] = "40"
+pass()
+eq(st(RANGE), "cancelled", "  changed during it: cancelled")
+style(true)
+check(ST.WantedBy("fishing"), "  to gamepad mid-cast: still wanted")
+eq(st(RANGE), "cancelled", "  the cancellation kept")
+style(false)
+eq(saved(RANGE), "40", "  back to Mkb: theirs stays")
+eq(st(RANGE), "cancelled", "  still cancelled")
+fish(false)
+eq(saved(RANGE), "40", "  the cast over: theirs")
+eq(saved(IA) .. saved(ICON), "10", "  the others put back")
+WoW.cvarValues[RANGE] = "30"
+-- Ours, then gamepad until after the cast: put back once unmasked.
+fish(true)
+style(true)
+fish(false)
+pass()
+eq(all(), "3,60,1", "a cast ending in gamepad style: masked, kept")
+eq(st(RANGE), "release", "  waiting to be put back")
+style(false)
+eq(all(), "1,30,0", "  back to Mkb: put back")
+fish(true)
+P.Set("fishing", false)
+eq(all(), "1,30,0", "the pearl switched off mid-cast: put back")
+check(not ST.WantedBy("fishing"), "  not wanted")
+WoW.channel = nil
+P.Set("fishing", true)
+WoW.cvarValues[RANGE] = "10"
+
+-- Combat: a cast's end in a fight puts back after it.
+fish(true)
+combat(true)
+fish(false)
+pass()
+eq(all(), "3,60,1", "the cast ends in a fight: nothing written")
+combat(false)
+pass()
+eq(all(), "1,10,0", "  put back after it")
+
+-- Inside the login window: the claim lands once settled, the cast still open (Codex F2).
+session()
+fish(true)
+pass()
+eq(all(), "1,10,0", "a cast inside the login window: nothing written yet")
+settle()
+eq(all(), "3,60,1", "  settled, the cast still open: claimed")
+fish(false)
+
+-- A /reload mid-cast, in the client's order (our review on #198): the loading screen
+-- ends the session (put back), logout, then the new session adopts the channel.
+local function reloadMidCast()
+    WoW.fire("PLAYER_LEAVING_WORLD")
+    local atLoading = all()
+    WoW.fire("PLAYER_LOGOUT")
+    ST.state.settleAt, ST.state.loggingOut, ST.state.notes = nil, false, {}   -- the new session: unsettled
+    F.state.session = nil
+    WoW.fire("PLAYER_ENTERING_WORLD", false, true)   -- fishing adopts the channel still running
+    return atLoading
+end
+fish(true)
+eq(reloadMidCast(), "1,10,0", "a reload mid-cast: put back at the loading screen")
+check(ST.WantedBy("fishing"), "  the channel adopted: wanted again")
+pass()
+eq(all(), "1,10,0", "  nothing written before the login settles")
+settle()
+eq(all(), "3,60,1", "  claimed again once settled")
+eq(rec(RANGE).old, "10", "  the player's value recorded again")
+fish(false)
+eq(all(), "1,10,0", "  put back at the end")
+-- The documented limitation: a change made during that cast is ours again until it ends.
+fish(true)
+WoW.cvarValues[RANGE] = "30"
+pass()
+eq(st(RANGE), "cancelled", "changed during a cast, then a reload")
+reloadMidCast()
+eq(saved(RANGE), "30", "  theirs stands through the loading screen")
+settle()
+eq(saved(RANGE), "60", "  ours again for the rest of the cast (documented)")
+eq(rec(RANGE).old, "30", "  theirs recorded")
+fish(false)
+eq(saved(RANGE), "30", "  theirs back at its end")
+WoW.cvarValues[RANGE] = "10"
+-- A reload where the channel ended meanwhile: nothing claimed again.
+fish(true)
+WoW.channel = nil
+reloadMidCast()
+check(not ST.WantedBy("fishing"), "a reload after the channel ended: not wanted")
+settle()
+eq(all(), "1,10,0", "  nothing claimed")
 defaults()
 
 --------------------------------------------------------------------------------

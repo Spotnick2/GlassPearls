@@ -712,8 +712,10 @@ order) and before the options window and bootstrap.
   `softPending` (this activation's first claims). Edges touch no CVar; **every read and write is in a pass, per
   name, right after a plain read** (no `CVAR_UPDATE`). No pass until `ST.SETTLE` (5) s after the first
   `PLAYER_ENTERING_WORLD` (the client's synced CVars arrive late) or while logging out; a name is **masked** in
-  the gamepad UI or while easy fishing holds a temp of it (its saved value hidden); combat blocks writes, not
-  judgments. A name already at ours is the player's: never claimed or put back (NodeRadar's, likewise: whoever
+  the gamepad UI (its saved value hidden); combat blocks writes, not judgments. **Two wanters** (#198, Codex four
+  rounds): the stars while on, and easy fishing during a cast (`ST.Want(who, bool)`, which runs a pass;
+  `ST.Wanted()` = either; `ST.WantedBy`), one record, the on edge the first wanter, the off edge the last;
+  `ST.ClaimLines()` the rows both reports print. A name already at ours is the player's: never claimed or put back (NodeRadar's, likewise: whoever
   wrote a name puts it back). Logout puts ours back (settled, unmasked, out of combat), the record `retained`
   for the next login. `Start` (the registry's) arms the passes even with the pearl off. Tests:
   `test_sparkle_claims` (Codex's traces), `test_sparkle_claims_boot` (a whole-pearl-off login).
@@ -753,10 +755,20 @@ order) and before the options window and bootstrap.
   line, never cast), a watchdog reading `UnitChannelInfo` each second (plainly over: ended; unreadable 35 s:
   ended), `F.Adopt` at Enable and `PLAYER_ENTERING_WORLD` for a channel already running (switched on or
   `/reload` mid-cast; unreadable: 3 tries a second apart), ended by `PLAYER_LEAVING_WORLD` and Disable; a START
-  while open renews it (one watchdog). **Only temp CVars** (`C_CVar.SetTempCVar` / `RemoveTempCVar`): nothing
-  of the player's is remembered or written. One reconciler: `held` (every name set without a throw: the
-  cleanup marker, labelled applied / refused / unverified by the readback, which never decides it) against
-  `F.Wanted()` (current state only: the interact group, Blizzard's Interact Key with range 60, only while
+  while open renews it (one watchdog). **The Interact Key itself, its range 60 and the object icon are claims,
+  not temps** (#198): `GetCVarInfo` reads the first two secure (measured 2026-11-06), so a temp never set them.
+  They are the sparkle stars' claims (`ST.CVARS`, the same values): fishing wants them (`ST.Want("fishing",
+  F.WantsClaims())` from every `F.Reconcile`: a session and `interact` on, never the style: the gamepad mask keeps a
+  cast's records through a switch, Codex on #199), `SetCVar` with the
+  player's value recorded and put back, if still ours, when the last wanter leaves (out of combat, after the
+  login settles); a change of the player's during a cast stands until the next real activation. Documented
+  limitations (Codex, four rounds; our review): a `/reload` mid-cast puts them back at its loading screen and
+  claims them again once the new session settles, so a change made during that cast is ours again for the rest of
+  it (theirs recorded, put back at its end); a client crash mid-cast saves no record (SavedVariables are written
+  at a reload or logout), so the claims may stay until changed by hand: a day-one check. **Everything else is a temp CVar** (`C_CVar.SetTempCVar` /
+  `RemoveTempCVar`): nothing of the player's is remembered or written. One reconciler: `held` (every name set
+  without a throw: the cleanup marker, labelled applied / refused / unverified by the readback, which never
+  decides it) against `F.Wanted()` (current state only: the interact group's arc and interact icon, only while
   `C_InputInterfaceStyle` plainly reads Mkb; the sounds; the NPC names). A name is set only when
   `GetCVarInfo` says plain, not secure, not read-only (the temp functions fail **silently** otherwise); a
   refused one isn't retried that session. **Gamepad**: Blizzard_Gamepad sets and removes the same soft-target
