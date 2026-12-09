@@ -7,7 +7,7 @@ dofile("tests/wow_stubs.lua")
 dofile("tests/harness.lua")
 
 -- The interact group's temps; the key itself, its range and the object icon are
--- claims shared with the sparkle's stars (#198: test_fishing_claims).
+-- claims shared with the sparkle's stars (#198: test_sparkle_claims).
 local INTERACT = { "SoftTargetInteractArc", "SoftTargetIconInteract" }
 local CLAIMED = { SoftTargetInteract = true, SoftTargetInteractRange = true, SoftTargetIconGameObject = true }
 local SOUNDS = { "Sound_EnableAllSound", "Sound_EnableSFX", "Sound_EnableSoundWhenGameIsInBG", "Sound_SFXVolume",
@@ -250,6 +250,15 @@ eq(count(SOUNDS) + count(NAMES), 0, "reset: the sounds and names temps removed")
 eq(count(INTERACT), 2, "  in gamepad style the interact ones are left")
 check(chatHas("12 fishing setting"), "  and says how many")
 WoW.inputStyle = Enum.InputDeviceInterfaceType.Mkb
+-- An earlier version's temp of a claimed name (our review on #198): reset removes it.
+WoW.tempCVars = { SoftTargetIconGameObject = "1" }
+WoW.cvarInfo.SoftTargetInteract = { secure = true }        -- as on the client (measured 2026-11-06)
+WoW.cvarInfo.SoftTargetInteractRange = { secure = true }
+newChat()
+SlashCmdList.GLASSPEARLS("fishing reset")
+eq(WoW.tempCVars.SoftTargetIconGameObject, nil, "reset in Mkb: an earlier version's icon temp removed")
+check(chatHas("15 fishing setting"), "  counted: the 14 of ours and the icon, never the secure two")
+WoW.cvarInfo.SoftTargetInteract, WoW.cvarInfo.SoftTargetInteractRange = nil, nil
 start()
 newChat()
 SlashCmdList.GLASSPEARLS("fishing reset")

@@ -18,9 +18,11 @@
 -- SparkleStars.lua, the same names and values): fishing wants them during a
 -- session (GP.SparkleStars.Want, from F.Reconcile), SetCVar'd with the player's
 -- value recorded and put back, if still ours, when the last wanter leaves.
--- Limitation (Codex, four rounds): a /reload mid-cast after the player changed
--- one of them during that cast sets ours again for the rest of the cast; theirs
--- is recorded and put back at its end.
+-- Limitations (Codex, four rounds; our review): a /reload mid-cast puts them
+-- back at its loading screen and claims them again once the new session settles
+-- (the channel adopted), so a change the player made during that cast is
+-- overwritten for the rest of it (recorded, put back at its end). A client crash
+-- mid-cast saves no record: the claims may stay until changed by hand (day one).
 --
 -- Everything else changed while fishing is a TEMP CVar (C_CVar.SetTempCVar /
 -- RemoveTempCVar): nothing of the player's is remembered or written back. One
@@ -89,6 +91,9 @@ F.GROUPS = {
 }
 F.INTERACT = {}
 for _, c in ipairs(F.GROUPS[1].cvars) do F.INTERACT[c[1]] = true end
+-- The claimed names (#198): temps of them came only from an earlier version
+-- (the icon; the other two are secure), so reset still removes one it finds.
+F.CLAIMED = { "SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetIconGameObject" }
 
 BINDING_NAME_GLASSPEARLS_FISH = "Fish, then reel in"
 
@@ -269,7 +274,8 @@ end
 F.TempsPending = tempsPending
 
 -- The player's own request: every eligible name of ours, the interact ones
--- only in mouse-and-keyboard style. Returns how many were removed.
+-- (and an earlier version's temp of a claimed name) only in mouse-and-keyboard
+-- style. Returns how many were removed.
 function F.Reset()
     if state.session then return nil end
     local mkb, n = F.Style() == "mkb", 0
@@ -281,6 +287,11 @@ function F.Reset()
                     n = n + 1
                 end
             end
+        end
+    end
+    if mkb then
+        for _, name in ipairs(F.CLAIMED) do
+            if remove(name) then n = n + 1 end
         end
     end
     return n
@@ -506,8 +517,9 @@ local function configure(panel, refreshers)
     head:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
     local interact, r1 = GP.UI.Check(panel, "The Interact key reels in the bobber",
         function() return P.Setting(KEY, "interact") end, function(on) P.SetSetting(KEY, "interact", on) end,
-        { tip = "The game's own Interact Key, on only while you fish, reaching the bobber: the fishing key or the "
-            .. "Interact key reels in. With a controller the game already does this." })
+        { tip = "The game's own Interact Key, on while you fish, reaching the bobber: the fishing key or the "
+            .. "Interact key reels in. Your own Interact Key settings come back after the cast (out of combat, unless "
+            .. "you changed them, or the sparkle's stars still use them). With a controller the game already does this." })
     interact:SetPoint("TOPLEFT", head, "BOTTOMLEFT", -4, -8)
     local sounds, r2 = GP.UI.Check(panel, "Hear the splash: music, ambience and pet sounds off, effects up",
         function() return P.Setting(KEY, "sounds") end, function(on) P.SetSetting(KEY, "sounds", on) end)
@@ -530,8 +542,8 @@ local function configure(panel, refreshers)
     refreshers[#refreshers + 1] = r3
     refreshers[#refreshers + 1] = r4
     refreshers[#refreshers + 1] = refreshKey
-    local note = GP.UI.Label(panel, "Everything changed while you fish is put back when you stop. Unverified until "
-        .. "the game is live.", "GameFontDisableSmall")
+    local note = GP.UI.Label(panel, "What changes while you fish is put back when you stop (the Interact Key out of "
+        .. "combat, unless you changed it meanwhile). Unverified until the game is live.", "GameFontDisableSmall")
     note:SetPoint("TOPLEFT", keyText, "BOTTOMLEFT", 0, -10)
     note:SetWidth(380)
     note:SetWordWrap(true)

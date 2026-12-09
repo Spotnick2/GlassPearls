@@ -761,8 +761,10 @@ order) and before the options window and bootstrap.
   F.WantsClaims())` from every `F.Reconcile`: a session, `interact` on, style plainly Mkb), `SetCVar` with the
   player's value recorded and put back, if still ours, when the last wanter leaves (out of combat, after the
   login settles); a change of the player's during a cast stands until the next real activation. Documented
-  limitation (Codex, four rounds): a `/reload` mid-cast after such a change sets ours again for the rest of that
-  cast, theirs recorded and put back at its end. **Everything else is a temp CVar** (`C_CVar.SetTempCVar` /
+  limitations (Codex, four rounds; our review): a `/reload` mid-cast puts them back at its loading screen and
+  claims them again once the new session settles, so a change made during that cast is ours again for the rest of
+  it (theirs recorded, put back at its end); a client crash mid-cast saves no record (SavedVariables are written
+  at a reload or logout), so the claims may stay until changed by hand: a day-one check. **Everything else is a temp CVar** (`C_CVar.SetTempCVar` /
   `RemoveTempCVar`): nothing of the player's is remembered or written. One reconciler: `held` (every name set
   without a throw: the cleanup marker, labelled applied / refused / unverified by the readback, which never
   decides it) against `F.Wanted()` (current state only: the interact group's arc and interact icon, only while

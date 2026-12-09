@@ -427,20 +427,25 @@ settle()
 eq(all(), "3,60,1", "  settled, the cast still open: claimed")
 fish(false)
 
--- A /reload mid-cast (module memory gone, the store kept), the channel adopted again.
+-- A /reload mid-cast, in the client's order (our review on #198): the loading screen
+-- ends the session (put back), logout, then the new session adopts the channel.
 local function reloadMidCast()
-    ST.state.settleAt, ST.state.loggingOut, ST.state.notes = nil, false, {}   -- a new session: unsettled
-    ST.Want("fishing", false)                  -- the new session's stars Enable: no wanter yet
+    WoW.fire("PLAYER_LEAVING_WORLD")
+    local atLoading = all()
+    WoW.fire("PLAYER_LOGOUT")
+    ST.state.settleAt, ST.state.loggingOut, ST.state.notes = nil, false, {}   -- the new session: unsettled
     F.state.session = nil
-    WoW.fire("PLAYER_ENTERING_WORLD", false, true)   -- fishing adopts the channel
+    WoW.fire("PLAYER_ENTERING_WORLD", false, true)   -- fishing adopts the channel still running
+    return atLoading
 end
 fish(true)
-reloadMidCast()
-check(ST.WantedBy("fishing"), "a reload mid-cast: wanted again")
-local n1 = #WoW.cvarSets
+eq(reloadMidCast(), "1,10,0", "a reload mid-cast: put back at the loading screen")
+check(ST.WantedBy("fishing"), "  the channel adopted: wanted again")
+pass()
+eq(all(), "1,10,0", "  nothing written before the login settles")
 settle()
-eq(#WoW.cvarSets, n1, "  owned records: nothing written")
-eq(all(), "3,60,1", "  still ours")
+eq(all(), "3,60,1", "  claimed again once settled")
+eq(rec(RANGE).old, "10", "  the player's value recorded again")
 fish(false)
 eq(all(), "1,10,0", "  put back at the end")
 -- The documented limitation: a change made during that cast is ours again until it ends.
@@ -449,22 +454,20 @@ WoW.cvarValues[RANGE] = "30"
 pass()
 eq(st(RANGE), "cancelled", "changed during a cast, then a reload")
 reloadMidCast()
+eq(saved(RANGE), "30", "  theirs stands through the loading screen")
 settle()
 eq(saved(RANGE), "60", "  ours again for the rest of the cast (documented)")
 eq(rec(RANGE).old, "30", "  theirs recorded")
 fish(false)
 eq(saved(RANGE), "30", "  theirs back at its end")
 WoW.cvarValues[RANGE] = "10"
--- A reload where the channel really ended: put back once settled.
+-- A reload where the channel ended meanwhile: nothing claimed again.
 fish(true)
 WoW.channel = nil
-ST.state.settleAt, ST.state.loggingOut, ST.state.notes = nil, false, {}
-ST.Want("fishing", false)
-F.state.session = nil
-WoW.fire("PLAYER_ENTERING_WORLD", false, true)
+reloadMidCast()
 check(not ST.WantedBy("fishing"), "a reload after the channel ended: not wanted")
 settle()
-eq(all(), "1,10,0", "  put back once settled")
+eq(all(), "1,10,0", "  nothing claimed")
 defaults()
 
 --------------------------------------------------------------------------------

@@ -528,7 +528,8 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
       `SoftTargetInteract`, `SoftTargetInteractRange` and `SoftTargetIconGameObject` to 3 / 60 / 1
       (`/gpearls fishing` lists them "ours (yours was ...)"), the key reels in, and the cast's end puts the
       player's values back; with the stars on, nothing changes across a cast; a cast in combat or right after
-      login (the 5 s settle).
+      login (the 5 s settle); a `/reload` mid-cast (put back at the loading screen, claimed again once settled);
+      whether a client crash mid-cast leaves the three at ours after a restart (the record isn't saved).
 - [ ] Temp CVars: `GetCVarInfo` for each of our 14 names (public, not secure, not read-only); `GetCVar`
       reads the temp; numeric formatting of the volume readback; set then removed restores the player's
       own value (listen and look: a removal can't be read back); a player's own change of one of them during
