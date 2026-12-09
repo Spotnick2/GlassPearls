@@ -376,8 +376,9 @@ function C_Container.GetContainerItemInfo(bag, slot)
     local locked = onCursor or s.locked == true or s.pendingSale == true
     if s.lockSecret then locked = WoW.Secret("isLocked") end
     return { iconFileID = it and it.icon or 134400, stackCount = s.count or 1, isLocked = locked,
-             quality = s.quality or (it and it.quality), isReadable = false, hasLoot = false,
-             hyperlink = itemLink(s.id), isFiltered = false, hasNoValue = s.noValue == true or (it and it.price == 0) or false,
+             -- quality is optional in ContainerItemInfo (71346 dump): `noQuality` leaves it out.
+             quality = not s.noQuality and (s.quality or (it and it.quality)) or nil, isReadable = false, hasLoot = false,
+             hyperlink = s.link or itemLink(s.id), isFiltered = false, hasNoValue = s.noValue == true or (it and it.price == 0) or false,
              itemID = s.id, isBound = false, itemName = it and it.name or "" }
 end
 -- A bag slot's tooltip data (#161), with its sell price line (dump:

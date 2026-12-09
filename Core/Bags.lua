@@ -213,9 +213,23 @@ function Bags.ItemFacts(itemID)
              bindType = type(bindType) == "number" and bindType or nil }
 end
 
+-- Does a link name one variant of its item ("of the Eagle")? Glass House's own
+-- rule (its Store.KeysFor): the item string's bonus count (the 13th field
+-- after "item:") is exactly 1 and that bonus ID is there. Anything else,
+-- an ordinary link included: false (Codex on #195).
+function Bags.LinkVariant(link)
+    if type(link) ~= "string" then return false end
+    local s = link:match("item:([%-%d:]*)")
+    if not s then return false end
+    local f, i = {}, 0
+    for v in (s .. ":"):gmatch("([^:]*):") do i = i + 1; f[i] = v end
+    return tonumber(f[13] or "") == 1 and tonumber(f[14] or "") ~= nil
+end
+
 -- Glass House's auction price for one item (#194), or nil: its API v1
--- (GlassHouse\docs\API.md), each function checked on its own: a link's exact
--- variant price (GetPrice's `exact`), else the market value (one cheap auction
+-- (GlassHouse\docs\API.md), each function checked on its own: a variant
+-- link's own price (Bags.LinkVariant and GetPrice's `exact`: an ordinary link
+-- is exact too, Codex on #195), else the market value (one cheap auction
 -- can't skew it), else the lowest buyout of `link or itemID`, each seen within
 -- AUCTION_MAX_AGE.
 -- Each a whole number above 0 with its own plain timestamp, never ahead of
@@ -233,12 +247,13 @@ function Bags.AuctionUnit(itemID, link)
             return type(copper) == "number" and copper > 0 and copper % 1 == 0
                 and type(seenAt) == "number" and now - seenAt >= 0 and now - seenAt <= Bags.AUCTION_MAX_AGE
         end
-        -- A link's own variant price first, when Glass House says it is exact
-        -- (a random suffix's price is not the base item's; review of #194).
+        -- A variant link's own price first, when Glass House has it (a random
+        -- suffix's price is not the base item's; review of #194). An ordinary
+        -- link's is only the lowest buyout: the market value comes first.
         local okP, copper, seenAt, exact
         if type(api.GetPrice) == "function" then
             okP, copper, seenAt, exact = pcall(api.GetPrice, link or itemID)
-            if okP and link and exact == true and fresh(copper, seenAt) then return copper end
+            if okP and Bags.LinkVariant(link) and exact == true and fresh(copper, seenAt) then return copper end
         end
         if type(api.GetMarket) == "function" then
             local okM, market, _, _, mSeen = pcall(api.GetMarket, itemID)
@@ -332,8 +347,16 @@ function Bags.Eligible(s, opts)
     if not s.lockKnown then return nil, "unknown lock" end
     if s.locked then return nil, "locked" end
     if s.noValue then return nil, "no value" end
-    if type(s.quality) ~= "number" then return nil, "unknown quality" end
-    if s.quality > 1 or (s.quality == 1 and opts.scope ~= "white" and not opts.uses) then return nil, "quality" end
+    -- The slot's quality is optional (ContainerItemInfo): without it, the item
+    -- info's, and an uncached item is "not cached", so it gets requested
+    -- (Codex on #195).
+    local quality = s.quality
+    if type(quality) ~= "number" then
+        local f = Bags.ItemFacts(s.id)
+        if not f then return nil, "not cached" end
+        quality = f.quality
+    end
+    if quality > 1 or (quality == 1 and opts.scope ~= "white" and not opts.uses) then return nil, "quality" end
     if opts.keep and opts.keep(s.id) then return nil, "kept" end
     if opts.tools and opts.tools[s.id] then return nil, "a tool" end
     if opts.setItems == nil then return nil, "equipment sets unreadable" end
@@ -344,11 +367,11 @@ function Bags.Eligible(s, opts)
     local f = Bags.ItemFacts(s.id)
     if not f then return nil, "not cached" end
     if f.price <= 0 then return nil, "no value" end
-    if f.quality ~= s.quality then return nil, "quality changed" end
+    if f.quality ~= quality then return nil, "quality changed" end
     local never = Bags.NEVER_CLASSES[f.classID]
     if never then return nil, never end
     if f.classID == Bags.WEAPON and f.subclassID == Bags.FISHING_POLE then return nil, "a fishing pole" end
-    if s.quality > 0 then
+    if quality > 0 then
         -- A white with a use (a consumable, or a use spell) needs `uses`; a
         -- plain one needs the white scope.
         local usable = f.classID == Bags.CONSUMABLE
@@ -382,7 +405,7 @@ function Bags.Eligible(s, opts)
         end
     end
     return {
-        bag = s.bag, slot = s.slot, id = s.id, link = s.link, count = s.count, quality = s.quality,
+        bag = s.bag, slot = s.slot, id = s.id, link = s.link, count = s.count, quality = quality,
         icon = s.icon, name = s.name, price = unit, value = unit * s.count, source = source,
     }
 end

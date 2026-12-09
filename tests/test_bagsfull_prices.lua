@@ -8,8 +8,15 @@
 dofile("tests/wow_stubs.lua")
 dofile("tests/harness.lua")
 
--- A fake Glass House: prices[id] = { market, marketAt, price, priceAt }; links[link] = { price, at }.
+-- A fake Glass House: prices[id] = { market, marketAt, price, priceAt }; links[link] = { price, at }
+-- (a variant's own price). As Glass House's API.lua: `exact` is true for an itemID, an ordinary
+-- link and a variant's own price; false only for a variant's link answered with its item's price.
 local GH = { prices = {}, links = {}, callbacks = {}, calls = {} }
+local function fakeVariant(link)
+    local fields = {}
+    for v in ((link:match("item:([%-%d:]*)") or "") .. ":"):gmatch("([^:]*):") do fields[#fields + 1] = v end
+    return fields[13] == "1" and (fields[14] or "") ~= ""
+end
 GH.API = {
     version = 1,
     GetMarket = function(item)
@@ -19,12 +26,11 @@ GH.API = {
     end,
     GetPrice = function(item)
         table.insert(GH.calls, { "GetPrice", item })
-        -- A link with its own price is exact; one that falls back to its item's is not.
         local l = type(item) == "string" and GH.links[item]
         if l then return l.price, l.at, l.exact ~= false, "me" end
         local id = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
         local p = GH.prices[id]
-        if p and p.price then return p.price, p.priceAt, type(item) == "number", "me" end
+        if p and p.price then return p.price, p.priceAt, type(item) == "number" or not fakeVariant(item), "me" end
     end,
     RegisterCallback = function(owner, fn) GH.callbacks[owner] = fn end,
     UnregisterCallback = function(owner) GH.callbacks[owner] = nil end,
@@ -58,21 +64,40 @@ for i, bad in ipairs({ 0, -5, 1.5, "120", WoW.Secret("price") }) do
 end
 eq(unit({ [5] = { market = 120, marketAt = "now" } }), nil, "an odd timestamp: none")
 eq(unit({ [5] = { market = 120, marketAt = NOW } }, nil), 120, "no Glass House problem: 120")
+-- Item strings as the client writes them: the 13th field after "item:" counts the bonus IDs.
+local VARIANT = "|cff1eff00|Hitem:5::::::::16::::1:12720:::|h[Ring of the Eagle]|h|r"
+local OTHER = "|cff1eff00|Hitem:5::::::::16::::1:12721:::|h[Ring of the Bear]|h|r"
+local ORDINARY = "|cffffffff|Hitem:5::::::::16:::::|h[Ring]|h|r"
+
+check(Bags.LinkVariant(VARIANT), "LinkVariant: one bonus ID names a variant")
+check(not Bags.LinkVariant(ORDINARY), "  no bonus ID: an ordinary link")
+check(not Bags.LinkVariant("|Hitem:5::::::::16::::2:12720:12721|h"), "  two bonus IDs: not one variant (Glass House asks for the base)")
+check(not Bags.LinkVariant("|Hitem:5::::::::16::::1|h"), "  a count of one with no ID: not a variant")
+check(not Bags.LinkVariant("item:2589"), "  a bare item string: ordinary")
+check(not Bags.LinkVariant(nil) and not Bags.LinkVariant(5), "  not a string: not a variant")
+
 GH.links = {}
 GH.prices = { [5] = { price = 90, priceAt = NOW } }
-GH.links["|Hitem:5:variant|h"] = { price = 400, at = NOW }
-eq(Bags.AuctionUnit(5, "|Hitem:5:variant|h"), 400, "the lowest buyout is asked by link: the variant's price")
+GH.links[VARIANT] = { price = 400, at = NOW }
+eq(Bags.AuctionUnit(5, VARIANT), 400, "the lowest buyout is asked by link: the variant's price")
 GH.prices[5].market, GH.prices[5].marketAt = 120, NOW
-eq(Bags.AuctionUnit(5, "|Hitem:5:variant|h"), 400, "  an exact variant price beats the item's market value (review of #194)")
-GH.links["|Hitem:5:variant|h"].exact = false
-eq(Bags.AuctionUnit(5, "|Hitem:5:variant|h"), 120, "  a price that isn't exact doesn't: the market value")
-GH.links["|Hitem:5:variant|h"] = nil
-eq(Bags.AuctionUnit(5, "|Hitem:5:other|h"), 120, "  a link with no price of its own: the market value")
+eq(Bags.AuctionUnit(5, VARIANT), 400, "  a variant's own price beats the item's market value (review of #194)")
+GH.links[VARIANT].exact = false
+eq(Bags.AuctionUnit(5, VARIANT), 120, "  a price that isn't exact doesn't: the market value")
+GH.links[VARIANT] = nil
+eq(Bags.AuctionUnit(5, OTHER), 120, "  a variant with no price of its own: the market value")
 GH.prices[5].market = nil
-eq(Bags.AuctionUnit(5, "|Hitem:5:other|h"), 90, "  and no market: the item's lowest buyout")
-GH.links["|Hitem:5:variant|h"] = { price = 400, at = NOW - 8 * DAY }
+eq(Bags.AuctionUnit(5, OTHER), 90, "  and no market: the item's lowest buyout")
+GH.links[VARIANT] = { price = 400, at = NOW - 8 * DAY }
 GH.prices[5] = { market = 120, marketAt = NOW }
-eq(Bags.AuctionUnit(5, "|Hitem:5:variant|h"), 120, "  a stale exact price: the market value")
+eq(Bags.AuctionUnit(5, VARIANT), 120, "  a stale exact price: the market value")
+-- Codex on #195: Glass House answers an ordinary link `exact = true` with the item's lowest buyout.
+GH.links = {}
+GH.prices = { [5] = { market = 100, marketAt = NOW, price = 5, priceAt = NOW } }
+eq(select(3, GH.API.GetPrice(ORDINARY)), true, "an ordinary link: Glass House says exact")
+eq(Bags.AuctionUnit(5, ORDINARY), 100, "  still the market value first, not one cheap auction (Codex on #195)")
+GH.prices[5].market = nil
+eq(Bags.AuctionUnit(5, ORDINARY), 5, "  no market: its lowest buyout")
 do
     local real = GH.API.GetMarket
     GH.API.GetMarket = nil
@@ -136,6 +161,10 @@ v = setup({ 1, 2, { id = 20, count = 2 }, 30 }, { [2] = { market = 100, marketAt
 eq(ids(v), "20=4,1=50,2=100a", "the grey gem sells for 100c at auction: worth that, now last")
 v = setup({ 1, 2, { id = 20, count = 2 }, 30 }, { [20] = { market = 30, marketAt = NOW } })
 eq(ids(v), "2=5,1=50,20=60a", "bread at 30c each at auction: the stack of 2 is worth 60c")
+v = setup({ 1, 2, { id = 20, count = 2 }, 30 },
+    { [20] = { market = 100, marketAt = NOW, price = 1, priceAt = NOW } })
+eq(ids(v), "2=5,1=50,20=200a",
+    "bread listed once at 1c, its market 100c: the market value, not the one cheap auction (Codex on #195)")
 v = setup({ 1, 2, 30 }, { [1] = { market = 10, marketAt = NOW } })
 eq(ids(v), "2=5,1=50", "an auction price below vendor: vendor")
 v = setup({ 1, { id = 2, bound = true }, 30 }, { [2] = { market = 100, marketAt = NOW } })

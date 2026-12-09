@@ -131,8 +131,18 @@ eq(why(0, 1), "not cached", "an uncached item: ineligible")
 WoW.items[1] = cached
 WoW.bags[0].items[1].quality = nil
 WoW.items[1] = { name = "Grey Junk", price = 5, maxStack = 1 }   -- no quality anywhere
-eq(why(0, 1), "unknown quality", "no quality: ineligible")
+eq(why(0, 1), "not cached", "no quality anywhere: ineligible, its info asked for (Codex on #195)")
 WoW.items[1] = cached
+-- The slot's quality is optional (ContainerItemInfo): the item info's then.
+WoW.bags[0].items[1].noQuality = true
+local cNoQ = B.Eligible(B.Slot(0, 1), { scope = "grey", tools = GP.ToolItems, setItems = {} })
+check(cNoQ and cNoQ.quality == 0, "no slot quality, a cached grey: offered, the item info's quality (Codex on #195)")
+WoW.items[1] = { name = "Grey Junk", price = 5, quality = 2, maxStack = 1 }
+eq(why(0, 1), "quality", "  the item info says green: not offered")
+WoW.items[1] = nil
+eq(why(0, 1), "not cached", "  uncached: not offered, asked for")
+WoW.items[1] = cached
+WoW.bags[0].items[1].noQuality = nil
 WoW.questUnreadable = true
 eq(why(0, 1), "unknown quest info", "unreadable quest info: ineligible")
 WoW.questUnreadable = false

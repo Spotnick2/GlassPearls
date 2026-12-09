@@ -142,12 +142,15 @@ order) and before the options window and bootstrap.
   plain whole number above 0, else nil; #161), `Eligible(slot, opts)` and `Candidates(opts)`: what may be destroyed, on **known data
   only** (anything uncached, unread or secret makes a stack ineligible: a lock, a use, a refund state;
   only bags whose family reads plainly 0), cheapest first by the whole stack's value (a grey first on a tie;
-  #194 removed greys first), `opts.onUncached(itemID)` told of an uncached stack; `opts.uses` (#101) lets a
+  #194 removed greys first), `opts.onUncached(itemID)` told of an uncached stack; a slot without a quality
+  (optional in ContainerItemInfo) takes the item info's, and is "not cached" while that can't be read (Codex on
+  #195); `opts.uses` (#101) lets a
   white consumable or item with a use through under either scope (a plain white still needs `scope =
   "white"`), never a companion or mount (`NEVER_USES`) or an unread subclass. **Values** (#194): a single
   item's tooltip price, else the item info price; with `opts.auction`, the higher of that and
-  `AuctionUnit(itemID, link)`, Glass House's API v1 (the link's own price when `GetPrice` says `exact`, else
-  `GetMarket`, else `GetPrice` of the link or ID, each feature-detected, a whole number above 0 seen within `AUCTION_MAX_AGE` (7 days) and never ahead of
+  `AuctionUnit(itemID, link)`, Glass House's API v1 (a variant link's own price, `LinkVariant`: its item string
+  carries exactly one bonus ID, Glass House's rule, and `GetPrice` says `exact`; an ordinary link is exact too, so
+  it never comes first, Codex on #195; else `GetMarket`, else `GetPrice` of the link or ID, each feature-detected, a whole number above 0 seen within `AUCTION_MAX_AGE` (7 days) and never ahead of
   `GetServerTime()`, all in one pcall), claimed only by a stack `C_Item.IsBound` reads plainly false (unreadable
   with a higher auction price: refused); a candidate's `source` is `"auction"` or `"vendor"`. `ItemFacts` also
   gives `bindType`. `Snapshot(true)` is **strict** for an automatic
@@ -887,7 +890,8 @@ order) and before the options window and bootstrap.
   `PRICES_UPDATED` (`RegisterCallback(BF.GH_OWNER)` at Enable, unregistered at Disable, each in a pcall)
   re-decides only while loot is open or make-room is active. An uncached stack is asked for
   (`C_Item.RequestLoadItemDataByID`) once per item and session (a new loot window or make-room session
-  clears that), and `GET_ITEM_INFO_RECEIVED` decides again. A new make-room session (none open, or expired)
+  clears that), and its `ITEM_DATA_LOAD_RESULT` (Blizzard's AsyncCallbackSystem pairs the two) or a
+  `GET_ITEM_INFO_RECEIVED` decides again. A new make-room session (none open, or expired)
   starts from the cheapest. `/gpearls cheapest`: the first `CHEAPEST_SHOWN` (3). The action runs
   inside the window button's click: the whole decision made again at the click (a stale window never
   deletes: loot closed, row looted, room appeared), grey in one click, white armed by a

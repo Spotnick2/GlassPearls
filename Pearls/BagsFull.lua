@@ -87,14 +87,15 @@ local function clock() return GetTime() end
 
 local function setting(name) return GP.Pearls.Setting(BF.KEY, name) end
 
--- Ask the client for an uncached item's info, once per item and session;
--- GET_ITEM_INFO_RECEIVED decides again.
 -- The stack the player browsed to, as the list finds it again.
 local function pickKey(c)
     return table.concat({ c.bag, c.slot, c.id, c.link }, "\031")
 end
 local function resetPick() state.choice.index, state.choice.pick = 1, nil end
 
+-- Ask the client for an uncached item's info, once per item and session;
+-- its ITEM_DATA_LOAD_RESULT (Blizzard's AsyncCallbackSystem pairs the two;
+-- Codex on #195) or a GET_ITEM_INFO_RECEIVED decides again.
 local function requestItem(id)
     if type(id) ~= "number" or state.requested[id] then return end
     state.requested[id] = true
@@ -432,7 +433,7 @@ local function isFullError(errorType, message)
 end
 
 local EVENTS = { "LOOT_READY", "LOOT_OPENED", "LOOT_SLOT_CHANGED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED",
-                 "BAG_UPDATE_DELAYED", "UI_ERROR_MESSAGE", "GET_ITEM_INFO_RECEIVED",
+                 "BAG_UPDATE_DELAYED", "UI_ERROR_MESSAGE", "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT",
                  "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ADDON_ACTION_FORBIDDEN" }
 
 events:SetScript("OnEvent", function(_, event, a1, a2)
@@ -485,7 +486,7 @@ events:SetScript("OnEvent", function(_, event, a1, a2)
             state.combatWait = false
             soon()
         end
-    else   -- LOOT_SLOT_CHANGED, LOOT_SLOT_CLEARED, GET_ITEM_INFO_RECEIVED
+    else   -- LOOT_SLOT_CHANGED, LOOT_SLOT_CLEARED, GET_ITEM_INFO_RECEIVED, ITEM_DATA_LOAD_RESULT
         if state.lootOpen or state.makeRoom then soon() end
     end
 end)

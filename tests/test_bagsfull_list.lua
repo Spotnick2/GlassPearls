@@ -313,6 +313,24 @@ WoW.closeLoot(); tick()
 WoW.openLoot({ { id = 10, qty = 1 } }); tick()
 eq(requests(21), 2, "  a new loot window asks again")
 
+-- Codex on #195: the slot's quality is optional; an uncached stack without one
+-- is asked for too, and offered once its data loads.
+local JERKY = { name = "Tough Jerky", price = 1, quality = 1, maxStack = 20, classID = 0, subclassID = 5, spell = true }
+WoW.closeLoot(); tick()
+setup({ 1, { id = 21, count = 1, noQuality = true }, 30 })
+WoW.items[21] = nil
+WoW.calls = {}
+BF.Evaluate()
+eq(ids(BF.view), "1=50", "no slot quality, uncached: not offered")
+eq(requests(21), 1, "  its info is asked for")
+WoW.items[21] = JERKY
+WoW.fire("ITEM_DATA_LOAD_RESULT", 21, true); tick()
+eq(ids(BF.view), "21=1,1=50", "  ITEM_DATA_LOAD_RESULT: decided again, the item info's quality, the jerky first")
+eq(BF.view.candidates[1].quality, 1, "  its quality is the item info's")
+WoW.items[21] = { name = "Shiny Jerky", price = 1, quality = 2, maxStack = 20, classID = 0, subclassID = 5, spell = true }
+BF.Evaluate()
+eq(ids(BF.view), "1=50", "  the item info says green: not offered")
+
 --------------------------------------------------------------------------------
 -- Not worth it: against the cheapest of the one list.
 
