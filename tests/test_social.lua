@@ -2,9 +2,10 @@
 -- Blizzard's ordinary popup, through the API its own button calls, once, and
 -- only while that offer's token, the switch, Shift and the popup still hold.
 -- Popups are modelled with behaviour: shown in either handler order, answered
--- by hand (gone), replaced. Nothing ever writes one, and the only one ever
--- hidden is the ordinary summon popup after our accept (#171): the stub's
--- StaticPopup_Hide fails the test for any other.
+-- by hand (gone), replaced. Nothing ever writes one, and the only ones ever
+-- hidden are the ordinary summon popup after our accept (#171) and the invite
+-- popup once the group reads joined (#186): the stub's StaticPopup_Hide fails
+-- the test for any other.
 dofile("tests/wow_stubs.lua")
 dofile("tests/harness.lua")
 
@@ -22,7 +23,8 @@ local function reset()
     WoW.hardcore, WoW.queueRemoval, WoW.popupThrows = nil, nil, nil
     WoW.popupHides, WoW.shownDialogs, WoW.shownDialogsThrow, WoW.popupHideThrows = {}, nil, nil, nil
     WoW.onConfirmSummon, WoW.gamepad = nil, nil
-    WoW.group.party = false
+    WoW.group.party, WoW.group.raid = false, false
+    WoW.joinDelay, WoW.joinGen = nil, WoW.joinGen + 1
     newChat()
 end
 
@@ -497,6 +499,140 @@ reset()
 invite("Player-1-G", { crossShard = true, multiRoles = true })
 frame()
 eq(calls("AcceptGroup"), 1, "invite: from another shard, multiple roles allowed: accepted")
+
+-- Blizzard's popup closed once the group reads joined (#186): it stays up after
+-- an accept from addon code (measured 71309), and its OnHide's DeclineGroup()
+-- keeps the group only after the join.
+reset()
+invite("Player-1-G")
+frame()
+eq(calls("AcceptGroup"), 1, "invite close: accepted")
+eq(#WoW.popupHides, 0, "  not closed before the join")
+WoW.advance(0.15)
+eq(#WoW.popupHides, 0, "  nor at 0.15 s, still not joined")
+WoW.advance(0.2)
+eq(table.concat(WoW.socialCalls, ","), "AcceptGroup,HideInvitePopup,DeclineGroup",
+    "  closed after the join (its OnHide's decline)")
+eq(WoW.popupHides[1], "PARTY_INVITE", "  the invite popup")
+check(not WoW.popups.PARTY_INVITE, "  gone")
+eq(IsInGroup(), true, "  still grouped")
+eq(lastNote(), "invite: accepted", "  noted as accepted")
+WoW.advance(5)
+eq(#WoW.popupHides, 1, "  once")
+
+-- An accepted invite whose popup is left: the reason noted, the accept still said.
+local function inviteLeft(label, setup, expectNote, after)
+    reset()
+    if setup then setup() end
+    invite("Player-1-G")
+    frame()
+    if after then after() end
+    WoW.advance(3.2)
+    eq(calls("AcceptGroup"), 1, "invite close: " .. label .. ": accepted")
+    check(chatHas("Accepting Mira Stormwind's group invite%."), "  said")
+    eq(#WoW.popupHides, 0, "  not closed")
+    eq(lastNote(), expectNote, "  noted")
+    local n = #WoW.socialCalls
+    WoW.advance(5)
+    eq(#WoW.socialCalls, n, "  nothing more")
+end
+inviteLeft("never joined", function() WoW.joinDelay = false end, "invite: accepted; popup left: not joined yet")
+local inGroup = IsInGroup
+inviteLeft("the group unreadable after the accept", function() WoW.joinDelay = false end,
+    "invite: accepted; popup left: the group can't be read",
+    function() IsInGroup = function() return WoW.Secret("grouped") end end)
+IsInGroup = inGroup
+inviteLeft("answered by hand before the join", nil, "invite: accepted",
+    function() WoW.popups.PARTY_INVITE = nil end)
+inviteLeft("another popup shown beside it", nil, "invite: accepted; popup left: another popup is shown",
+    function() WoW.popups.CONFIRM_SUMMON = true end)
+inviteLeft("the gamepad UI on", nil, "invite: accepted; popup left: the gamepad UI",
+    function() WoW.gamepad = true end)
+inviteLeft("cancelled before the join", nil, "invite: accepted; popup left: no longer current",
+    function() WoW.fire("PARTY_INVITE_CANCEL") end)
+inviteLeft("the pearl off before the join", nil, "invite: accepted; popup left: no longer current",
+    function() P.Set("social", false) end)
+P.Set("social", true)
+inviteLeft("invites switched off before the join", nil, "invite: accepted; popup left: switched off",
+    function() P.SetSetting("social", "invites", false) end)
+P.SetSetting("social", "invites", true)
+inviteLeft("Shift held before the join", nil, "invite: accepted; popup left: Shift held",
+    function() WoW.shift = true end)
+inviteLeft("joined a raid", nil, "invite: accepted; popup left: a raid (unmeasured)",
+    function() WoW.group.raid = true end)
+-- Only the measured case: an invite from this shard. Another shard's, or one whose
+-- shard reads secret, is accepted and its popup left.
+for _, c in ipairs({ { "from another shard", true }, { "its shard secret", WoW.Secret("shard") } }) do
+    reset()
+    invite("Player-1-G", { crossShard = c[2] })
+    frame()
+    WoW.advance(1)
+    eq(calls("AcceptGroup"), 1, "invite close: " .. c[1] .. ": accepted")
+    eq(#WoW.popupHides, 0, "  not closed")
+    eq(lastNote(), "invite: accepted; popup left: not plainly from this shard (unmeasured)", "  noted")
+end
+-- Slow frames: the wait is 3 s of game time, not a count of polls.
+reset()
+WoW.joinDelay = false
+invite("Player-1-G")
+frame()
+for _ = 1, 10 do WoW.advance(0.35) end
+eq(lastNote(), "invite: accepted; popup left: not joined yet", "invite close: at 0.35 s frames, given up by 3.5 s")
+-- A hitch past the cutoff (Codex on #187): the poll due at 2.9 s runs at 3.45 s, the
+-- join having landed meanwhile. The cutoff comes first: the popup is left.
+reset()
+WoW.joinDelay = false
+invite("Player-1-G")
+frame()
+WoW.advance(2.85)
+eq(#WoW.popupHides, 0, "invite close: a late poll: nothing closed before the hitch")
+WoW.group.party = true
+WoW.now = WoW.now + 0.6          -- a slow frame: the clock moves, no timer fires
+WoW.advance(0)
+eq(#WoW.popupHides, 0, "  the late poll closes nothing")
+eq(lastNote(), "invite: accepted; popup left: joined after the wait", "  noted")
+check(WoW.popups.PARTY_INVITE == true, "  the popup left to you")
+-- The same poll on time (before the cutoff) closes it.
+reset()
+WoW.joinDelay = false
+invite("Player-1-G")
+frame()
+WoW.advance(2.85)
+WoW.group.party = true
+WoW.advance(0.1)
+eq(#WoW.popupHides, 1, "invite close: the poll on time, joined: closed")
+eq(lastNote(), "invite: accepted", "  noted")
+-- A stranger's invite replacing it before the join: that popup is the stranger's, never closed.
+reset()
+invite("Player-1-G")
+frame()
+invite("Player-1-X")
+frame()
+WoW.advance(3.2)
+eq(calls("AcceptGroup"), 1, "invite close: a stranger's invite meanwhile: only the first accepted")
+eq(#WoW.popupHides, 0, "  the stranger's popup not closed")
+eq(lastNote(), "invite: accepted; popup left: no longer current", "  the wait noted stale")
+eq(S.state.log[#S.state.log - 1], "invite: not someone you know: left to you", "  the stranger's left to you")
+-- A close that throws: recorded, the accept still said.
+reset()
+WoW.popupHideThrows = true
+invite("Player-1-G")
+frame()
+WoW.advance(0.5)
+eq(#WoW.popupHides, 1, "invite close: a throwing close: tried once")
+eq(lastNote(), "invite: accepted; popup left: the close failed", "  noted")
+check(GP.failures["pearl social invite popup"] ~= nil, "  recorded")
+-- A failed accept waits for nothing and closes nothing.
+reset()
+local accept = AcceptGroup
+AcceptGroup = function() error("refused") end
+invite("Player-1-G")
+frame()
+WoW.advance(3.2)
+AcceptGroup = accept
+eq(lastNote(), "invite: the accept failed", "invite close: a throwing accept: noted")
+eq(#WoW.popupHides, 0, "  nothing closed")
+check(WoW.popups.PARTY_INVITE == true, "  the popup left to you")
 
 local function noInvite(label, between, guid, opts)
     reset()

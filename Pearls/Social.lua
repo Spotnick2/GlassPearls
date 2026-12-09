@@ -8,10 +8,11 @@
 -- .ConfirmSummon, AcceptResurrect, CancelDuel, AcceptGroup); Blizzard's own
 -- events close the popup. The popups are only read (StaticPopup_Visible,
 -- which Blizzard runs through securecallfunction), never shown, clicked or
--- written, and hidden only in one case: the ordinary summon popup, right
--- after our accept, which nothing else closes (#171, summonClose). The
--- invite's in particular is left to Blizzard, since hiding it from addon code
--- would mutate the shared dialog table and run its OnHide's DeclineGroup().
+-- written, and hidden only in two cases, both after our accept, which nothing
+-- else closes (popupClose): the ordinary summon popup (#171), and the invite
+-- popup once the group reads joined (#186). The invite popup's OnHide runs
+-- DeclineGroup() (its inviteAccepted is Blizzard's, never written here); after
+-- the join that keeps the group (measured 71309: still grouped 2 s after).
 --
 -- Every offer carries a token per kind. A new event of that kind replaces it
 -- before any filtering, so an offer left to the player still stales the one
@@ -44,6 +45,8 @@ S.SUMMON_SPECIAL = { "CONFIRM_SUMMON_SCENARIO", "CONFIRM_SUMMON_STARTING_AREA" }
 S.RES_POPUPS = { "RESURRECT", "RESURRECT_NO_SICKNESS", "RESURRECT_NO_TIMER" }
 S.DUEL_POPUP = "DUEL_REQUESTED"
 S.INVITE_POPUP = "PARTY_INVITE"
+S.JOIN_POLL = 0.1                 -- the invite popup's close waits for the join (#186)
+S.JOIN_WAIT = 3                   -- measured: joined 0.07-0.27 s after AcceptGroup
 S.EVENTS = {
     "CONFIRM_SUMMON", "CANCEL_SUMMON",
     "RESURRECT_REQUEST", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_SKINNED",
@@ -174,41 +177,46 @@ local function fighting()
 end
 
 --------------------------------------------------------------------------------
--- 1. Summons
+-- Closing a popup after our accept
 
--- After our accept, close Blizzard's ordinary summon popup as its own Accept
--- button does (StaticPopup.lua:727-752: OnAccept, then the hide), or it stays
--- on screen, blank, after arrival (#171, measured 71139). StaticPopup_Hide runs
--- no OnCancel (CancelSummon), and CONFIRM_SUMMON has no OnHide. Only when it is
--- the one dialog shown: the hide's table.remove then empties Blizzard's shown
--- list, which Blizzard reallocates securely (StaticPopup.lua:89-104); with
--- another dialog shown, the list would keep slots our code wrote. Never with
--- the gamepad UI on (its PopupClosed listener would run after our call).
--- Returns nil when closed or nothing was left to close, else why it was left.
-local function summonClose()
-    local v = shown(S.SUMMON_POPUP)
+-- Close Blizzard's popup `which` as its own Accept button does
+-- (StaticPopup.lua:727-752: OnAccept, then the hide), since nothing else closes
+-- it after an accept from addon code: the summon's stays blank after arrival
+-- (#171, measured 71139), the invite's stays up after the join (#186, measured
+-- 71309). StaticPopup_Hide runs no OnCancel. Only when it is the one dialog
+-- shown: the hide's table.remove then empties Blizzard's shown list, which
+-- Blizzard reallocates securely (StaticPopup.lua:89-104); with another dialog
+-- shown, the list would keep slots our code wrote. Never with the gamepad UI on
+-- (its PopupClosed listener would run after our call). `kind` names the offer
+-- (the reason and the failure key). Returns nil when closed or nothing was left
+-- to close, else why it was left.
+local function popupClose(which, kind)
+    local v = shown(which)
     if v == false then return nil end              -- closed meanwhile: nothing to do
     if v == nil then return "its state can't be read" end
     local each = rawget(_G, "StaticPopup_ForEachShownDialog")
     if type(each) ~= "function" then return "the popup list can't be read" end
-    local n, which = 0, nil
+    local n, shownWhich = 0, nil
     local ok = pcall(each, function(dialog)
         n = n + 1
         local w = type(dialog) == "table" and not API.IsSecret(dialog) and dialog.which or nil
-        which = (not API.IsSecret(w) and type(w) == "string") and w or false
+        shownWhich = (not API.IsSecret(w) and type(w) == "string") and w or false
     end)
     if not ok then return "the popup list can't be read" end
     if n ~= 1 then return "another popup is shown" end
-    if which ~= S.SUMMON_POPUP then return "the shown popup isn't the summon's" end
+    if shownWhich ~= which then return ("the shown popup isn't the %s's"):format(kind) end
     local iu = rawget(_G, "InputUtil")
     if flag(type(iu) == "table" and iu.IsGamepadUIEnabled or nil) ~= false then return "the gamepad UI" end
-    local hid, err = pcall(StaticPopup_Hide, S.SUMMON_POPUP)
+    local hid, err = pcall(StaticPopup_Hide, which)
     if not hid then
-        API.Fail("pearl social summon popup", err)
+        API.Fail(("pearl social %s popup"):format(kind), err)
         return "the close failed"
     end
     return nil
 end
+
+--------------------------------------------------------------------------------
+-- 1. Summons
 
 local function summonTry(token)
     state.summonRetry = nil
@@ -231,7 +239,7 @@ local function summonTry(token)
     end
     local area = text(ask(C_SummonInfo.GetSummonConfirmAreaName))
     say(area and ("Accepting the summon to %s."):format(area) or "Accepting the summon.")
-    local left = summonClose()
+    local left = popupClose(S.SUMMON_POPUP, "summon")
     note("summon", left and ("accepted; popup left: " .. left) or "accepted")
 end
 
@@ -344,7 +352,41 @@ end
 --------------------------------------------------------------------------------
 -- 4. Group invites
 
-local function inviteTry(token, guid, name)
+-- After our accept, close the invite popup once the group reads joined
+-- (IsInGroup plainly true), polled every JOIN_POLL s until JOIN_WAIT s have
+-- passed: its OnHide's DeclineGroup() before the join could refuse the invite.
+-- Only the measured case (#186, 71309): an invite from this shard into a party.
+-- A cross-shard invite or a raid join keeps the popup (unmeasured: the join may
+-- still be settling when IsInGroup turns true). A new invite, its cancel, a
+-- loading screen or Disable (the token), the switch or Shift stop the wait and
+-- leave the popup, as every deferred step here; so does it closing meanwhile
+-- (answered by hand). No instance group can form during the wait: the accept
+-- needed WillAcceptInviteRemoveQueues plainly false (not queued).
+local function inviteClose(token, deadline, sameShard)
+    local function left(why) return note("invite", "accepted; popup left: " .. why) end
+    if not current("invite", token) then return left("no longer current") end
+    if not sameShard then return left("not plainly from this shard (unmeasured)") end
+    if not setting(S.SWITCH.invite) then return left("switched off") end
+    if flag(IsShiftKeyDown) ~= false then return left("Shift held") end
+    local joined = flag(IsInGroup)
+    -- The cutoff comes first: a poll that runs late (a slow frame) never closes
+    -- the popup past it, even when the join landed meanwhile (Codex on #187).
+    if GetTime() >= deadline then
+        return left(joined == true and "joined after the wait" or joined == false and "not joined yet"
+            or "the group can't be read")
+    end
+    if joined ~= true then
+        C_Timer.After(S.JOIN_POLL, function() inviteClose(token, deadline, sameShard) end)
+        return
+    end
+    local raid = flag(IsInRaid)
+    if raid ~= false then return left(raid and "a raid (unmeasured)" or "the group can't be read") end
+    local why = popupClose(S.INVITE_POPUP, "invite")
+    if why then return left(why) end
+    note("invite", "accepted")
+end
+
+local function inviteTry(token, guid, name, sameShard)
     local ok, why = common("invite", token, { S.INVITE_POPUP })
     if not ok then return note("invite", why) end
     if flag(IsInGroup) ~= false then return note("invite", "already in a group: left to you") end
@@ -358,7 +400,7 @@ local function inviteTry(token, guid, name)
         return note("invite", "the accept failed")
     end
     say(name and ("Accepting %s's group invite."):format(name) or "Accepting the group invite.")
-    note("invite", "accepted")
+    inviteClose(token, GetTime() + S.JOIN_WAIT, sameShard)
 end
 
 --------------------------------------------------------------------------------
@@ -406,13 +448,14 @@ events:SetScript("OnEvent", function(_, event, ...)
         if not setting("invites") then return end
         -- name, isTank, isHealer, isDamage, isNativeRealm, isCrossShard, allowMultipleRoles, inviterGUID,
         -- questSessionActive: isCrossShard came in 70888 as the 6th value (#133).
-        local name, tank, healer, damage, _, _, _, guid, quest = ...
+        local name, tank, healer, damage, _, crossShard, _, guid, quest = ...
         if not (plainFalse(tank) and plainFalse(healer) and plainFalse(damage)) then
             return note("invite", "a group finder invite: left to you")
         end
         if not plainFalse(quest) then return note("invite", "a quest session: left to you") end
         name = text(name)
-        C_Timer.After(0, function() inviteTry(token, guid, name) end)
+        local sameShard = plainFalse(crossShard)
+        C_Timer.After(0, function() inviteTry(token, guid, name, sameShard) end)
     elseif event == "PARTY_INVITE_CANCEL" then
         bump("invite")
     elseif event == "PLAYER_REGEN_ENABLED" then
