@@ -117,7 +117,7 @@ local function helpLines()
         "/gpearls sync - your other accounts: the link's state (sync on/off to switch it)",
         "/gpearls failures - what failed to build or register",
         "/gpearls minimap - show or hide the minimap button",
-        "/gpearls version - client build vs the measured one",
+        "/gpearls version - the add-on's version, the client build and the look",
     }
     -- The pearls' own commands (def.commands).
     for _, c in ipairs(Pearls.Commands()) do lines[#lines + 1] = "/gpearls " .. c.name .. " - " .. c.help end
@@ -152,7 +152,7 @@ local function slash(msg)
         GP.Options.Refresh()
     elseif cmd == "version" then
         say("version " .. GP.VersionText() .. ", client " .. API.ClientBuild()
-            .. ", measured on " .. GP.MEASURED_ON_BUILD .. ", look " .. GP.Theme.Active())
+            .. ", look " .. GP.Theme.Active())
     elseif Pearls.Get(cmd) and (ONOFF[arg] ~= nil or not Pearls.Command(cmd)) then
         -- A pearl's key switches it; a pearl command of the same name takes
         -- every other argument (/gpearls fixate, /gpearls fixate test).
@@ -202,15 +202,10 @@ boot:SetScript("OnEvent", function(_, event, arg1)
         start("pearls", Pearls.StartAll)
         start("settings sync", GP.SettingsSync.Start)
         start("minimap", GP.Minimap.Start)
-    elseif event == "PLAYER_ENTERING_WORLD" then
-        -- arg1 = isInitialLogin. The build warning asks the developer to
-        -- re-measure; a player can't act on it, and /reload never repeats it.
-        if arg1 and GP.IsDev() and API.ClientBuild() ~= GP.MEASURED_ON_BUILD then
-            say("client build " .. API.ClientBuild() .. " differs from the one this addon was measured on ("
-                .. GP.MEASURED_ON_BUILD .. "). Things may misbehave until it is re-checked.")
-        end
     end
 end)
-API.RegisterEvents(boot, { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD" })
+-- No per-build login warning (#148): a new client build is diffed centrally,
+-- and only an Interface bump is a full re-check (the root CLAUDE.md).
+API.RegisterEvents(boot, { "ADDON_LOADED", "PLAYER_LOGIN" })
 
 GP._test = { ensureDefaults = ensureDefaults, slash = slash }

@@ -444,7 +444,7 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
 - [ ] Which spell ID lands: the classic ID, the 3553xx one or Forever's 1304xxx copy (the log's spell).
 - [ ] **Might of Stormwind's speaker**: the log's "heard before" lines when it lands; then map its (event, NPC)
       and delay in `WB.BUFFS`.
-- [ ] Do the sounds play (`Media\WorldBuffYell.ogg`, `WorldBuffDrop.ogg`; a client restart after the first install)?
+- [ ] Do the sounds play (`Media\WorldBuffYell.ogg`, `WorldBuffDrop.ogg`; after a `/reload`)?
 
 **Gathering tracking (#110)** (a herbalist-miner; `/gpearls gathertrack` after each)
 - [ ] Which spell ID the tracking entries report (2383 / 8387, 2580 / 8388), and that both stay on together.
@@ -475,7 +475,7 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
 - [ ] Fishing with the stars on: the icon "waiting: easy fishing" while it holds the temp, judged after.
 - [ ] `C_QuestLog.UnitIsRelatedToActiveQuest` on a quest object's plate and on an ordinary interactable
       (`/gpearls sparkle target`), and on the owner's screenshot rocks (two sparkle, one doesn't).
-- [ ] The stars' look next to the client's sparkle; the 15-yard reach; the art after a client restart.
+- [ ] The stars' look next to the client's sparkle; the 15-yard reach; the art after a `/reload`.
 
 **Trade summary (#45)** (two characters trading money and items)
 - [ ] `ERR_TRADE_COMPLETE` by `GetGameMessageInfo` after a trade; its order against `TRADE_CLOSED` and
@@ -546,7 +546,7 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
       relaunch; the default place beside NodeRadar's ring; Bugsy clean.
 - [ ] #93, the compass: after a toast, the arrow points at the book walking around it (NodeRadar's convention
       on our spots), the distance falls, it ends within 10 yd; hidden in a fight and back after; on a flight
-      and back; the art after a client restart; Alt-drag, a `/reload` keeps the spot; a cave book points at
+      and back; the art after a `/reload`; Alt-drag, a `/reload` keeps the spot; a cave book points at
       the entrance and ends there.
 - [ ] **The bank count before the bank is opened** (decides `B.BANK_COUNT_UNOPENED`): a known banked book's
       `C_Item.GetItemCount(item, true)` right after login and `/reload`, after opening the bank, and after

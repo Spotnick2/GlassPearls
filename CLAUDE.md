@@ -47,15 +47,15 @@ everything they may use (they register sets with settings sync at file scope; te
 order) and before the options window and bootstrap.
 
 - **`Libs\`**: two kinds. **Externals** (LibGlass-1.0, LibAccountSync-1.0, LibCompass-1.0): `.pkgmeta` pins,
-  gitignored, never committed (tests and deploy read `..\LibCompass` or `$env:LIBCOMPASS`, like the others). **Vendored** (HereBeDragons-2.0 + Pins 2.18-release, CallbackHandler-1.0
+  gitignored, never committed (tests read `..\LibCompass` or `$env:LIBCOMPASS`, like the others; the deploy takes the pins). **Vendored** (HereBeDragons-2.0 + Pins 2.18-release, CallbackHandler-1.0
   minor 8): committed **unmodified** with their notices, for the map landmarks' pins. Update one only
   by copying the new release over it whole (`References\Addons\Libraries\HereBeDragons`); test_toc
   checks the versions, the notices and that nothing is both.
 - **`Compat.lua`**: `GlassPearls.API`, the only route to client APIs that moved or may be absent:
   `IsSecret`, `RegisterEvents` (reports failures), `NoteCombat` / `InCombat`, `Fail(key, err)` (the
   **one** failure recorder, read by `/gpearls failures`), `AddOnVersion`, `ClientBuild`,
-  `SafeFrame` (a template and whether it applied, read raw), `AutoHideScrollBar` (GlassChat's);
-  `MEASURED_ON_BUILD`. A subset of
+  `SafeFrame` (a template and whether it applied, read raw), `AutoHideScrollBar` (GlassChat's). No
+  build constant or per-build warning (#148: the root rule, a new build is a diff). A subset of
   GlassMail's; lift more from there when a pearl needs it.
 - **`Theme.lua`**: the look, its material fixed once at `ADDON_LOADED`. **WoW Forever by default**
   (`DialogBorderDarkTemplate`, Blizzard's fonts and widgets). **Glass UI's glass** with
@@ -1052,8 +1052,8 @@ order) and before the options window and bootstrap.
 - `C:\Projects\WoW\References\Docs\PORTING-TBC-TO-FOREVER.md`: measured, addon-agnostic field
   notes. Treat them as fact. New addon-agnostic findings go there, not into a copy here.
 - `C:\Projects\WoW\References\Forever\api\`: the API dumps; use the highest build (the root
-  CLAUDE.md's rule). This repo was made against 1.60.1.70532 and moved to 1.60.1.70959 (#132:
-  `MEASURED_ON_BUILD`, `tests\kit.pin`). **Presence is not a contract.**
+  CLAUDE.md's rule). This repo was made against 1.60.1.70532 and checked against 1.60.1.70959 (#132);
+  `tests\kit.pin` names the build its tests run against. **Presence is not a contract.**
 - `C:\Projects\WoW\References\Docs\EMBEDDED-LIBRARIES.md`, `LIBGLASS-MIGRATION.md`: library rules.
   `..\LibGlass\README.md` and `..\LibAccountSync\README.md`: the two libraries' contracts.
 - `C:\Projects\WoW\wow-ui-source` (branch `forever`): the client's own FrameXML; line numbers match
@@ -1070,14 +1070,18 @@ Lua 5.1 at `C:\Program Files (x86)\Lua\5.1\` (`lua.exe`, `luac.exe`). No build s
 pwsh tests\run.ps1                                                   # luac -p on the TOC files, then every tests\test_*.lua (needs ..\LibGlass and ..\LibAccountSync, or $env:LIBGLASS / $env:LIBACCOUNTSYNC)
 pwsh tests\run.ps1 -KitDev                                           # the same against the ..\WowTestKit working copy, not the pin
 & 'C:\Program Files (x86)\Lua\5.1\lua.exe' tests\test_boot.lua      # one test, from the repo root, once run.ps1 has fetched the kit
-pwsh Tools\deploy.ps1                                                # copy the addon and both libraries into AddOns
+pwsh Tools\deploy.ps1                                                # copy the addon and its three libraries, at their .pkgmeta pins, into AddOns
+pwsh Tools\deploy.ps1 -SiblingLibs                                   # the same with ..\LibGlass, ..\LibAccountSync, ..\LibCompass as they are (local library work)
 ```
 
 - Default AddOns path: `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`
   (`-AddOnsPath` to change).
-- In game: `/console scriptErrors 1` first, then `/reload`. `/reload` is enough for a brand-new
-  addon folder, new textures and a changed TOC (re-measured 2026-11-16, the porting guide's §5); a
-  full client exit only tests persistence.
+- The deploy takes each library at its `.pkgmeta` pin (#175: `References\Tools\Use-LibAt.ps1 -Pin
+  -KeepSet -PassThru`, clean cached copies, each commit printed); a `$env:LIB*` already set wins, and a
+  pin that can't be resolved deploys nothing. `-SiblingLibs` deploys the sibling checkouts instead.
+- In game: `/reload`. It loads a brand-new addon folder, new textures and a changed TOC (re-measured
+  2026-11-16, the porting guide's §5); a full client exit only tests persistence. Errors: Bugsy's
+  `!Bugsy.lua` after the `/reload` (the root CLAUDE.md).
 - The tests load the sibling library checkouts as they are and warn when one is off its `.pkgmeta`
   pin; CI fetches the pins (`tests\fetch_external.sh`) and also checks the packaged zip's exact
   contents.
@@ -1170,6 +1174,9 @@ day-one checklist.
     release-files step reads the newest heading on every run and fails without one.
   - `README.curseforge.md` (tracked since v1.5.0, never packaged: `.pkgmeta` `ignore`) is the CurseForge and
     Wago description, a presentation page linking to `README.md` for the full guide, pasted by hand.
+  - **A release tag (`vX.Y.Z`, not an alpha or beta) updates both READMEs** in its prep PR (RELEASING.md §3,
+    #71): `README.md` and `README.curseforge.md` describe what that release does and nothing it no longer
+    does. The PR says whether `README.curseforge.md` changed, since the owner pastes it after the release.
 
 ## Conventions
 
