@@ -8,13 +8,14 @@ Glass Pearls' probes are ForeverProbe modules in `Tools/` (never packaged). Each
 tables (SpellXSpellVisual, SpellVisualEvent, SpellVisualKitEffect, CreatureModelData, CreatureSoundData,
 SoundKitEntry); the owner listened to each, then checked at Orgrimmar's auction house.
 
-- **The Ghost Wolf noise is the wolf model's idle sounds**: CreatureSoundData 43's fidget, soundkit 1018, files
-  564211 and 564217 (model 18430, every wolf model's sound data). Not the form's start (569026), its alert and
+- **By ear, the Ghost Wolf noise is the wolf model's idle sounds** (each candidate played alone): CreatureSoundData
+  43's fidget, soundkit 1018, files 564211 and 564217 (model 18430, every wolf model's sound data). Not the form's start (569026), its alert and
   aggro (564224, 564222), nor the spell's cast (569766) and precast (568938), which hundreds of spells share.
 - **The crafting sounds**: Alchemy's soundkit 1105 (569793, 569802, 569812), First Aid's 6425 (569815) and 48
   (567944): all three heard at the mailbox.
 - **At the auction house** with the wolves around: muting the form, the idle sounds, the alert and the aggro
-  made the noise stop (the idle sounds alone weren't muted on their own there).
+  made the noise stop. The idle sounds alone weren't tried there, so the pearl's wolves group mutes the idle, alert
+  and aggro sounds (all wolf-only), not the form's, which mounts share.
 - **`MuteSoundFile` stops an instance already playing**: the precast, played for 6 s, stopped when muted 2 s in.
 - **A muted file doesn't play**: `PlaySoundFile` returned `willPlay` nil and nothing was heard. `MuteSoundFile` and
   `UnmuteSoundFile` return nothing (nil) and didn't throw.

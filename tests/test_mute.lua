@@ -9,8 +9,8 @@ dofile("tests/harness.lua")
 
 local GP = loadAddon()
 local M, P = GP.Mute, GP.Pearls
-local WOLVES = { 564211, 564217 }
-local ALL = { 564211, 564217, 569793, 569802, 569812, 569815, 567944, 568424 }
+local WOLVES = { 564211, 564217, 564224, 564222 }
+local ALL = { 564211, 564217, 564224, 564222, 569793, 569802, 569812, 569815, 567944, 568424 }
 local T = Enum.PlayerInteractionType
 
 local function muted(id) return WoW.muted[id] == true end
@@ -80,7 +80,7 @@ check(noneMuted(), "  and nothing comes back after it")
 -- A group switched off mid-window: only its files.
 WoW.fire("MAIL_SHOW")
 P.SetSetting("mute", "wolves", false)
-check(not muted(WOLVES[1]) and not muted(WOLVES[2]), "wolves off at the mailbox: the wolves unmuted")
+check(not muted(WOLVES[1]) and not muted(WOLVES[2]) and not muted(WOLVES[3]) and not muted(WOLVES[4]), "wolves off at the mailbox: the wolves unmuted")
 check(muted(569815) and muted(569793), "  the other groups still muted")
 check(not held()[WOLVES[1]], "  no longer held")
 P.SetSetting("mute", "wolves", true)
@@ -167,9 +167,46 @@ check(noneMuted(), "all closed: unmuted")
 WoW.fire("MAIL_SHOW")
 newChat()
 SlashCmdList.GLASSPEARLS("mute")
-check(chatHas("Mute noisy sounds: on; while a mailbox, merchant or auction house is open; groups: Wolves' idle "
-    .. "sounds, Alchemy crafting, Crafting: First Aid, Tailoring, Cooking, stones%. Windows open: mail%. Muted by "
-    .. "this pearl: 564211, 564217, 567944, 568424, 569793, 569802, 569812, 569815%."), "/gpearls mute: what is muted")
+check(chatHas("Mute noisy sounds: on; while a mailbox, merchant or auction house is open; groups: Wolves; Alchemy "
+    .. "crafting; Crafting: First Aid, Tailoring, Cooking, stones%. Windows open: mail%. Muted by this pearl: 564211, "
+    .. "564217, 564222, 564224, 567944, 568424, 569793, 569802, 569812, 569815%."), "/gpearls mute: what is muted")
 WoW.fire("MAIL_CLOSED")
+WoW.unmuteThrows[569815] = 1
+WoW.fire("MERCHANT_SHOW")
+WoW.fire("MERCHANT_CLOSED")
+newChat()
+SlashCmdList.GLASSPEARLS("mute")
+check(chatHas("Muted by this pearl: 569815%.") and not chatHas("Still to put right"),
+    "  a file still muted after a failed unmute: listed as muted")
+WoW.fire("PLAYER_LEAVING_WORLD")
+
+-- The interaction manager: its HIDE closes a kind whose own close event never came.
+WoW.fire("MAIL_SHOW")
+WoW.fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", T.MailInfo)
+check(noneMuted(), "the mailbox's interaction hidden, no MAIL_CLOSED: unmuted")
+WoW.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", T.Auctioneer)
+check(allMuted(), "an auctioneer's interaction shown: muted")
+WoW.fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", T.Banker)
+check(allMuted(), "  a banker's hidden: nothing changes")
+WoW.fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", WoW.Secret("type"))
+check(allMuted(), "  a secret type: nothing changes")
+WoW.fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", T.Auctioneer)
+check(noneMuted(), "the auctioneer's hidden: unmuted")
+WoW.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", T.Merchant)
+check(allMuted(), "a merchant's interaction shown: muted")
+WoW.fire("MERCHANT_CLOSED")
+check(noneMuted(), "  closed by its own event: unmuted")
+
+-- Switched off with an unmute that throws: a loading screen retries it, while off.
+WoW.fire("MAIL_SHOW")
+WoW.unmuteThrows[WOLVES[3]] = 1
+P.Set("mute", false)
+check(muted(WOLVES[3]) and held()[WOLVES[3]], "switched off, an unmute throws: still held")
+WoW.fire("MAIL_CLOSED")
+WoW.fire("PLAYER_LEAVING_WORLD")
+check(noneMuted() and next(held()) == nil, "  the next loading screen unmutes it, the pearl off")
+newChat()
+SlashCmdList.GLASSPEARLS("mute")
+check(chatHas("Muted by this pearl: nothing%."), "  /gpearls mute: nothing muted")
 
 done("test_mute")

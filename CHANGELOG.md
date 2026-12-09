@@ -3,8 +3,8 @@
 ## Unreleased
 
 - **Mute noisy sounds** (new, off by default): while a mailbox, a merchant or the auction house is open, or
-  always, mutes the wolves' idle sounds (the shamans' Ghost Wolves around the auction house; every wolf, hunter
-  pets too), Alchemy's crafting sound, and the crafting loop most professions share (First Aid, Tailoring,
+  always, mutes the wolves' idle, alert and aggro sounds (the shamans' Ghost Wolves around the auction house;
+  every wolf, hunter pets too), Alchemy's crafting sound, and the crafting loop most professions share (First Aid, Tailoring,
   Cooking, sharpening stones). Each group has its own switch (#200).
 - **Easy fishing**: the key now really turns on the game's Interact Key while you fish. Its two settings are protected
   from temporary changes, so the pearl never set them and reeling in worked only if you had turned the Interact Key on

@@ -751,20 +751,24 @@ order) and before the options window and bootstrap.
 - **`Pearls\Mute.lua`**: mute noisy sounds (#200, pearl `mute`, System > Sound, **off** by default; its panel inside;
   `wolves`, `alchemy`, `crafting` on, `when` = `windows` | `always`; Codex three rounds). `M.GROUPS`: sound file IDs
   the owner picked by ear with MuteProbe (docs/FOREVER-PROBE.md), each with its soundkit: the wolf model's idle
-  sounds (every wolf's, hunter pets too), Alchemy's soundkit 1105, the crafting loop most professions share plus First
+  sounds plus its alert and aggro (every wolf's, hunter pets too; the probe's auction-house check muted them with
+  the form's, never the idle ones alone), Alchemy's soundkit 1105, the crafting loop most professions share plus First
   Aid's and the sharpening stones' finish (568424, from the tables only). `MuteSoundFile` / `UnmuteSoundFile`
   (undocumented, return nothing; a mute stops a playing sound and **survives `/reload`**, a logout unmeasured; no
   read, no owner: an unmute undoes another add-on's mute of the file, the help says so). **Windows**: `MAIL_`,
-  `MERCHANT_`, `AUCTION_HOUSE_` show and close set and clear `open[kind]`, `PLAYER_LEAVING_WORLD` and Disable clear it;
+  `MERCHANT_`, `AUCTION_HOUSE_` show and close, and `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` / `_HIDE` with a plain
+  type of the three (Blizzard's frames close on that HIDE), set and clear `open[kind]`; `PLAYER_LEAVING_WORLD` (a
+  guard frame kept from the first Enable, also while off, so a failed unmute is retried) and Disable clear it;
   Enable adopts one already open (`C_PlayerInteractionManager.IsInteractingWithNpcOfType` of MailInfo, Merchant,
   Auctioneer, plainly true). **One reconciler**: wanted = the groups on, while `state.on` (set inside Enable and
   Disable: the registry marks a pearl live only after them) and a window is open or `always`. `held`
   (`GlassPearlsDB.mute.held`, saved, whole positive IDs only) is the cleanup evidence, `applied` (memory) what was
-  muted this session: every wanted file not applied is muted (so the first pass re-mutes a held one), every held
-  or applied one not wanted unmuted; a record goes only after a successful call, a throw is recorded once per file
+  muted this session: every wanted file not applied is muted (so the first pass re-mutes a held one, as an unmute
+  then a mute: whether mutes stack is unmeasured), every held or applied one not wanted unmuted; a record goes only after a successful call, a throw is recorded once per file
   and session (`mute mute <id>`, `mute unmute <id>`) and retried by the next pass. The registry's `Start` runs a pass
-  on or off, so a reload, crash or logout leaves nothing muted. `/gpearls mute`. Unmeasured: the window events in
-  game, a mute across a logout.
+  on or off, so a reload, crash or logout leaves nothing muted. Limit: `held` is per WoW account, a mute the
+  client's: switching accounts without exiting can leave files muted. `/gpearls mute` (muted now, and what a
+  failed call left to put right). Unmeasured: the window events in game, a mute across a logout, stacking.
 - **`Pearls\Fishing.lua`**: easy fishing (#64, pearl `fishing`, Professions > Fishing, on by default; its panel
   inside; `interact` on, `sounds` and `names` off, `volume` 10-100). Never click the bobber. **A session** is a
   Fishing channel of the player's, from anywhere: `UNIT_SPELLCAST_CHANNEL_START` / `_STOP` with a plain ID of

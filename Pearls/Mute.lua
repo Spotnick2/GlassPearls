@@ -11,12 +11,20 @@
 --
 -- One reconciler. `held` (saved, GlassPearlsDB.mute.held) is the cleanup
 -- evidence: files we may have muted. `applied` (memory) is the files muted in
--- this UI session. A pass mutes every wanted file not applied (so the first
--- pass after a load re-mutes held ones, whatever the client kept), and unmutes
--- every held or applied file no longer wanted. A record goes only after a
+-- this UI session. A pass mutes every wanted file not applied, and unmutes every
+-- held or applied file no longer wanted. The first pass after a load re-mutes a
+-- held file whatever the client kept, as an unmute then a mute: whether two mutes
+-- stack is unmeasured, and this leaves one either way. A record goes only after a
 -- successful call; a throw keeps it, recorded once per file and session, and the
--- next pass retries. The registry's Start runs a pass with the pearl on or off,
--- so what a reload, crash or logout left held is put right at the next login.
+-- next pass retries (a loading screen runs one, also while off). The registry's
+-- Start runs a pass with the pearl on or off, so what a reload, crash or logout
+-- left held is put right at the next login. Limit: `held` is per WoW account and
+-- a mute is the client's, so switching accounts without exiting, with files
+-- muted (a logout's effect is unmeasured), can leave them muted until the first
+-- account logs in again or the client exits.
+-- Windows: each kind's own show and close events, and the interaction manager's
+-- PLAYER_INTERACTION_MANAGER_FRAME_SHOW / _HIDE for the same three types (Blizzard's
+-- frames close on its HIDE, PlayerInteractionFrameManager.lua:174).
 -- Codex: three rounds to consensus.
 
 GlassPearls = GlassPearls or {}
@@ -29,10 +37,12 @@ M.KEY = "mute"
 M.WHEN = { "windows", "always" }
 -- Each file with its soundkit (SoundKitEntry, 71346); #200 has the trace.
 M.GROUPS = {
-    { key = "wolves", name = "Wolves' idle sounds",
-      tip = "The shamans' Ghost Wolves standing around the auction house. Every wolf's idle sounds go quiet, "
-          .. "hunter pets' included.",
-      files = { 564211, 564217 } },                     -- soundkit 1018, CreatureSoundData 43's fidget
+    { key = "wolves", name = "Wolves",
+      tip = "The shamans' Ghost Wolves standing around the auction house: every wolf's idle, alert and aggro "
+          .. "sounds go quiet, hunter pets' included.",
+      files = { 564211, 564217,                         -- soundkit 1018, CreatureSoundData 43's fidget (heard)
+                564224,                                 -- soundkit 1108: alert
+                564222 } },                             -- soundkit 390: aggro
     { key = "alchemy", name = "Alchemy crafting",
       tip = "Alchemy's crafting sound, and poisons' and a few others' that share it.",
       files = { 569793, 569802, 569812 } },             -- soundkit 1105
@@ -51,14 +61,24 @@ M.WINDOWS = {
 }
 
 local events = CreateFrame("Frame")
+local guard = CreateFrame("Frame")   -- PLAYER_LEAVING_WORLD from the first Enable, also while off
 local byEvent = {}
-M.EVENTS = { "PLAYER_LEAVING_WORLD" }
+M.EVENTS = { "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" }
 for kind, w in pairs(M.WINDOWS) do
     byEvent[w.show], byEvent[w.close] = { kind, true }, { kind, nil }
     M.EVENTS[#M.EVENTS + 1] = w.show
     M.EVENTS[#M.EVENTS + 1] = w.close
 end
 table.sort(M.EVENTS)
+
+-- The window kind of an interaction type, when the type is a plain number of ours.
+local function kindOf(t)
+    local types = Enum and Enum.PlayerInteractionType
+    if type(t) ~= "number" or API.IsSecret(t) or type(types) ~= "table" then return nil end
+    for kind, w in pairs(M.WINDOWS) do
+        if types[w.type] == t then return kind end
+    end
+end
 
 -- on: between Enable and Disable (the registry marks a pearl live only after its
 -- callback returns); open: the window kinds open now; applied: muted this session;
@@ -114,8 +134,12 @@ function M.Reconcile()
     for id in pairs(want) do ids[#ids + 1] = id end
     table.sort(ids)
     for _, id in ipairs(ids) do
-        if not state.applied[id] and call("mute", MuteSoundFile, id) then
-            state.applied[id], h[id] = true, true
+        if not state.applied[id] then
+            -- Held from before this session: unmute first, so mutes never stack.
+            local fresh = not h[id] or call("unmute", UnmuteSoundFile, id)
+            if fresh and call("mute", MuteSoundFile, id) then
+                state.applied[id], h[id] = true, true
+            end
         end
     end
     local gone = {}
@@ -145,14 +169,21 @@ local function adopt()
     end
 end
 
-events:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_LEAVING_WORLD" then
-        state.open = {}
+events:SetScript("OnEvent", function(_, event, t)
+    if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
+        local kind = kindOf(t)
+        if not kind then return end
+        state.open[kind] = event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" or nil
     else
         local e = byEvent[event]
         if not e then return end
         state.open[e[1]] = e[2]
     end
+    M.Reconcile()
+end)
+
+guard:SetScript("OnEvent", function()
+    state.open = {}
     M.Reconcile()
 end)
 
@@ -162,15 +193,18 @@ function M.Report()
     local open = {}
     for kind in pairs(state.open) do open[#open + 1] = kind end
     table.sort(open)
-    local muted = {}
-    for id in pairs(held()) do muted[#muted + 1] = id end
+    local muted, pending = {}, {}
+    for id in pairs(state.applied) do muted[#muted + 1] = id end
+    for id in pairs(held()) do if not state.applied[id] then pending[#pending + 1] = id end end
     table.sort(muted)
-    say(("Mute noisy sounds: %s; %s; groups: %s. Windows open: %s. Muted by this pearl: %s."):format(
+    table.sort(pending)
+    say(("Mute noisy sounds: %s; %s; groups: %s. Windows open: %s. Muted by this pearl: %s.%s"):format(
         state.on and "on" or "off",
         setting("when") == "always" and "always" or "while a mailbox, merchant or auction house is open",
-        #on > 0 and table.concat(on, ", ") or "none",
+        #on > 0 and table.concat(on, "; ") or "none",
         #open > 0 and table.concat(open, ", ") or "none",
-        #muted > 0 and table.concat(muted, ", ") or "nothing"))
+        #muted > 0 and table.concat(muted, ", ") or "nothing",
+        #pending > 0 and (" Still to put right (a call failed): " .. table.concat(pending, ", ") .. ".") or ""))
 end
 
 local function configure(panel, refreshers)
@@ -202,10 +236,11 @@ local function configure(panel, refreshers)
 end
 
 local function enable()
-    state.on = true
     state.open = {}
-    API.RegisterEvents(events, M.EVENTS)
     adopt()
+    API.RegisterEvents(guard, { "PLAYER_LEAVING_WORLD" })
+    API.RegisterEvents(events, M.EVENTS)
+    state.on = true
     M.Reconcile()
 end
 
@@ -221,8 +256,8 @@ GP.Pearls.Register({
     name = "Mute noisy sounds",
     desc = "Mutes the Ghost Wolves and the crafting sounds while a mailbox, merchant or auction house is open.",
     help = "While a mailbox, a merchant or the auction house window is open (or always), mutes the sounds of the "
-        .. "groups you tick: the wolves' idle sounds (the shamans' Ghost Wolves around the auction house; every "
-        .. "wolf, hunter pets too), Alchemy's crafting, and the crafting loop most professions share (First Aid, "
+        .. "groups you tick: the wolves' idle, alert and aggro sounds (the shamans' Ghost Wolves around the auction "
+        .. "house; every wolf, hunter pets too), Alchemy's crafting, and the crafting loop most professions share (First Aid, "
         .. "Tailoring, Cooking, sharpening stones). A mute is per sound file, so your own crafting goes quiet too. "
         .. "The game has no owner for a mute: when this unmutes a file, another add-on's mute of the same file goes "
         .. "too; with one, choose Always. /gpearls mute shows what is muted.",
@@ -239,4 +274,4 @@ GP.Pearls.Register({
     commands = { mute = { help = "- what mute noisy sounds has muted", run = function() M.Report() end } },
 })
 
-M._test = { events = events }
+M._test = { events = events, guard = guard }

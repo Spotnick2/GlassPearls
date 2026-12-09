@@ -18,6 +18,12 @@ check(WoW.muted[564211] == nil and held[564211] == nil, "a held file no longer w
 check(WoW.muted[569815] == nil, "a re-mute that throws: not muted")
 check(held[569815] == true, "  its record kept")
 check(GP.failures["mute mute 569815"] ~= nil, "  recorded")
+SlashCmdList.GLASSPEARLS("mute")
+check(chatHas("Muted by this pearl: 567944, 568424, 569793, 569802, 569812%. Still to put right %(a call failed%): 569815%."),
+    "  /gpearls mute lists it as still to put right, not as muted")
+local order = table.concat(WoW.muteCalls, ",")
+check(order:find("unmute 569793,mute 569793", 1, true) ~= nil, "a held file is unmuted before its re-mute (no stacking)")
+check(not order:find("unmute 568424", 1, true), "  a file never held is only muted")
 local P = GP.Pearls
 P.SetSetting("mute", "alchemy", false)            -- any later pass
 check(WoW.muted[569815] == true, "  the next pass mutes it")

@@ -1,9 +1,7 @@
--- Mute noisy sounds (#200) across a load. A mute outlives /reload (measured), and
--- a logout is unmeasured, so the saved `held` is the cleanup evidence and the
--- first pass re-mutes every wanted file whatever was kept: Start unmutes what a
--- reload, crash or logout left held when nothing is wanted (pearl on or off),
--- re-mutes a held file the client dropped (`always`), and a re-mute that throws
--- keeps its record and is retried. Corrupt entries are dropped.
+-- Mute noisy sounds (#200) across a load, the pearl off. A mute outlives /reload
+-- (measured), so the saved `held` is the cleanup evidence: Start unmutes what a
+-- reload, crash or logout left held, and drops corrupt entries. The re-mute
+-- cases (`always`) are test_mute_always.lua's.
 dofile("tests/wow_stubs.lua")
 dofile("tests/harness.lua")
 
