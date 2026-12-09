@@ -84,6 +84,32 @@ eq(only(6), "a consumable", "a white consumable: never")
 eq(only(5), "ok", "  a grey one: yes (junk)")
 eq(only(7), "it has a use", "a white item with a use: never")
 eq(only(8), "ok", "  a grey one with a use: yes")
+-- With `uses` (#194): white food and items with a use, under either scope; a
+-- plain white still needs the white scope.
+do
+    local greyUses = { scope = "grey", uses = true, tools = GP.ToolItems, setItems = {}, keep = function() return false end }
+    local function withUses(id, o)
+        WoW.bags[0].items = { [1] = { id = id } }
+        return why(0, 1, o or greyUses)
+    end
+    eq(withUses(6), "ok", "uses, grey scope: a white consumable")
+    eq(withUses(7), "ok", "  a white item with a use")
+    eq(withUses(2), "quality", "  a plain white: not without the white scope")
+    eq(withUses(3), "quality", "  a green: never")
+    local realSpell = C_Item.GetItemSpell
+    C_Item.GetItemSpell = function() return WoW.Secret("spell") end
+    eq(withUses(2), "unknown use", "  a white whose use can't be read: no")
+    C_Item.GetItemSpell = realSpell
+end
+-- Known data only: an unreadable lock, a refund that can't be read or is due.
+eq(only(5, { lockSecret = true }), "unknown lock", "a lock that can't be read: no")
+eq(only(5, { refundable = true }), "refundable", "a refundable purchase: no")
+do
+    local real = C_Item.CanBeRefunded
+    C_Item.CanBeRefunded = function() error("x") end
+    eq(only(5), "unknown refund", "  an unreadable refund state: no")
+    C_Item.CanBeRefunded = real
+end
 WoW.quest["0:1"] = { isQuestItem = true }
 eq(only(1), "a quest item", "a quest item (its quest info): never")
 WoW.quest["0:1"] = { questID = 77 }
@@ -105,8 +131,18 @@ eq(why(0, 1), "not cached", "an uncached item: ineligible")
 WoW.items[1] = cached
 WoW.bags[0].items[1].quality = nil
 WoW.items[1] = { name = "Grey Junk", price = 5, maxStack = 1 }   -- no quality anywhere
-eq(why(0, 1), "unknown quality", "no quality: ineligible")
+eq(why(0, 1), "not cached", "no quality anywhere: ineligible, its info asked for (Codex on #195)")
 WoW.items[1] = cached
+-- The slot's quality is optional (ContainerItemInfo): the item info's then.
+WoW.bags[0].items[1].noQuality = true
+local cNoQ = B.Eligible(B.Slot(0, 1), { scope = "grey", tools = GP.ToolItems, setItems = {} })
+check(cNoQ and cNoQ.quality == 0, "no slot quality, a cached grey: offered, the item info's quality (Codex on #195)")
+WoW.items[1] = { name = "Grey Junk", price = 5, quality = 2, maxStack = 1 }
+eq(why(0, 1), "quality", "  the item info says green: not offered")
+WoW.items[1] = nil
+eq(why(0, 1), "not cached", "  uncached: not offered, asked for")
+WoW.items[1] = cached
+WoW.bags[0].items[1].noQuality = nil
 WoW.questUnreadable = true
 eq(why(0, 1), "unknown quest info", "unreadable quest info: ineligible")
 WoW.questUnreadable = false
@@ -135,12 +171,23 @@ local function order(o)
     for _, c in ipairs(B.Candidates(o)) do ids[#ids + 1] = c.id .. "=" .. c.value end
     return table.concat(ids, ",")
 end
-eq(order({ scope = "white", greysFirst = false, tools = {} }), "40=3,42=20,41=50", "white scope: cheapest first (value = price x count)")
-eq(order({ scope = "white", greysFirst = true, tools = {} }), "42=20,41=50,40=3", "greys first: every grey before any white")
+eq(order({ scope = "white", tools = {} }), "40=3,42=20,41=50", "white scope: cheapest first (value = price x count)")
+eq(order({ scope = "white", greysFirst = true, tools = {} }), "40=3,42=20,41=50", "  greysFirst is gone (#194): still by value")
+WoW.bags[0].items[2].count = 20
+eq(order({ scope = "white", tools = {} }), "42=20,40=20,41=50", "a tie: the grey first")
+WoW.bags[0].items[2].count = 3
 eq(order({ scope = "grey", tools = {} }), "42=20,41=50", "grey scope: greys only")
 local first = B.Candidates({ scope = "grey", tools = {} })[1]
 check(first.bag == 0 and first.slot == 3 and first.count == 10 and first.link:find("Grey Stack", 1, true),
     "a candidate carries its bag, slot, count and link")
+WoW.bags[0].items[1].tip = 7
+eq(order({ scope = "grey", tools = {} }), "41=7,42=20", "a single damaged item: its bag tooltip's price (#161)")
+WoW.bags[0].items[3].tip = 1
+eq(order({ scope = "grey", tools = {} }), "41=7,42=20", "  a stack: its item info price x count")
+WoW.bags[0].items[1].tip, WoW.bags[0].items[3].tip = nil, nil
+WoW.bags[0].familySecret = true
+eq(order({ scope = "grey", tools = {} }), "", "a bag whose family can't be read: not scanned")
+WoW.bags[0].familySecret = nil
 eq(B.FreeGeneral(), 0, "FreeGeneral: none in a full backpack")
 WoW.bags[1] = { size = 3, items = {} }
 eq(B.FreeGeneral(), 3, "  three in an empty bag")

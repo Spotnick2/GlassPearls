@@ -47,7 +47,6 @@ eq(WoW.calledCount("LootSlot"), 1, "  only once")
 
 -- White: the first click arms, the second destroys; it disarms after 3 s.
 setup("white")
-GP.Pearls.SetSetting("bagsfull", "greysFirst", false)
 WoW.bags[0].items = { [1] = { id = 3 }, [2] = { id = 11 } }
 BF.Evaluate()
 eq(BF.view.candidate.id, 3, "white scope: the cloth (13c) is offered")

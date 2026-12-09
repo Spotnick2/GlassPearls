@@ -65,6 +65,10 @@ SS.ID_MAX, SS.ORIGIN_MAX, SS.VALUE_MAX = 32, 24, 64   -- origin 32 until #112 (t
 SS.SET_MAX = 200             -- entries in all sets together, members and tombstones (300 until #29)
 SS.SETS_MAX = 10               -- sets; the 200 entries are shared, so more sets cost only their headers (4 to 8 in #15, 10 in #53, before v0.1.0)
 SS.FOREIGN_MAX = 32
+-- Keys a release removed (a setting gone): never stored as unknown, never
+-- relayed, and their saved stamps and copies dropped by Clean, so an older
+-- copy's value doesn't hold an unknown-key slot for ever (#194).
+SS.RETIRED = { ["bagsfull.greysFirst"] = true }
 SS.KNOWN_MAX = 200           -- V lines for known keys (128 until #53, 160 until #112, before v0.1.0)
 SS.DEBOUNCE, SS.LOGIN_DELAY, SS.PEER_CHECK = 2, 5, 60
 SS.BACKOFF = { 30, 60, 120, 240 }
@@ -297,7 +301,7 @@ function Core.Merge(reg, store, rec, apply)
                     res.skipped[#res.skipped + 1] = v.id .. ": " .. tostring(err)
                 end
             end
-        else
+        elseif not SS.RETIRED[v.id] then
             local mine = store.foreign[v.id]
             if not mine and countKeys(store.foreign) >= SS.FOREIGN_MAX then
                 res.skipped[#res.skipped + 1] = v.id .. ": unknown keys full"
@@ -383,10 +387,10 @@ function Core.Clean(store)
     if type(store.foreign) ~= "table" then store.foreign = {} end
     if not finiteInt(store.seq, 0, 999999999) then store.seq = 0 end
     for id, st in pairs(store.stamps) do
-        if not validId(id) or not validStamp(st) then store.stamps[id] = nil end
+        if not validId(id) or not validStamp(st) or SS.RETIRED[id] then store.stamps[id] = nil end
     end
     for id, f in pairs(store.foreign) do
-        if not validId(id) or not validStamp(f) or not validValueText(f.v) then store.foreign[id] = nil end
+        if not validId(id) or not validStamp(f) or not validValueText(f.v) or SS.RETIRED[id] then store.foreign[id] = nil end
     end
     for sid, set in pairs(store.sets) do
         if not validId(sid) or type(set) ~= "table" then

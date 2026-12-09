@@ -7,7 +7,7 @@
 ## X-License: MIT
 ## X-Curse-Project-ID: 1764704
 ## X-Wago-ID: kGr9LxKy
-## OptionalDeps: GlassUI
+## OptionalDeps: GlassUI, GlassHouse
 ## IconTexture: Interface\AddOns\GlassPearls\Media\Pearl
 ## SavedVariables: GlassPearlsDB, GlassPearlsSyncDB
 ## SavedVariablesPerCharacter: GlassPearlsCharDB
