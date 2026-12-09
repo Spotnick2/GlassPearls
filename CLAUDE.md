@@ -952,7 +952,11 @@ order) and before the options window and bootstrap.
   the group); kept spells (the sync set `spellranks.keep`) never are. **IDs only.** The scan reads
   the player's own pages (the main six, multi bars, stance bars; never the vehicle, override,
   temporary-shapeshift, extra or multicast pages, read at scan time); macros are listed, never
-  edited; a low rank seen cast (`UNIT_SPELLCAST_SUCCEEDED`) is listed too. One debounced
+  edited (`SR.MacroSlot`, measured on 71309, #159: a macro slot's `GetActionInfo` gives `"macro"`, the
+  macro's **spell ID** and `"spell"`, `GetMacroSpell` of that ID is nil, the macro is found by
+  `GetActionText`'s name through `GetMacroIndexByName`; `"item"` or an unreadable third value is no
+  spell; none at all reads the ID as the index; a spell slot's ID is the rank on the bar, so no
+  tooltip read); a low rank seen cast (`UNIT_SPELLCAST_SUCCEEDED`) is listed too. One debounced
   scheduler (login, learning, a spec swap plus a second pass); never in combat or with a class
   trainer open. **Update all** runs in our button's click, out of combat, cursor empty; after each
   `PlaceAction` it reads the slot and the cursor again: a slot read as the best rank counts, a spell
