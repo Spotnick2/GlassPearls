@@ -158,7 +158,11 @@ order) and before the options window and bootstrap.
   default). Junk, on known data only (bags 0-4): greys with a price, and the sell list (sync set
   `junk.sell`) up to rare. Never: the keep list (`junk.keep`), quest items, tools, equipment-set
   items, the Hearthstone, refundable purchases (`C_Item.CanBeRefunded`, even listed); the grey rule
-  skips unbound grey gear and greys with a use. At `MERCHANT_SHOW` (+0.2 s; Shift skips the visit;
+  skips unbound grey gear and greys with a use. A single item's value (the order, the preview) is its bag
+  tooltip's sell price (`Bags.TooltipPrice`: `C_TooltipInfo.GetBagItem`'s SellPrice line, plain whole
+  numbers only), a stack's or an unreadable one's the item-info price × count; measured 71309 (#161):
+  boots at 24/30 durability, item-info 121, tooltip 109, the sale +109 (about price × (½ + ½ × the
+  durability fraction)); 0 durability unmeasured. At `MERCHANT_SHOW` (+0.2 s; Shift skips the visit;
   never in combat): cheapest first, **one sale in flight**, each re-read just before (the pearl on,
   the visit still current, `autoSell` still on, same GUID, ID, count, link, a lock read as unlocked,
   still junk) and confirmed after (slot empty or holding another GUID, or the buyback page grew with
