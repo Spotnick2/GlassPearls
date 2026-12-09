@@ -25,6 +25,11 @@ Entrances (door: nearest client trigger, confidence)
   lfg3272  Undercity               35 yd (trigger 4189) client  Ruins of Lordaeron 15-22 [activity 1982; Wowhead none]
   lfg3273  Ironforge              254 yd (trigger 4026) hand    Hall of Thanes 13-20 [activity 1984; Wowhead none]
   lfg3274  Wetlands               461 yd (trigger 175) hand    Excavation Site: Wetlands 26-33 [activity 1981; Wowhead none]
+  lfg3267  Un'Goro Crater        1115 yd (trigger 1728) hand    The Shaper's Terrace 58-60 [activity 1978; Wowhead none]
+  lfg3268  Azshara                872 yd (trigger 4015) hand    Blackmaw Hold 55-60 [activity 1979; Wowhead none]
+  lfg3269  Dustwallow Marsh      1055 yd (trigger 522) hand    Alcaz Prison 48-55 [activity 1980; Wowhead none]
+  lfg3270  Stranglethorn Vale     207 yd (trigger 196) hand    The Drowned City 35-42 [activity 1985; Wowhead none]
+  lfg3275  Riverglades           1195 yd (trigger 1506) hand    Krol'dok Stronghold 40-47 [activity 1986; Wowhead none]
 
 Transports (client positions: taxi path stops, tram triggers)
   ship      Ratchet                AH  near Durotar 35.5,79.8  -> Booty Bay
@@ -46,6 +51,10 @@ Transports (client positions: taxi path stops, tram triggers)
   ship      Southshore             A   near Hillsbrad Foothills 50.7,70.4  -> Menethil Harbor, Auberdine
   ship      Tanaris                AH  near Tanaris 68.6,23.0  -> Riverglades
   ship      Riverglades            AH  near Riverglades 80.6,54.6  -> Tanaris
+  skyboat   Dalaran                AH  near Alterac Mountains 12.8,51.2  -> Valanaar
+  skyboat   Valanaar               AH  near Zephras Isle 65.8,83.8  -> Dalaran
+  skyboat   Thunder Bluff          AH  near Desolace 86.0,41.8  -> Valanaar
+  skyboat   Valanaar               AH  near Zephras Isle 57.8,81.0  -> Thunder Bluff
   ship      Auberdine              A   near Felwood 12.2,15.3  -> Stormwind Harbor
   ship      Stormwind Harbor       A   near Stormwind City 21.8,56.9  -> Auberdine
   tram      Stormwind City         AH  near Stormwind City 69.6,30.3  -> Ironforge

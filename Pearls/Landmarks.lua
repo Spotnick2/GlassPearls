@@ -1,5 +1,5 @@
 -- Pearls/Landmarks.lua: map landmarks (#10). Dungeon and raid entrances,
--- boats, zeppelins and the Deeprun Tram, and flight points on the world map
+-- boats, zeppelins, skyboats and the Deeprun Tram, and flight points on the world map
 -- (zone and continent) and the minimap, with tooltips; and the zone's level
 -- range on hover where Blizzard's own label has none.
 --
@@ -43,11 +43,13 @@ LM.ICONS = {
     raid = { atlas = { "Raid" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.95, 0.45, 0.3 } },
     ship = { atlas = { "TransportShip", "Vehicle-Temporary-Zone-Boat" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.5, 0.75, 1 } },
     zeppelin = { atlas = { "TransportZeppelin", "TransportShip" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.9, 0.5, 0.4 } },
+    -- Zephras Isle's airships (#180): a zeppelin's art, their own name.
+    skyboat = { atlas = { "TransportZeppelin", "TransportShip" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.6, 0.6, 1 } },
     tram = { atlas = { "TransportTram", "TransportShip" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.8, 0.8, 0.8 } },
     flight = { atlas = { "TaxiNode_Neutral" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green" },
 }
 LM.KIND_LABEL = { dungeon = "Dungeon entrance", raid = "Raid entrance", ship = "Ship", zeppelin = "Zeppelin",
-                  tram = "Deeprun Tram", flight = "Flight master" }
+                  skyboat = "Skyboat", tram = "Deeprun Tram", flight = "Flight master" }
 LM.SIDE_NAME = { A = "Alliance", H = "Horde" }
 local FACTION = { Neutral = 0, Horde = 1, Alliance = 2 }   -- Enum.FlightPathFaction (TaxiMapDocumentation.lua:95)
 
@@ -482,7 +484,7 @@ GP.Pearls.Register({
     desc = "Dungeon and raid entrances, boats, zeppelins, the tram and flight points on the world map and minimap, "
         .. "and each zone's level range.",
     help = "Icons on the world map (zone and continent) and the minimap. Hover one for its tooltip: a dungeon's name "
-        .. "and suggested levels, a boat's or zeppelin's destinations (the other faction's are marked), a flight "
+        .. "and suggested levels, a boat's, zeppelin's or skyboat's destinations (the other faction's are marked), a flight "
         .. "master's name. Clicks go through to the map. Hovering a zone on a continent map shows its level range "
         .. "under its name, when the game shows none.",
     default = true,

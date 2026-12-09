@@ -15,6 +15,10 @@
 - **Map landmarks**: flight points are drawn once each. Every zone listed its whole continent's, so the
   continent map stacked about two dozen copies of each. The Eastern Plaguelands towers and the game's retired
   flight points are no longer shown, and Nighthaven's druid flight point shows to druids only (#181).
+- **Map landmarks**: the five newest dungeons have their entrance: The Shaper's Terrace (Un'Goro Crater),
+  Blackmaw Hold (Azshara), Alcaz Prison (Dustwallow Marsh), The Drowned City (Stranglethorn Vale) and
+  Krol'dok Stronghold (Riverglades) (#158). The skyboats between Zephras Isle and Dalaran, and between Zephras
+  Isle and the cliffs north of Thunder Bluff, are shown at both ends (#180).
 - **Social automation**: after it accepts a group invite, the invite window closes once you've joined, instead
   of staying on screen (#186).
 - **Low spell ranks**: a macro on your bars that casts a low rank is now listed. The game reports a macro's
