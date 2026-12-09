@@ -18,7 +18,17 @@
 -- bars (MultiActionBar_GetBarForPage), stance and form bars
 -- (C_ActionBar.GetBonusBarIndexForSlot), minus the vehicle, override,
 -- temporary-shapeshift, extra and multicast pages, read at scan time
--- (SecureTemplates.lua:671-679). Macros are reported, never edited.
+-- (SecureTemplates.lua:671-679). Macros are reported, never edited, and only
+-- when their own text names a rank of the spell (#196: a "/cast Flamestrike"
+-- casts the highest rank, whatever ID the slot reports).
+--
+-- Click Casting (#156; measured on 71309, QuirksProbe clickbind): a spell
+-- binding keeps the rank it was bound with. Its rows (kind "click") are read
+-- from C_ClickBindings.GetProfileInfo and updated, in our click and after the
+-- bar rows, by one SetProfileByInfo of the whole profile as read with the low
+-- entries' actionID raised, then read back. Never while Blizzard's Click
+-- Casting window is open (its Save would write its own copy back), with
+-- something on the cursor, or after a bar update stopped.
 --
 -- When: one debounced scheduler (a generation counter) for login, learning,
 -- a spec swap (plus a second pass), slot changes while something is pending
@@ -218,6 +228,134 @@ function SR.MacroSlot(slot, id, sub)
     return nil
 end
 
+-- The casting commands, lower-cased: the client's own words (SLASH_CAST1...,
+-- localized; the secure commands CAST, USE, CASTSEQUENCE, CASTRANDOM, USERANDOM),
+-- else the English ones. Any other command (/say) casts nothing (Codex on #197).
+local CAST_COMMANDS = { "CAST", "USE", "CASTSEQUENCE", "CASTRANDOM", "USERANDOM" }
+local function castCommands()
+    local set, any = {}, false
+    for _, w in ipairs(CAST_COMMANDS) do
+        for i = 1, 20 do
+            local s = plainString(rawget(_G, "SLASH_" .. w .. i))
+            if not s then break end
+            set[s:lower()], any = true, true
+        end
+    end
+    if not any then
+        for _, w in ipairs(CAST_COMMANDS) do set["/" .. w:lower()] = true end
+    end
+    return set
+end
+
+-- Every rank of spell `id` one macro's text casts, "Name(Rank 3)" as the client
+-- writes it (RANK localized), in the arguments of a casting command (never a
+-- "#showtooltip", which only shows, or a /say), the name a whole spell (Heal is
+-- not Lesser Heal); nil when the text can't be read. With no rank named, a macro
+-- casts the highest rank: never low (#196, the owner's "#showtooltip Flamestrike
+-- / /cast [@cursor] Flamestrike" was listed).
+local function namedRanks(index, id)
+    if type(index) ~= "number" or index <= 0 then return nil end
+    local body = ask("GetMacroBody", index)
+    if API.IsSecret(body) or type(body) ~= "string" then return nil end
+    local okN, name = pcall(C_Spell.GetSpellName, id)
+    name = okN and plainString(name)
+    if not name then return nil end
+    local function esc(s) return (s:lower():gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")) end
+    local rank = plainString(rawget(_G, "RANK")) or "Rank"
+    local pattern = esc(name) .. "%s*%(%s*" .. esc(rank) .. "%s*(%d+)%s*%)"
+    local commands, out = castCommands(), {}
+    for line in (body:lower() .. "\n"):gmatch("([^\n]*)\n") do
+        local cmd, args = line:match("^%s*(/%S+)(.*)$")
+        if cmd and commands[cmd] then
+            local from = 1
+            while true do
+                local s, e, n = args:find(pattern, from)
+                if not s then break end
+                -- The whole spell name: first, or after an option's "]", a ";",
+                -- a sequence's "," or "!", or a sequence's reset.
+                local before = args:sub(1, s - 1):gsub("%s+$", "")
+                if before == "" or before:match("[%];,!]$") or before:match("reset=%S+$") then
+                    out[#out + 1] = tonumber(n)
+                end
+                from = e + 1
+            end
+        end
+    end
+    return out
+end
+
+-- Does another macro share this name? true / false / nil (can't tell). An
+-- account and a character macro can, and GetMacroIndexByName gives the first,
+-- so the slot's own macro can't be told (Codex on #197). Character macros follow
+-- Constants.MacroConsts.MAX_ACCOUNT_MACROS (Blizzard_MacroUI.lua:173).
+local function sharedName(index, name)
+    local okC, nAcc, nChar = pcall(GetNumMacros)
+    nAcc, nChar = okC and plainNumber(nAcc), okC and plainNumber(nChar)
+    local C = rawget(_G, "Constants")
+    local base = C and C.MacroConsts and plainNumber(C.MacroConsts.MAX_ACCOUNT_MACROS)
+    if not (nAcc and nChar and base) then return nil end
+    local function same(i) return i ~= index and plainString(ask("GetMacroInfo", i)) == name end
+    for i = 1, nAcc do if same(i) then return true end end
+    for i = base + 1, base + nChar do if same(i) then return true end end
+    return false
+end
+
+-- The low rank the macro at `index` casts and the rank to offer, or nil. `exact`:
+-- the slot gave the index itself; else it was found by `name`, and a name another
+-- macro shares (or one that can't be told) gives nil. The ranks named are the
+-- text's, whatever rank the slot shows (#showtooltip): the lowest one that
+-- SR.Judge finds low (not kept) is the row's.
+function SR.MacroCast(index, name, id, exact)
+    if type(index) ~= "number" or index <= 0 then return nil end
+    if not exact and (not name or sharedName(index, name) ~= false) then return nil end
+    local entry = SR.Entry(id)
+    if not entry then return nil end
+    local ranks = namedRanks(index, id)
+    if not ranks then return nil end
+    table.sort(ranks)
+    for _, n in ipairs(ranks) do
+        for _, rid in ipairs(data().groups[entry[1]]) do
+            if SR.Entry(rid)[2] == n then
+                local best = SR.Judge(rid)
+                if best then return rid, best end
+                break
+            end
+        end
+    end
+    return nil
+end
+
+-- Click Casting's profile as plain copies of the four documented fields
+-- (ClickBindingInfo: type, actionID, button, modifiers), and whether every
+-- entry read plainly; nil when it can't be read at all.
+local function readProfile()
+    local CB = rawget(_G, "C_ClickBindings")
+    if not (CB and type(CB.GetProfileInfo) == "function") then return nil end
+    local ok, copy, complete = pcall(function()
+        local info = CB.GetProfileInfo()
+        if API.IsSecret(info) or type(info) ~= "table" then return nil end
+        local out, all = {}, true
+        for _, b in ipairs(info) do
+            local e
+            if not API.IsSecret(b) and type(b) == "table" then
+                local t, a, btn, m = plainNumber(b.type), plainNumber(b.actionID), plainString(b.button), plainNumber(b.modifiers)
+                if t and a and btn and m then e = { type = t, actionID = a, button = btn, modifiers = m } end
+            end
+            if e then out[#out + 1] = e else all = false end
+        end
+        return out, all
+    end)
+    if ok and copy then return copy, complete end
+end
+SR.ReadProfile = readProfile
+
+-- Enum.ClickBindingType.Spell, read plainly, or nil.
+local function spellBinding()
+    local E = rawget(_G, "Enum")
+    local T = E and E.ClickBindingType
+    return T and plainNumber(T.Spell) or nil
+end
+
 local function sortRows(rows)
     local function name(id)
         local S = rawget(_G, "C_Spell")
@@ -234,8 +372,8 @@ local function sortRows(rows)
     return rows
 end
 
--- Rows: { kind = "bar" | "macro" | "cast", id, best, rank, bestRank,
--- slots = { ... }, stance = bool, macro = name }.
+-- Rows: { kind = "bar" | "macro" | "click" | "cast", id, best, rank, bestRank,
+-- slots = { ... }, stance = bool, macro = name, bindings = { { button, modifiers } } }.
 function SR.Scan()
     local rows, byKey = {}, {}
     if not data() then return rows end
@@ -266,19 +404,44 @@ function SR.Scan()
             elseif kind == "macro" and type(id) == "number" and setting("macros") then
                 local sid, name, index = SR.MacroSlot(slot, id, sub)
                 if sid then onBars[sid] = true end   -- its casts are this row's, not a cast row
-                local best = sid and SR.Judge(sid)
-                if best then
-                    -- One row per macro: by its index and name, else its name, else
-                    -- the slot. The name too, so a macro replaced by another at the
-                    -- same index is new (Codex on #188). Two macros of one name
-                    -- (account and character) share a row.
-                    local extra = (index and ("#i" .. index) or "") .. (name and ("#n" .. name) or "")
-                    if extra == "" then extra = "#s" .. slot end
-                    local r = row("macro", sid, best, extra)
+                -- Only a macro whose own text can be read and casts a low rank
+                -- (#196): that rank is the row's (and Keep's), whatever the slot shows.
+                local cast, best
+                if sid then cast, best = SR.MacroCast(index, name, sid, sub ~= "spell") end
+                if cast then
+                    onBars[cast] = true
+                    -- One row per macro: by its index and name. The name too, so a
+                    -- macro replaced by another at the same index is new (Codex on #188).
+                    local r = row("macro", cast, best, "#i" .. index .. (name and ("#n" .. name) or ""))
                     r.macro = name
                     r.slots[#r.slots + 1] = slot
                 end
             end
+        end
+    end
+    -- Click Casting (#156): one row per low spell, with the combinations it's
+    -- bound to. An unreadable entry gives no row.
+    local SPELL = spellBinding()
+    local profile = SPELL and readProfile()
+    for _, e in ipairs(profile or {}) do
+        if e.type == SPELL then
+            onBars[e.actionID] = true   -- its casts are this row's, not a cast row
+            local best = SR.Judge(e.actionID)
+            if best then
+                local r = row("click", e.actionID, best)
+                r.bindings = r.bindings or {}
+                r.bindings[#r.bindings + 1] = { button = e.button, modifiers = e.modifiers }
+            end
+        end
+    end
+    -- A click row's key names its combinations, so another one bound to a spell
+    -- already seen is new.
+    for _, r in ipairs(rows) do
+        if r.kind == "click" then
+            local b = {}
+            for _, x in ipairs(r.bindings) do b[#b + 1] = x.modifiers .. "+" .. x.button end
+            table.sort(b)
+            r.key = r.key .. "#" .. table.concat(b, ",")
         end
     end
     if setting("warnCasts") then
@@ -311,7 +474,7 @@ function SR.Check(force)
     local shown = Frame().IsShown()
     if #rows == 0 then
         if shown then Frame().Hide() end
-        if force == "button" then say("No low spell ranks on your action bars.") end
+        if force == "button" then say("No low spell ranks on your action bars or in Click Casting.") end
         return rows
     end
     local new = state.reshow   -- hidden by combat: back after it
@@ -462,30 +625,120 @@ local function updateSlot(row, slot)
     return settle(row, slot, best, group)
 end
 
--- Update all: the bar rows given (the popup's), in our button's click.
--- quiet: the caller checks again itself (the spellbook button).
-function SR.Update(rows, quiet)
-    if API.InCombat() then say("Spells can be updated after combat."); return 0 end
-    if state.byHand then
-        say("The game refused a change earlier: drag the higher ranks from your spellbook.")
+-- Is Blizzard's Click Casting window open? false when plainly not (a plain nil:
+-- its frame was never loaded, Blizzard_ClickBindingUI_Bootstrap.lua:3), true
+-- when open, nil when it can't be told.
+local function clickWindowOpen()
+    local fn = rawget(_G, "InClickBindingMode")
+    if type(fn) ~= "function" then return nil end
+    local ok, open = pcall(fn)
+    if not ok or API.IsSecret(open) then return nil end
+    if open == nil or open == false then return false end
+    if open == true then return true end
+    return nil
+end
+
+-- The click rows given, in one SetProfileByInfo: each entry still bound to a
+-- row's spell on one of its combinations gets the best rank read now; the
+-- whole profile as read goes back, then is read again. The verified count.
+local function updateClicks(rows)
+    local open = clickWindowOpen()
+    if open == nil then say("Couldn't tell whether Click Casting is open: no binding changed."); return 0 end
+    if open then say("Close Click Casting first: it would save its own copy over the change."); return 0 end
+    local SPELL = spellBinding()
+    local copy, complete = readProfile()
+    if not (SPELL and copy and complete) then say("Couldn't read your Click Casting bindings."); return 0 end
+    local changed = {}
+    for _, row in ipairs(rows) do
+        local best = SR.Judge(row.id)
+        if best then
+            for _, e in ipairs(copy) do
+                if e.type == SPELL and e.actionID == row.id then
+                    for _, b in ipairs(row.bindings or {}) do
+                        if b.button == e.button and b.modifiers == e.modifiers then
+                            e.actionID = best
+                            changed[#changed + 1] = { button = e.button, modifiers = e.modifiers, to = best }
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if #changed == 0 then
+        say("Click Casting changed since the check: nothing to update there.")
         return 0
     end
-    local n, stop = 0, false
-    for _, row in ipairs(rows or state.rows) do
+    local CB = rawget(_G, "C_ClickBindings")
+    local ok, err = pcall(CB.SetProfileByInfo, copy)
+    if not ok then API.Fail("pearl spellranks clickcasting", err) end
+    local now = readProfile()
+    if not now then
+        say("Couldn't read Click Casting back after the change: check it with /cc.")
+        return 0
+    end
+    local n, missed = 0, nil
+    for _, c in ipairs(changed) do
+        local found = false
+        for _, e in ipairs(now) do
+            if e.type == SPELL and e.button == c.button and e.modifiers == c.modifiers and e.actionID == c.to then
+                found = true
+                break
+            end
+        end
+        if found then n = n + 1 else missed = missed or c.to end
+    end
+    if missed then
+        say("Click Casting didn't take the change: set " .. spellLabel(missed) .. " there by hand (/cc).")
+    end
+    return n
+end
+
+-- Update all: the bar and Click Casting rows given (the popup's), in our
+-- button's click. The bindings only after a clean bar pass with the cursor
+-- empty (Codex on #156). quiet: the caller checks again itself (the spellbook
+-- button). Returns the buttons and bindings verified.
+function SR.Update(rows, quiet)
+    if API.InCombat() then say("Spells can be updated after combat."); return 0 end
+    rows = rows or state.rows
+    local n, stop, skipped = 0, false, false
+    for _, row in ipairs(rows) do
         if row.kind == "bar" then
-            for _, slot in ipairs(row.slots) do
-                local res = updateSlot(row, slot)
-                if res == "ok" then n = n + 1 elseif res == "stop" then stop = true; break end
+            if state.byHand then
+                skipped = true   -- the game refused a bar change this session: by hand
+            else
+                for _, slot in ipairs(row.slots) do
+                    local res = updateSlot(row, slot)
+                    if res == "ok" then n = n + 1 elseif res == "stop" then stop = true; break end
+                end
             end
         end
         if stop then break end
+    end
+    if skipped then say("The game refused a change earlier: drag the higher ranks from your spellbook.") end
+    local clicks = {}
+    for _, row in ipairs(rows) do
+        if row.kind == "click" then clicks[#clicks + 1] = row end
+    end
+    local b = 0
+    if #clicks > 0 and not stop then
+        if readCursor() ~= nil then
+            -- A button updated has said what's on the cursor already.
+            if n == 0 then say("Put down what you are holding first.") end
+        else
+            b = updateClicks(clicks)
+        end
     end
     if n > 0 then
         say(n == 1 and "1 action button updated to the highest rank."
             or (n .. " action buttons updated to the highest rank."))
     end
+    if b > 0 then
+        say(b == 1 and "1 Click Casting binding updated to the highest rank."
+            or (b .. " Click Casting bindings updated to the highest rank."))
+    end
     if not quiet then SR.Check("after") end
-    return n
+    return n + b
 end
 
 function SR.Keep(row)
@@ -515,7 +768,7 @@ function SR.UpdateNow()
     state.rows = rows
     local n = 0
     for _, r in ipairs(rows) do
-        if r.kind == "bar" then n = SR.Update(rows, true); break end
+        if r.kind == "bar" or r.kind == "click" then n = SR.Update(rows, true); break end
     end
     SR.Check(n > 0 and "updated" or "button")
     return n
@@ -606,13 +859,14 @@ GP.SettingsSync.RegisterSet(SR.KEEP)
 GP.Pearls.Register({
     key = SR.KEY,
     name = "Low spell ranks",
-    desc = "Tells you when a spell on your action bars, or one you cast, is a lower rank than you know, "
-        .. "and updates the buttons in one click.",
-    help = "After combat, a list of the spells on your bars that use a lower rank than one you know: Update all "
-        .. "puts the highest rank on those buttons (same place, same key), and a row's Update does it for that "
-        .. "spell alone. It checks at login, after you learn a "
+    desc = "Tells you when a spell on your action bars, in Click Casting, or one you cast, is a lower rank than "
+        .. "you know, and updates the buttons in one click.",
+    help = "After combat, a list of the spells on your bars and in Click Casting that use a lower rank than one "
+        .. "you know: Update all puts the highest rank on those buttons (same place, same key) and bindings (same "
+        .. "click), and a row's Update does it for that spell alone. Close Click Casting's own window first. It "
+        .. "checks at login, after you learn a "
         .. "spell (once the trainer window closes), and after a dual-spec swap. Spells in macros are listed, never "
-        .. "edited. A low rank you cast is listed too. Keep a rank you use low on purpose: it's never listed again, "
+        .. "edited, when the macro names a rank. A low rank you cast is listed too. Keep a rank you use low on purpose: it's never listed again, "
         .. "on any of your accounts. /gpearls ranks checks now, and so does the Update ranks button in your spellbook, "
         .. "which also updates the buttons at once.",
     default = true,

@@ -202,7 +202,7 @@ P.ResetSettings("spellranks")
 newChat()
 WoW.actions = { [1] = { kind = "spell", id = 8046 } }
 buttons["Check now"]:GetScript("OnClick")(buttons["Check now"])
-check(chatHas("No low spell ranks on your action bars."), "Check now checks")
+check(chatHas("No low spell ranks on your action bars or in Click Casting."), "Check now checks")
 -- The kept list: names with their rank, Remove, Clear all.
 SS.SetAdd(SR.KEEP, 8042)
 SS.SetAdd(SR.KEEP, 8044)

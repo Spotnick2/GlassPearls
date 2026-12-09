@@ -719,13 +719,67 @@ function GetActionText(slot)
     if a then return a.text end
 end
 function GetMacroIndexByName(name)
-    for id, m in pairs(WoW.macros) do if m.name == name then return id end end
-    return 0
+    -- The first of that name, account macros before character ones.
+    local first
+    for id, m in pairs(WoW.macros) do if m.name == name and (not first or id < first) then first = id end end
+    return first or 0
 end
 function GetMacroSpell(id) return WoW.macros[id] and WoW.macros[id].spell end
 function GetMacroInfo(id)
     local m = WoW.macros[id]
-    if m then return m.name, 134400, "" end
+    if m then return m.name, 134400, m.body or "" end
+end
+-- GetMacroBody and GetNumMacros (the 70959 dump's functions and _G walk):
+-- WoW.macros[id].body; the counts from WoW.macros, account indices up to
+-- Constants.MacroConsts.MAX_ACCOUNT_MACROS (120, MacroConstantsDocumentation.lua:10),
+-- character ones after it.
+function GetMacroBody(id) return WoW.macros[id] and WoW.macros[id].body end
+function GetNumMacros()
+    local acc, char = 0, 0
+    for id in pairs(WoW.macros) do
+        if id <= 120 then acc = math.max(acc, id) else char = math.max(char, id - 120) end
+    end
+    return acc, char
+end
+Constants = Constants or {}
+Constants.MacroConsts = { MAX_ACCOUNT_MACROS = 120, MAX_CHARACTER_MACROS = 18 }
+
+-- Click Casting (#156; the 70959 dump's C_ClickBindings and InClickBindingMode, Enum.ClickBindingType from
+-- ClickBindingsConstantsDocumentation.lua, InClickBindingMode from
+-- Blizzard_ClickBindingUI_Bootstrap.lua). WoW.clickProfile: the profile, a list of
+-- { type, actionID, button, modifiers }; GetProfileInfo returns a fresh copy (fields as
+-- set, secrets included). WoW.clickMode: InClickBindingMode's answer (nil by default, as
+-- before the frame loads; "throw" raises). WoW.clickSet: "throw" raises, "ignore" keeps the
+-- old profile; SetProfileByInfo records { "SetProfileByInfo", copy }.
+Enum.ClickBindingType = { None = 0, Spell = 1, Macro = 2, Interaction = 3, PetAction = 4 }
+WoW.clickProfile = {}
+C_ClickBindings = {
+    GetProfileInfo = function()
+        if WoW.clickProfile == "throw" then error("profile") end
+        if issecretvalue(WoW.clickProfile) then return WoW.clickProfile end
+        local out = {}
+        for i, b in ipairs(WoW.clickProfile) do
+            if type(b) == "table" then
+                out[i] = { type = b.type, actionID = b.actionID, button = b.button, modifiers = b.modifiers }
+            else
+                out[i] = b
+            end
+        end
+        return out
+    end,
+    SetProfileByInfo = function(info)
+        local copy = {}
+        for i, b in ipairs(info) do
+            copy[i] = { type = b.type, actionID = b.actionID, button = b.button, modifiers = b.modifiers }
+        end
+        call("SetProfileByInfo", copy)
+        if WoW.clickSet == "throw" then error("set") end
+        if WoW.clickSet ~= "ignore" then WoW.clickProfile = copy end
+    end,
+}
+function InClickBindingMode()
+    if WoW.clickMode == "throw" then error("mode") end
+    return WoW.clickMode
 end
 function IsPlayerSpell(id) return WoW.known[id] == true end
 function IsTradeskillTrainer() return WoW.tradeTrainer == true end

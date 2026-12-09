@@ -21,7 +21,7 @@ local function setBars()
     }
 end
 setBars()
-WoW.macros[7] = { name = "Shock", spell = 8044 }
+WoW.macros[7] = { name = "Shock", spell = 8044, body = "/cast Earth Shock(Rank 2)" }
 
 local GP = loadAddon()
 local SR, P, SS, F = GP.SpellRanks, GP.Pearls, GP.SettingsSync, GP.SpellRanksFrame
@@ -114,25 +114,143 @@ mr = macroRows()
 eq(mr[1] and mr[1].id, 8044, "  the ID never read as a macro index")
 WoW.macros[8044] = nil
 -- Two macros with the same spell: one row each, by the macro's index.
-WoW.macros[9] = { name = "Shock2", spell = 8044 }
+WoW.macros[9] = { name = "Shock2", spell = 8044, body = "/cast Earth Shock(Rank 2)" }
 WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = "Shock2" }
 mr = macroRows()
 eq(#mr, 2, "two macros of one spell: two rows")
 eq(mr[1] and mr[1].slots[1], 3, "  in slot order")
 -- A macro named "7" that finds no index, beside two slots of the macro of index
--- 7 ("Shock", one measured, one documented): two rows.
+-- 7 ("Shock", one measured, one documented): the name is never taken for an
+-- index (its text can't be read, so it isn't listed, #196), one macro one row.
 WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = "7" }
 WoW.actions[9] = { kind = "macro", id = 7 }
-eq(#macroRows(), 2, "a name never taken for an index, one macro one row")
-WoW.actions[8], WoW.actions[9], WoW.macros[9] = nil, nil, nil
--- Its name unreadable: still listed, keyed by the slot.
-WoW.actions[3].text = WoW.Secret("text")
 mr = macroRows()
-eq(#mr, 1, "a secret macro name: still listed")
-eq(mr[1].macro, nil, "  no name")
-WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = WoW.Secret("text") }
-eq(#macroRows(), 2, "  two of them: one row each, by slot")
-WoW.actions[8] = nil
+eq(#mr, 1, "a name never taken for an index, one macro one row")
+eq(mr[1] and #mr[1].slots, 2, "  the macro of index 7's two slots")
+WoW.actions[8], WoW.actions[9], WoW.macros[9] = nil, nil, nil
+-- Its name unreadable: no index, its text can't be read: not listed (#196).
+WoW.actions[3].text = WoW.Secret("text")
+eq(#macroRows(), 0, "a secret macro name: its text can't be read, not listed")
+WoW.actions[3].text = "Shock"
+
+-- #196: a macro is listed only when its text names a rank of the spell; with
+-- none, it casts the highest rank.
+WoW.macros[7].body = "#showtooltip Earth Shock\n/cast [@mouseover,harm] Earth Shock"
+eq(#macroRows(), 0, "a macro with no rank in its text: not listed (#196)")
+WoW.macros[7].body = "#showtooltip\n/cast [@mouseover,harm] earth shock( rank 2 )"
+eq(#macroRows(), 1, "  any case and spacing of 'Name(Rank n)': listed")
+WoW.macros[7].body = "/cast Earth Shock(Rank 2)"
+eq(#macroRows(), 1, "  Earth Shock(Rank 2): listed")
+WoW.macros[7].body = "/cast Lightning Bolt(Rank 1)\n/cast Earth Shock"
+eq(#macroRows(), 0, "  another spell's rank: not this spell's, not listed")
+WoW.macros[7].body = "/cast Earth Shock(Rank)"
+eq(#macroRows(), 0, "  a rank with no number: not listed")
+WoW.macros[7].body = WoW.Secret("body")
+eq(#macroRows(), 0, "  a secret text: not listed")
+WoW.macros[7].body = nil
+eq(#macroRows(), 0, "  no text: not listed")
+RANK = "Rang"
+WoW.macros[7].body = "/cast Earth Shock(Rang 2)"
+eq(#macroRows(), 1, "  the client's own RANK word (a localized client)")
+WoW.macros[7].body = "/cast Earth Shock(Rank 2)"
+eq(#macroRows(), 0, "  the English word on that client: not listed")
+RANK = "Rank"
+WoW.spells[8044].name = "Earth (Shock)."
+WoW.macros[7].body = "/cast Earth (Shock).(Rank 2)"
+eq(#macroRows(), 1, "  a name with pattern characters: matched as text")
+WoW.macros[7].body = "/cast Earth XShockX.(Rank 2)"
+eq(#macroRows(), 0, "  and never as a pattern")
+WoW.spells[8044].name = "Earth Shock"
+WoW.macros[7].body = "/cast Earth Shock(Rank 2)"
+eq(#macroRows(), 1, "back to a ranked macro: listed")
+-- Our review of #196: only a rank it casts, below the best, of the whole name.
+WoW.macros[7].body = "#showtooltip Earth Shock(Rank 2)\n/cast Earth Shock"
+eq(#macroRows(), 0, "a rank only in #showtooltip: not listed")
+WoW.macros[7].body = "#showtooltip [mod] Earth Shock(Rank 2)\n/cast Earth Shock"
+eq(#macroRows(), 0, "  even after an option there")
+WoW.macros[7].body = "/cast Earth Shock(Rank 4)"
+eq(#macroRows(), 0, "the best rank named: not listed")
+WoW.macros[7].body = "/cast [mod:shift] Earth Shock(Rank 4); Earth Shock"
+eq(#macroRows(), 0, "the best rank and no rank: not listed")
+WoW.macros[7].body = "/cast [mod:shift] Earth Shock(Rank 3); Earth Shock(Rank 1)"
+mr = macroRows()
+eq(#mr, 1, "two low ranks named: listed")
+eq(mr[1] and mr[1].rank, 1, "  as the lowest, whatever the slot's ID (rank 2)")
+WoW.spells[8044].name = "Shock"
+WoW.macros[7].body = "/cast Earth Shock(Rank 2)"
+eq(#macroRows(), 0, "a longer spell's name ending in this one's: not listed")
+WoW.macros[7].body = "/cast [@focus] Shock(Rank 2)"
+eq(#macroRows(), 1, "  after an option: listed")
+WoW.macros[7].body = "/castsequence reset=5 Other, Shock(Rank 2)"
+eq(#macroRows(), 1, "  in a sequence: listed")
+WoW.macros[7].body = "/castsequence reset=5 Shock(Rank 2), Other"
+eq(#macroRows(), 1, "  first in a sequence with a reset: listed")
+WoW.macros[7].body = "/cast !Shock(Rank 2)"
+eq(#macroRows(), 1, "  after '!': listed")
+WoW.macros[7].body = "/cast Shock(Rank 2)"
+eq(#macroRows(), 1, "  after the command: listed")
+WoW.spells[8044].name = "Earth Shock"
+-- Codex on #197: the rank cast, whatever the slot shows; casting commands only;
+-- only the macro on the slot.
+WoW.actions[3].id = 8046   -- the slot shows the best rank (#showtooltip)
+WoW.macros[7].body = "#showtooltip Earth Shock(Rank 4)\n/cast Earth Shock(Rank 2)"
+mr = macroRows()
+eq(#mr, 1, "shows the best rank, casts rank 2: listed")
+eq(mr[1] and mr[1].id, 8044, "  as rank 2's spell, the one Keep keeps")
+eq(mr[1] and mr[1].rank, 2, "  at rank 2")
+WoW.actions[3].id = 8042   -- the slot shows rank 1, the macro casts rank 3
+WoW.macros[7].body = "#showtooltip Earth Shock(Rank 1)\n/cast Earth Shock(Rank 3)"
+mr = macroRows()
+eq(mr[1] and mr[1].id, 8045, "shows rank 1, casts rank 3: rank 3's row")
+SS.SetAdd(SR.KEEP, 8045)
+eq(#macroRows(), 0, "  rank 3 kept: not listed")
+WoW.macros[7].body = "/cast [mod] Earth Shock(Rank 3); Earth Shock(Rank 1)"
+mr = macroRows()
+eq(mr[1] and mr[1].id, 8042, "  rank 3 kept, rank 1 cast too: rank 1's row")
+SS.SetRemove(SR.KEEP, 8045)
+SS.SetAdd(SR.KEEP, 8042)
+mr = macroRows()
+eq(mr[1] and mr[1].id, 8045, "  rank 1 kept: rank 3's row, the next one cast")
+SS.SetRemove(SR.KEEP, 8042)
+WoW.actions[3].id = 8044
+WoW.macros[7].body = "/say Earth Shock(Rank 2)\n/cast Earth Shock"
+eq(#macroRows(), 0, "a rank only in a /say: not listed")
+WoW.macros[7].body = "/use Earth Shock(Rank 2)"
+eq(#macroRows(), 1, "  /use: listed")
+WoW.macros[7].body = "/castrandom Other, Earth Shock(Rank 2)"
+eq(#macroRows(), 1, "  /castrandom: listed")
+rawset(_G, "SLASH_CAST1", "/zauber")
+WoW.macros[7].body = "/zauber Earth Shock(Rank 2)"
+eq(#macroRows(), 1, "the client's own cast command (a localized client): listed")
+WoW.macros[7].body = "/cast Earth Shock(Rank 2)"
+eq(#macroRows(), 0, "  a word the client hasn't: not listed")
+rawset(_G, "SLASH_CAST1", nil)
+-- An account and a character macro of one name: GetMacroIndexByName gives the
+-- first, so the slot's own can't be told: not listed.
+WoW.macros[7].body = "/cast Earth Shock"
+WoW.macros[121] = { name = "Shock", spell = 8044, body = "/cast Earth Shock(Rank 1)" }
+eq(#macroRows(), 0, "a rankless macro and a ranked one of its name: not listed")
+WoW.macros[7].body = "/cast Earth Shock(Rank 1)"
+eq(#macroRows(), 0, "  even both ranked: which one is on the slot can't be told")
+WoW.macros[121] = nil
+WoW.macros[7].body = "/cast Earth Shock(Rank 1)"
+eq(#macroRows(), 1, "  the other gone: listed")
+do
+    local real = GetNumMacros
+    GetNumMacros = function() error("boom") end
+    eq(#macroRows(), 0, "  the macro count can't be read: not listed")
+    GetNumMacros = real
+end
+-- A slot that gives the index itself: only that macro is read.
+WoW.macros[121] = { name = "Shock", spell = 8044, body = "/cast Earth Shock(Rank 1)" }
+WoW.macros[7].body = "/cast Earth Shock"
+WoW.actions[3] = { kind = "macro", id = 7 }
+eq(#macroRows(), 0, "the index given, its text rankless: not listed, whatever its namesake says")
+WoW.actions[3] = { kind = "macro", id = 121 }
+eq(#macroRows(), 1, "  the namesake's own index: listed")
+WoW.macros[121] = nil
+WoW.actions[3] = { kind = "macro", id = 8044, sub = "spell", text = "Shock" }
+WoW.macros[7].body = "/cast Earth Shock(Rank 2)"
 WoW.actions[3].text = "Shock"
 eq(select(3, SR.MacroSlot(3, 8044, "spell")), 7, "a name of a macro: its index")
 WoW.actions[3].text = "Gone"
@@ -146,10 +264,11 @@ eq(#macroRows(), 0, "a macro of an item: not listed")
 WoW.actions[3] = { kind = "macro", id = 8042, sub = WoW.Secret("sub"), text = "Shock" }
 eq(#macroRows(), 0, "an unreadable third value: not listed")
 WoW.macros[8042] = nil
--- Two macros whose names find no index (GetMacroIndexByName's 0): one row each, by name.
+-- Two macros whose names find no index (GetMacroIndexByName's 0): 0 is never an
+-- index, so neither text can be read: not listed (#196).
 WoW.actions[3] = { kind = "macro", id = 8044, sub = "spell", text = "Gone1" }
 WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = "Gone2" }
-eq(#macroRows(), 2, "no index for either name: two rows, 0 never a key")
+eq(#macroRows(), 0, "no index for either name: not listed, 0 never an index")
 WoW.actions[8] = nil
 -- No third value: the documented shape, the ID is the macro's index.
 WoW.actions[3] = { kind = "macro", id = 7 }
@@ -170,7 +289,7 @@ flush()
 check(F.IsShown(), "a new one does")
 WoW.actions[14] = nil
 SR.Later()
-WoW.macros[9] = { name = "Shock2", spell = 8044 }
+WoW.macros[9] = { name = "Shock2", spell = 8044, body = "/cast Earth Shock(Rank 2)" }
 WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = "Shock2" }
 WoW.fire("SPELLS_CHANGED")
 flush()
@@ -178,12 +297,12 @@ check(F.IsShown(), "a second macro of a spell already seen: new (#159)")
 WoW.actions[8], WoW.macros[9] = nil, nil
 SR.Later()
 -- A macro replaced by another with the same index and spell: new (Codex on #188).
-WoW.macros[7] = { name = "Bolt", spell = 8044 }
+WoW.macros[7] = { name = "Bolt", spell = 8044, body = "/cast Earth Shock(Rank 2)" }
 WoW.actions[3] = { kind = "macro", id = 8044, sub = "spell", text = "Bolt" }
 WoW.fire("SPELLS_CHANGED")
 flush()
 check(F.IsShown(), "a macro replaced at the same index, same spell: new")
-WoW.macros[7] = { name = "Shock", spell = 8044 }
+WoW.macros[7] = { name = "Shock", spell = 8044, body = "/cast Earth Shock(Rank 2)" }
 WoW.actions[3] = { kind = "macro", id = 8044, sub = "spell", text = "Shock" }
 SR.Later()
 
@@ -492,7 +611,7 @@ SR.Later()
 WoW.actions = { [1] = { kind = "spell", id = 8046 } }
 newChat()
 SlashCmdList.GLASSPEARLS("ranks")
-check(said("No low spell ranks on your action bars."), "/gpearls ranks with nothing low: says so")
+check(said("No low spell ranks on your action bars or in Click Casting."), "/gpearls ranks with nothing low: says so")
 setBars()
 SlashCmdList.GLASSPEARLS("ranks")
 check(F.IsShown(), "  with something low: the popup, even if seen before")
@@ -526,7 +645,7 @@ eq(pf.rows[2].entry.id, 8044, "  and it is shown")
 eq(pf.rows[2].entry.kind, "bar", "  (the new bar row)")
 SR.Later()
 -- A new finding that sorts onto page 2: it opens there, not on page 1.
-WoW.macros[8] = { name = "Bolt", spell = 403 }
+WoW.macros[8] = { name = "Bolt", spell = 403, body = "/cast Lightning Bolt(Rank 1)" }
 WoW.actions[15] = { kind = "macro", id = 8 }
 WoW.fire("SPELLS_CHANGED")
 flush()
