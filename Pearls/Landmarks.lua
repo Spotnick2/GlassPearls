@@ -231,6 +231,7 @@ end
 local function flightEntry(n, uiMapID, mine, druid, hidden)
     if type(n) ~= "table" then return nil end
     local faction = n.faction
+    if API.IsSecret(faction) then return nil end
     local show = (faction == FACTION.Horde and mine == "Horde") or (faction == FACTION.Alliance and mine == "Alliance")
         or (faction ~= FACTION.Horde and faction ~= FACTION.Alliance)
     local id = n.nodeID
@@ -241,7 +242,8 @@ local function flightEntry(n, uiMapID, mine, druid, hidden)
     local x, y = type(pos) == "table" and pos.x, type(pos) == "table" and pos.y
     if API.IsSecret(x) or API.IsSecret(y) or type(x) ~= "number" or type(y) ~= "number" then return nil end
     local atlas = plainString(n.atlasName)
-    return { kind = "flight", name = plainString(n.name), undiscovered = n.isUndiscovered == true,
+    local undiscovered = n.isUndiscovered
+    return { kind = "flight", name = plainString(n.name), undiscovered = not API.IsSecret(undiscovered) and undiscovered == true,
              map = uiMapID, mx = x, my = y, id = id, atlas = atlas and atlasFor({ atlas }) or nil }
 end
 
@@ -274,16 +276,18 @@ end
 -- Flight points, from the client at runtime. Measured on 71309 (#181): each zone
 -- map's GetTaxiNodesForMap gives its whole continent's nodes in that zone's
 -- coordinates (36 on Eastern Plaguelands, 38 on Moonglade). So a node is pinned
--- on the world map of each zone it lies in (0-1), the first of them also
--- carrying it to the continent; one inside no zone goes to the continent once,
--- from the first zone that gave it. The minimap gets each node once. A node
--- without a plain ID can't be told apart: placed only inside a zone.
+-- on the world map of each zone it lies in (0-1), the first pin placed also
+-- carrying it to the continent (a zone where Blizzard draws them places none);
+-- one placed on no zone goes to the continent once, from a zone where ours are
+-- drawn. The minimap gets each node once. A node without a plain ID can't be
+-- told apart: only on the world map of a zone it lies in, never the continent
+-- or the minimap.
 local function addFlights(P, zonemaps, worldOn, miniOn, hidden)
     local Taxi = rawget(_G, "C_TaxiMap")
     if not (Taxi and Taxi.GetTaxiNodesForMap) then return end
     local mine, druid = playerFaction(), playerClass() == "DRUID"
-    local wide, mini, outside = {}, {}, {}   -- node ID -> on the continent / on the minimap / first seen outside
-    local order = {}
+    local wide, mini, outside = {}, {}, {}   -- node ID -> on the continent / on the minimap / seen outside
+    local order = {}                          -- node IDs seen outside, in order
     for _, uiMapID in ipairs(zonemaps) do
         local ok, nodes = pcall(Taxi.GetTaxiNodesForMap, uiMapID)
         if ok and type(nodes) == "table" then
@@ -294,25 +298,28 @@ local function addFlights(P, zonemaps, worldOn, miniOn, hidden)
                 if e then
                     local id = e.id
                     if e.mx >= 0 and e.mx <= 1 and e.my >= 0 and e.my <= 1 then
-                        local first = not (id and wide[id])
-                        if id then wide[id] = true end
-                        if onWorld then flightOnWorld(P, e, first and LM.SHOW_CONTINENT or 0) end
-                        if miniOn and not (id and mini[id]) then
-                            if id then mini[id] = true end
+                        if onWorld then
+                            flightOnWorld(P, e, id and not wide[id] and LM.SHOW_CONTINENT or 0)
+                            if id then wide[id] = true end
+                        end
+                        if miniOn and id and not mini[id] then
+                            mini[id] = true
                             flightOnMinimap(P, e)
                         end
-                    elseif id and not outside[id] then
+                    elseif id then
                         e.onWorld = onWorld
-                        outside[id] = e
-                        order[#order + 1] = e
+                        local o = outside[id]
+                        if not o then order[#order + 1] = id end
+                        if not o or (onWorld and not o.onWorld) then outside[id] = e end
                     end
                 end
             end
         end
     end
-    for _, e in ipairs(order) do
-        if e.onWorld and not wide[e.id] then flightOnWorld(P, e, LM.SHOW_CONTINENT) end
-        if miniOn and not mini[e.id] then flightOnMinimap(P, e) end
+    for _, id in ipairs(order) do
+        local e = outside[id]
+        if e.onWorld and not wide[id] then flightOnWorld(P, e, LM.SHOW_CONTINENT) end
+        if miniOn and not mini[id] then flightOnMinimap(P, e) end
     end
 end
 

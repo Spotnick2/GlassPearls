@@ -170,18 +170,49 @@ eq(flags[1411], LM.SHOW_CONTINENT, "  the first carries it to the continent")
 eq(flags[1413], 0, "  the second on its zone only")
 eq(count(w, "In no zone"), 1, "a node inside no zone: once")
 eq(w["In no zone"] and w["In no zone"][1].args[4], LM.SHOW_CONTINENT, "  for the continent")
-eq(count(w, "No ID inside"), 1, "a node without an ID inside a zone: placed")
+eq(count(w, "No ID inside"), 1, "a node without an ID inside a zone: on that zone")
+eq(w["No ID inside"] and w["No ID inside"][1].args[4], 0, "  only (it can't be told apart)")
+eq(count(m, "No ID inside"), 0, "  not on the minimap")
 eq(count(w, "No ID outside") + count(m, "No ID outside"), 0, "  outside every zone: never")
 eq(count(w, "A tower") + count(m, "A tower"), 0, "a node without a discovery bit: hidden")
 eq(count(w, "Retired") + count(m, "Retired"), 0, "a retired node: hidden")
 eq(count(w, "Nighthaven") + count(m, "Nighthaven"), 0, "a druid's node, for a mage: hidden")
-for _, name in ipairs({ "Inside Durotar", "On the border", "In no zone", "No ID inside" }) do
+for _, name in ipairs({ "Inside Durotar", "On the border", "In no zone" }) do
     eq(count(m, name), 1, "the minimap: once, " .. name)
 end
 local r = m["Inside Durotar"] and m["Inside Durotar"][1]
 eq(r and r.kind, "World", "the minimap pin at its world position")
 eq(r and table.concat({ r.args[1], r.args[2], r.args[3] }, ","), "1,950,1950", "  converted from its zone")
 eq(m["In no zone"] and m["In no zone"][1].kind, "World", "  a node in no zone too")
+-- Where Blizzard draws them on Durotar: the continent from the Barrens instead.
+WoW.taxiShown[1411] = true
+LM.Build()
+w = flightPins("world")
+eq(count(w, "On the border"), 1, "Blizzard draws on the first zone: only the second's pin")
+eq(w["On the border"] and w["On the border"][1].args[4], LM.SHOW_CONTINENT, "  which carries it to the continent")
+eq(count(w, "In no zone"), 1, "a node in no zone, first given by a zone Blizzard draws on: still once")
+eq(w["In no zone"] and w["In no zone"][1].args[1], 1413, "  from a zone where ours are drawn")
+eq(count(w, "Inside Durotar"), 1, "a node only inside the zone Blizzard draws on: on the continent")
+eq(w["Inside Durotar"] and w["Inside Durotar"][1].args[4], LM.SHOW_CONTINENT, "  from the other zone")
+WoW.taxiShown[1411] = nil
+-- A node without a plain ID inside two zones: one pin on each, none for the continent.
+table.insert(WoW.taxi[1413], node(nil, "No ID inside", 0, 0.1, 0.9))
+-- A secret faction or undiscovered flag: skipped, or read as discovered, never a throw.
+table.insert(WoW.taxi[1411], { nodeID = 13, name = "Secret side", faction = WoW.Secret("faction"), position = { x = 0.1, y = 0.1 } })
+table.insert(WoW.taxi[1411], { nodeID = 14, name = "Secret undiscovered", faction = 0, isUndiscovered = WoW.Secret("u"),
+    position = { x = 0.15, y = 0.15 } })
+LM.Build()
+w = flightPins("world")
+eq(count(w, "No ID inside"), 2, "a node without an ID in two zones: on each")
+local flagsNoID = 0
+for _, r in ipairs(w["No ID inside"] or {}) do flagsNoID = flagsNoID + r.args[4] end
+eq(flagsNoID, 0, "  never on the continent")
+eq(count(w, "Secret side"), 0, "a secret faction: skipped")
+eq(count(w, "Secret undiscovered"), 1, "a secret undiscovered flag: shown")
+local su
+for icon in pairs(WoW.hbd.world) do if icon.entry and icon.entry.name == "Secret undiscovered" then su = icon end end
+eq(su and su.entry.undiscovered, false, "  as discovered")
+table.remove(WoW.taxi[1411]); table.remove(WoW.taxi[1411]); table.remove(WoW.taxi[1413])
 WoW.zoneRects[1411] = { secret = WoW.Secret("west") }
 LM.Build()
 m = flightPins("mini")
