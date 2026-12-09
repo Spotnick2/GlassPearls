@@ -228,7 +228,8 @@ local function sortRows(rows)
         local na, nb = name(a.id), name(b.id)
         if na ~= nb then return na < nb end
         if a.id ~= b.id then return a.id < b.id end
-        return a.kind < b.kind
+        if a.kind ~= b.kind then return a.kind < b.kind end
+        return (a.slots[1] or 0) < (b.slots[1] or 0)   -- two macros of one spell: a steady order
     end)
     return rows
 end
@@ -243,7 +244,7 @@ function SR.Scan()
         local k = kind .. ":" .. id .. ">" .. best .. (extra or "")
         local r = byKey[k]
         if not r then
-            r = { kind = kind, id = id, best = best, rank = SR.Entry(id)[2], bestRank = SR.Entry(best)[2], slots = {} }
+            r = { kind = kind, id = id, best = best, rank = SR.Entry(id)[2], bestRank = SR.Entry(best)[2], slots = {}, key = k }
             byKey[k] = r
             rows[#rows + 1] = r
         end
@@ -264,9 +265,13 @@ function SR.Scan()
                 end
             elseif kind == "macro" and type(id) == "number" and setting("macros") then
                 local sid, name, index = SR.MacroSlot(slot, id, sub)
+                if sid then onBars[sid] = true end   -- its casts are this row's, not a cast row
                 local best = sid and SR.Judge(sid)
                 if best then
-                    local r = row("macro", sid, best, "#" .. tostring(index or name or ("slot" .. slot)))
+                    -- One row per macro: by its index, else its name, else the slot.
+                    -- Two macros of one name (account and character) share a row.
+                    local extra = index and ("#i" .. index) or name and ("#n" .. name) or ("#s" .. slot)
+                    local r = row("macro", sid, best, extra)
                     r.macro = name
                     r.slots[#r.slots + 1] = slot
                 end
@@ -285,7 +290,9 @@ end
 --------------------------------------------------------------------------------
 -- Checking and scheduling
 
-local function rowKey(r) return r.kind .. ":" .. r.id .. ">" .. r.best end
+-- A row's own key: a macro row's names its macro, so a second macro of one
+-- spell is new.
+local function rowKey(r) return r.key or (r.kind .. ":" .. r.id .. ">" .. r.best) end
 
 -- force: "button" (asked for: always show, or say there's nothing), "updated"
 -- (the spellbook button after it updated: show what's left, quiet when

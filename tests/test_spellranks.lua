@@ -116,8 +116,15 @@ WoW.macros[8044] = nil
 -- Two macros with the same spell: one row each, by the macro's index.
 WoW.macros[9] = { name = "Shock2", spell = 8044 }
 WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = "Shock2" }
-eq(#macroRows(), 2, "two macros of one spell: two rows")
-WoW.actions[8], WoW.macros[9] = nil, nil
+mr = macroRows()
+eq(#mr, 2, "two macros of one spell: two rows")
+eq(mr[1] and mr[1].slots[1], 3, "  in slot order")
+-- A macro named "7" that finds no index, beside two slots of the macro of index
+-- 7 ("Shock", one measured, one documented): two rows.
+WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = "7" }
+WoW.actions[9] = { kind = "macro", id = 7 }
+eq(#macroRows(), 2, "a name never taken for an index, one macro one row")
+WoW.actions[8], WoW.actions[9], WoW.macros[9] = nil, nil, nil
 -- Its name unreadable: still listed, keyed by the slot.
 WoW.actions[3].text = WoW.Secret("text")
 mr = macroRows()
@@ -155,6 +162,13 @@ WoW.fire("SPELLS_CHANGED")
 flush()
 check(F.IsShown(), "a new one does")
 WoW.actions[14] = nil
+SR.Later()
+WoW.macros[9] = { name = "Shock2", spell = 8044 }
+WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = "Shock2" }
+WoW.fire("SPELLS_CHANGED")
+flush()
+check(F.IsShown(), "a second macro of a spell already seen: new (#159)")
+WoW.actions[8], WoW.macros[9] = nil, nil
 SR.Later()
 
 -- The debounce: a burst of events, one check.
@@ -256,6 +270,9 @@ check(not kinds(SR.Scan()):find("cast:8042", 1, true), "a low rank cast that is 
 SR.state.casts[8042] = true
 check(not kinds(SR.Scan()):find("cast:8042", 1, true), "  even when queued")
 SR.state.casts[8042] = nil
+SR.state.casts[8044] = true
+check(not kinds(SR.Scan()):find("cast:8044", 1, true), "a low rank cast from a macro on a bar: just the macro row (#159)")
+SR.state.casts[8044] = nil
 P.SetSetting("spellranks", "warnCasts", false)
 check(not kinds(SR.Scan()):find("cast:", 1, true), "casts off: no cast rows")
 WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-7", 8044)
