@@ -179,30 +179,43 @@ function SR.PlayerSlot(slot, special)
     return false
 end
 
--- kind ("spell", "macro", other, or nil for empty), id; "unreadable" on a
--- secret or an error.
+-- kind ("spell", "macro", other, or nil for empty), id, and the third value
+-- (a macro's: "spell", "item", or nil); "unreadable" on a secret or an error.
 local function readSlot(slot)
     local okH, has = pcall(HasAction, slot)
     if not okH or API.IsSecret(has) then return "unreadable" end
     if not has then return nil end
-    local ok, kind, id = pcall(GetActionInfo, slot)
+    local ok, kind, id, sub = pcall(GetActionInfo, slot)
     if not ok or API.IsSecret(kind) or API.IsSecret(id) then return "unreadable" end
-    return kind, id
+    if API.IsSecret(sub) then sub = false end   -- unreadable: no macro path
+    return kind, id, sub
 end
 SR.ReadSlot = readSlot
 
-local function macroSpell(macroID)
-    local fn = rawget(_G, "GetMacroSpell")
-    if not fn then return nil end
-    local ok, id = pcall(fn, macroID)
-    return ok and plainNumber(id) or nil
+-- A client function's first value, or nil when absent or it threw.
+local function ask(name, ...)
+    local fn = rawget(_G, name)
+    if type(fn) ~= "function" then return nil end
+    local ok, v = pcall(fn, ...)
+    if ok then return v end
 end
 
-local function macroName(macroID)
-    local fn = rawget(_G, "GetMacroInfo")
-    if not fn then return nil end
-    local ok, name = pcall(fn, macroID)
-    return ok and plainString(name) or nil
+-- A macro slot's spell, the macro's name and its index (the row's key), or
+-- nil. Measured on 71309 (#159): GetActionInfo gives "macro", the macro's spell
+-- ID itself and "spell", and GetMacroSpell of that ID is nil; the macro is
+-- found by its name (GetActionText). A third value of "item" (or another, or
+-- one that can't be read) is no spell. With no third value, the ID is read as
+-- the macro's index, as the API documents it.
+function SR.MacroSlot(slot, id, sub)
+    if sub == "spell" then
+        local name = plainString(ask("GetActionText", slot))
+        local index = name and plainNumber(ask("GetMacroIndexByName", name)) or nil
+        if index and index <= 0 then index = nil end   -- 0: no macro of that name
+        return plainNumber(id), name, index
+    elseif sub == nil then
+        return plainNumber(ask("GetMacroSpell", id)), plainString(ask("GetMacroInfo", id)), id
+    end
+    return nil
 end
 
 local function sortRows(rows)
@@ -215,7 +228,8 @@ local function sortRows(rows)
         local na, nb = name(a.id), name(b.id)
         if na ~= nb then return na < nb end
         if a.id ~= b.id then return a.id < b.id end
-        return a.kind < b.kind
+        if a.kind ~= b.kind then return a.kind < b.kind end
+        return (a.slots[1] or 0) < (b.slots[1] or 0)   -- two macros of one spell: a steady order
     end)
     return rows
 end
@@ -230,7 +244,7 @@ function SR.Scan()
         local k = kind .. ":" .. id .. ">" .. best .. (extra or "")
         local r = byKey[k]
         if not r then
-            r = { kind = kind, id = id, best = best, rank = SR.Entry(id)[2], bestRank = SR.Entry(best)[2], slots = {} }
+            r = { kind = kind, id = id, best = best, rank = SR.Entry(id)[2], bestRank = SR.Entry(best)[2], slots = {}, key = k }
             byKey[k] = r
             rows[#rows + 1] = r
         end
@@ -240,7 +254,7 @@ function SR.Scan()
     for slot = 1, SR.MAX_SLOT do
         local mine, stance = SR.PlayerSlot(slot, special)
         if mine then
-            local kind, id = readSlot(slot)
+            local kind, id, sub = readSlot(slot)
             if kind == "spell" and type(id) == "number" then
                 onBars[id] = true
                 local best = SR.Judge(id)
@@ -250,11 +264,18 @@ function SR.Scan()
                     if stance then r.stance = true end
                 end
             elseif kind == "macro" and type(id) == "number" and setting("macros") then
-                local sid = macroSpell(id)
+                local sid, name, index = SR.MacroSlot(slot, id, sub)
+                if sid then onBars[sid] = true end   -- its casts are this row's, not a cast row
                 local best = sid and SR.Judge(sid)
                 if best then
-                    local r = row("macro", sid, best, "#" .. id)
-                    r.macro = macroName(id)
+                    -- One row per macro: by its index and name, else its name, else
+                    -- the slot. The name too, so a macro replaced by another at the
+                    -- same index is new (Codex on #188). Two macros of one name
+                    -- (account and character) share a row.
+                    local extra = (index and ("#i" .. index) or "") .. (name and ("#n" .. name) or "")
+                    if extra == "" then extra = "#s" .. slot end
+                    local r = row("macro", sid, best, extra)
+                    r.macro = name
                     r.slots[#r.slots + 1] = slot
                 end
             end
@@ -272,7 +293,9 @@ end
 --------------------------------------------------------------------------------
 -- Checking and scheduling
 
-local function rowKey(r) return r.kind .. ":" .. r.id .. ">" .. r.best end
+-- A row's own key: a macro row's names its macro, so a second macro of one
+-- spell is new.
+local function rowKey(r) return r.key or (r.kind .. ":" .. r.id .. ">" .. r.best) end
 
 -- force: "button" (asked for: always show, or say there's nothing), "updated"
 -- (the spellbook button after it updated: show what's left, quiet when

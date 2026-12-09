@@ -53,3 +53,16 @@ Transports (client positions: taxi path stops, tram triggers)
 
 Zone levels: 42 zones
   Durotar 1-10, Mulgore 1-10, The Barrens 10-33, Alterac Mountains 27-39, Arathi Highlands 30-40, Badlands 36-45, Blasted Lands 46-63, Tirisfal Glades 1-12, Silverpine Forest 10-20, Western Plaguelands 46-57, Eastern Plaguelands 54-59, Hillsbrad Foothills 20-31, The Hinterlands 41-56, Dun Morogh 1-56, Searing Gorge 43-56, Burning Steppes 50-59, Elwynn Forest 1-10, Deadwind Pass 50-60, Duskwood 10-30, Loch Modan 10-18, Redridge Mountains 15-25, Stranglethorn Vale 30-50, Swamp of Sorrows 36-43, Westfall 9-18, Wetlands 20-30, Teldrassil 1-11, Darkshore 11-19, Ashenvale 19-30, Thousand Needles 6-35, Stonetalon Mountains 15-25, Desolace 30-39, Feralas 41-60, Dustwallow Marsh 36-61, Tanaris 40-50, Azshara 42-55, Felwood 47-54, Un'Goro Crater 48-55, Moonglade 15-15, Silithus 55-59, Winterspring 55-60, Zephras Isle 1-12, Riverglades 36-44
+
+Flight nodes hidden (TaxiNodes):
+     59 Dun Baldar, Alterac Valley                    no discovery bit
+     60 Frostwolf Keep, Alterac Valley                no discovery bit
+     62 Nighthaven, Moonglade                         druid
+     63 Nighthaven, Moonglade                         druid
+     84 Plaguewood Tower, Eastern Plaguelands         no discovery bit
+     85 Northpass Tower, Eastern Plaguelands          no discovery bit
+     86 Eastwall Tower, Eastern Plaguelands           no discovery bit
+     87 Crown Guard Tower, Eastern Plaguelands        no discovery bit
+   3206 zzOLDBolder'ok, Riverglades                   retired
+   3207 zzOLDRiverglades, Farholde Keep               retired
+   3208 zzOLDPowderfuse Port, Riverglades             retired

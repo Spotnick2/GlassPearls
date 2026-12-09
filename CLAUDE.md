@@ -876,7 +876,7 @@ order) and before the options window and bootstrap.
 - **`Data\Landmarks.lua`**: **generated** by `Tools\gen_landmarks.py` (never edit it): dungeon and
   raid entrances (doors shared by several are one entry), boat, zeppelin and tram stops, zone level
   ranges, and every zone map ID. Sources: the client's tables (`References\Forever\db`: AreaTrigger,
-  TaxiPath / TaxiPathNode, UiMap*, LFGDungeons) where they have the answer, `Tools\landmarks\*.csv`
+  TaxiPath / TaxiPathNode, TaxiNodes, UiMap*, LFGDungeons) where they have the answer, `Tools\landmarks\*.csv`
   (our verified list, with a confidence per entrance) otherwise. Dungeon and raid levels are the
   client's group finder's (#160): GroupFinderActivity's MinLevel and MaxLevelSuggestion for the
   activities each `entrances.csv` row names (`activity`, required, checked on its map; several: the
@@ -889,7 +889,16 @@ order) and before the options window and bootstrap.
   NodeRadar's). HereBeDragons' world x is west, y north: every world call passes our `(y, x)`.
   Flight points come from `C_TaxiMap.GetTaxiNodesForMap` per zone, with Blizzard's faction and
   undiscovered rules, and none on a world map where `ShouldMapShowTaxiNodes` says Blizzard draws
-  them. The zone level line sits under Blizzard's area label (read for its position, never
+  them. **Measured on 71309 (#181): every zone gives its whole continent's nodes**, in its own
+  coordinates, to every class, `isUndiscovered` false for all: so a node goes on each zone's world map
+  it lies inside (0-1), the first pin placed also to the continent (a zone where Blizzard draws them
+  places none; one placed on no zone: the continent once, from a zone where ours are drawn), and on
+  the minimap once at its world position (HereBeDragons' conversion); a node counts as placed only
+  once HereBeDragons took the pin (it refuses a zone it can't convert, Codex on #189), else the next
+  copy is tried; one without a plain ID only on the zones it lies in, never the continent or minimap. `LandmarkData.taxiHidden` (generated from
+  TaxiNodes) hides the nodes nobody learns (a faction flag, `CharacterBitNumber` 0: the Eastern
+  Plaguelands towers) and the retired `zzOLD` ones, and Nighthaven (62, 63) shows to druids only.
+  The zone level line sits under Blizzard's area label (read for its position, never
   written), only when `C_Map.GetMapLevels` gives no range. Any setting change rebuilds.
   Unmeasured until day one: the icons, the positions marked "hand", the taxi API away from a
   flight master, Blizzard's label.
@@ -959,7 +968,11 @@ order) and before the options window and bootstrap.
   the group); kept spells (the sync set `spellranks.keep`) never are. **IDs only.** The scan reads
   the player's own pages (the main six, multi bars, stance bars; never the vehicle, override,
   temporary-shapeshift, extra or multicast pages, read at scan time); macros are listed, never
-  edited; a low rank seen cast (`UNIT_SPELLCAST_SUCCEEDED`) is listed too. One debounced
+  edited (`SR.MacroSlot`, measured on 71309, #159: a macro slot's `GetActionInfo` gives `"macro"`, the
+  macro's **spell ID** and `"spell"`, `GetMacroSpell` of that ID is nil, the macro is found by
+  `GetActionText`'s name through `GetMacroIndexByName`; `"item"` or an unreadable third value is no
+  spell; none at all reads the ID as the index; a spell slot's ID is the rank on the bar, so no
+  tooltip read); a low rank seen cast (`UNIT_SPELLCAST_SUCCEEDED`) is listed too. One debounced
   scheduler (login, learning, a spec swap plus a second pass); never in combat or with a class
   trainer open. **Update all** runs in our button's click, out of combat, cursor empty; after each
   `PlaceAction` it reads the slot and the cursor again: a slot read as the best rank counts, a spell

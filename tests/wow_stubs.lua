@@ -653,8 +653,12 @@ function WoW.installFakeHBD()
     end
     local P = stub:NewLibrary("HereBeDragons-Pins-2.0", 17)
     WoW.hbd = { calls = {}, world = {}, mini = {} }
+    -- WoW.hbdNoMap[uiMapID]: a zone HereBeDragons can't convert; its Map adds return false and store
+    -- nothing, as the vendored copy's do (HereBeDragons-Pins-2.0.lua:613-614, :748-749).
+    WoW.hbdNoMap = {}
     local function add(display, kind)
         return function(self, ref, icon, ...)
+            if kind == "Map" and WoW.hbdNoMap[(...)] then return false end
             table.insert(WoW.hbd.calls, { display = display, kind = kind, ref = ref, icon = icon, args = { ... } })
             WoW.hbd[display][icon] = { ref = ref, kind = kind, args = { ... } }
             return not WoW.hbdFail
@@ -679,12 +683,17 @@ end
 --------------------------------------------------------------------------------
 -- Spells and action slots, for the low spell ranks pearl (#12). In the 70532
 -- dump: C_Spell.* / C_SpellBook.IsSpellKnown / C_ActionBar.* documented;
--- GetActionInfo, HasAction, PlaceAction, GetMacroSpell, GetMacroInfo,
+-- GetActionInfo, HasAction, PlaceAction, GetMacroSpell, GetMacroInfo, GetActionText,
+-- GetMacroIndexByName (both in the 70959 and 71309 dumps),
 -- IsPlayerSpell, IsTradeskillTrainer in its _G walk. NUM_ACTIONBAR_PAGES,
 -- MultiActionBar_GetBarForPage and RANK are Blizzard's (ActionButtonUtil.lua:2,
 -- MultiActionBars.lua:131, GlobalStrings).
---   WoW.actions[slot] = { kind = "spell" | "macro" | "item", id }
+--   WoW.actions[slot] = { kind = "spell" | "macro" | "item", id, sub, text }
+--     a macro slot as measured on 71309 (#159): { kind = "macro", id = <its spell ID>,
+--     sub = "spell", text = <the macro's name> } (GetActionText); with no `sub`, the
+--     API's documented shape, id = the macro's index
 --   WoW.macros[id] = { name, spell }      WoW.known[spellID] = true
+--     (GetMacroIndexByName finds an index by name)
 --   WoW.overrides[id] = otherID           WoW.spells[id] = { name, icon }
 --   WoW.pages = { vehicle, override, temp, extra, multicast }  (pages)
 --   WoW.multiBars[page] = true            stance bars: slots 73-120
@@ -703,6 +712,14 @@ function HasAction(slot) return WoW.actions[slot] ~= nil end
 function GetActionInfo(slot)
     local a = WoW.actions[slot]
     if a then return a.kind, a.id, a.sub end
+end
+function GetActionText(slot)
+    local a = WoW.actions[slot]
+    if a then return a.text end
+end
+function GetMacroIndexByName(name)
+    for id, m in pairs(WoW.macros) do if m.name == name then return id end end
+    return 0
 end
 function GetMacroSpell(id) return WoW.macros[id] and WoW.macros[id].spell end
 function GetMacroInfo(id)

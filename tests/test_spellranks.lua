@@ -15,7 +15,8 @@ for _, id in ipairs({ 8042, 8044, 8045, 8046, 403, 529 }) do WoW.known[id] = tru
 local function setBars()
     WoW.actions = {
         [1] = { kind = "spell", id = 8042 }, [2] = { kind = "spell", id = 8042 },
-        [3] = { kind = "macro", id = 7 }, [4] = { kind = "item", id = 6948 },
+        -- A macro slot as measured on 71309 (#159): its spell's ID, "spell", the macro's name.
+        [3] = { kind = "macro", id = 8044, sub = "spell", text = "Shock" }, [4] = { kind = "item", id = 6948 },
         [5] = { kind = "spell", id = 403 }, [13] = { kind = "spell", id = 8046 },
     }
 end
@@ -97,6 +98,66 @@ P.SetSetting("spellranks", "macros", false)
 eq(kinds(SR.Scan()), "bar:8042>8046#2 bar:403>529#1", "macros off: not listed")
 P.ResetSettings("spellranks")
 
+-- Macro slots (#159, measured 71309): the ID is the macro's spell, the name is
+-- GetActionText's. GetMacroSpell of that ID is nil on the client: never asked.
+local function macroRows()
+    local t = {}
+    for _, r in ipairs(SR.Scan()) do if r.kind == "macro" then t[#t + 1] = r end end
+    return t
+end
+local mr = macroRows()
+eq(#mr, 1, "a macro slot (measured shape): one row")
+eq(mr[1].id, 8044, "  its spell, from the slot's own ID")
+eq(mr[1].macro, "Shock", "  the macro's name, from GetActionText")
+WoW.macros[8044] = { name = "Decoy", spell = 403 }   -- an index that happens to equal the spell ID
+mr = macroRows()
+eq(mr[1] and mr[1].id, 8044, "  the ID never read as a macro index")
+WoW.macros[8044] = nil
+-- Two macros with the same spell: one row each, by the macro's index.
+WoW.macros[9] = { name = "Shock2", spell = 8044 }
+WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = "Shock2" }
+mr = macroRows()
+eq(#mr, 2, "two macros of one spell: two rows")
+eq(mr[1] and mr[1].slots[1], 3, "  in slot order")
+-- A macro named "7" that finds no index, beside two slots of the macro of index
+-- 7 ("Shock", one measured, one documented): two rows.
+WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = "7" }
+WoW.actions[9] = { kind = "macro", id = 7 }
+eq(#macroRows(), 2, "a name never taken for an index, one macro one row")
+WoW.actions[8], WoW.actions[9], WoW.macros[9] = nil, nil, nil
+-- Its name unreadable: still listed, keyed by the slot.
+WoW.actions[3].text = WoW.Secret("text")
+mr = macroRows()
+eq(#mr, 1, "a secret macro name: still listed")
+eq(mr[1].macro, nil, "  no name")
+WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = WoW.Secret("text") }
+eq(#macroRows(), 2, "  two of them: one row each, by slot")
+WoW.actions[8] = nil
+WoW.actions[3].text = "Shock"
+eq(select(3, SR.MacroSlot(3, 8044, "spell")), 7, "a name of a macro: its index")
+WoW.actions[3].text = "Gone"
+eq(select(3, SR.MacroSlot(3, 8044, "spell")), nil, "a name no macro has (GetMacroIndexByName's 0): no index")
+WoW.actions[3].text = "Shock"
+-- A macro of an item, or a third value that can't be read: no spell, even when
+-- its ID would read as a low rank (8042) or as a macro's index (decoys).
+WoW.macros[8042] = { name = "Decoy", spell = 8044 }
+WoW.actions[3] = { kind = "macro", id = 8042, sub = "item", text = "Food" }
+eq(#macroRows(), 0, "a macro of an item: not listed")
+WoW.actions[3] = { kind = "macro", id = 8042, sub = WoW.Secret("sub"), text = "Shock" }
+eq(#macroRows(), 0, "an unreadable third value: not listed")
+WoW.macros[8042] = nil
+-- Two macros whose names find no index (GetMacroIndexByName's 0): one row each, by name.
+WoW.actions[3] = { kind = "macro", id = 8044, sub = "spell", text = "Gone1" }
+WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = "Gone2" }
+eq(#macroRows(), 2, "no index for either name: two rows, 0 never a key")
+WoW.actions[8] = nil
+-- No third value: the documented shape, the ID is the macro's index.
+WoW.actions[3] = { kind = "macro", id = 7 }
+mr = macroRows()
+eq(mr[1] and mr[1].id, 8044, "no third value: the macro's index, its spell")
+eq(mr[1] and mr[1].macro, "Shock", "  its name")
+setBars()
+
 -- Later: quiet until something new.
 SR.Later()
 check(not F.IsShown(), "Later closes it")
@@ -108,6 +169,22 @@ WoW.fire("SPELLS_CHANGED")
 flush()
 check(F.IsShown(), "a new one does")
 WoW.actions[14] = nil
+SR.Later()
+WoW.macros[9] = { name = "Shock2", spell = 8044 }
+WoW.actions[8] = { kind = "macro", id = 8044, sub = "spell", text = "Shock2" }
+WoW.fire("SPELLS_CHANGED")
+flush()
+check(F.IsShown(), "a second macro of a spell already seen: new (#159)")
+WoW.actions[8], WoW.macros[9] = nil, nil
+SR.Later()
+-- A macro replaced by another with the same index and spell: new (Codex on #188).
+WoW.macros[7] = { name = "Bolt", spell = 8044 }
+WoW.actions[3] = { kind = "macro", id = 8044, sub = "spell", text = "Bolt" }
+WoW.fire("SPELLS_CHANGED")
+flush()
+check(F.IsShown(), "a macro replaced at the same index, same spell: new")
+WoW.macros[7] = { name = "Shock", spell = 8044 }
+WoW.actions[3] = { kind = "macro", id = 8044, sub = "spell", text = "Shock" }
 SR.Later()
 
 -- The debounce: a burst of events, one check.
@@ -209,6 +286,9 @@ check(not kinds(SR.Scan()):find("cast:8042", 1, true), "a low rank cast that is 
 SR.state.casts[8042] = true
 check(not kinds(SR.Scan()):find("cast:8042", 1, true), "  even when queued")
 SR.state.casts[8042] = nil
+SR.state.casts[8044] = true
+check(not kinds(SR.Scan()):find("cast:8044", 1, true), "a low rank cast from a macro on a bar: just the macro row (#159)")
+SR.state.casts[8044] = nil
 P.SetSetting("spellranks", "warnCasts", false)
 check(not kinds(SR.Scan()):find("cast:", 1, true), "casts off: no cast rows")
 WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-7", 8044)
