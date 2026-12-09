@@ -174,9 +174,12 @@ function J.Judge(s, setItems)
     else
         return nil, "not junk"
     end
+    -- A single item's value is its tooltip's (#161: damaged gear sells for
+    -- less); a stack, or a tooltip that can't be read, its item-info price.
+    local value = s.count == 1 and Bags.TooltipPrice(s.bag, s.slot) or f.price * s.count
     return {
         bag = s.bag, slot = s.slot, id = s.id, link = s.link, count = s.count, quality = s.quality,
-        price = f.price, value = f.price * s.count, why = why,
+        price = f.price, value = value, why = why,
     }
 end
 

@@ -123,6 +123,30 @@ local order = {}
 for _, e in ipairs(J.Candidates()) do order[#order + 1] = e.id end
 eq(table.concat(order, ","), "108,101,102", "cheapest first: 2c, 15c, 30c")
 
+-- A damaged single item is worth its tooltip's price (#161); a stack, or a
+-- tooltip that can't be read, the item-info price x count.
+local function values()
+    local t = {}
+    for _, e in ipairs(J.Candidates()) do t[#t + 1] = e.id .. "=" .. e.value end
+    return table.concat(t, ",")
+end
+local boots, fangs = WoW.bags[0].items[2], WoW.bags[0].items[1]
+boots.tip = 1
+eq(values(), "102=1,108=2,101=15", "damaged boots: 1c, now the cheapest")
+eq(GP.Bags.TooltipPrice(0, 2), 1, "  read from the bag tooltip's sell price line")
+boots.tip = 0
+eq(values(), "102=0,108=2,101=15", "  a price of 0 is a price")
+fangs.tip = 1
+eq(values(), "102=0,108=2,101=15", "a stack keeps its item-info price x count")
+fangs.tip = nil
+for _, bad in ipairs({ "none", "secret", "secretData", "throw", 1.5, -1 }) do
+    boots.tip = bad
+    eq(values(), "108=2,101=15,102=30", "an unreadable tooltip (" .. tostring(bad) .. "): the item-info price")
+    eq(GP.Bags.TooltipPrice(0, 2), nil, "  TooltipPrice nil (" .. tostring(bad) .. ")")
+end
+boots.tip = nil
+eq(values(), "108=2,101=15,102=30", "undamaged: the tooltip says the item-info price")
+
 -- A visit: sells, one at a time, then says what changed.
 local lines = visit()
 eq(table.concat(sold(), ","), "8,1,2", "sold the three, cheapest first")
