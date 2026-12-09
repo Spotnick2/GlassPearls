@@ -132,6 +132,70 @@ eq(WoW.hbdCount("world", LM), nE + nT, "a rebuild never doubles a pin")
 WoW.taxiShown[1411], WoW.taxi[1411] = nil, nil
 LM.Build()
 
+-- #181, measured on 71309: every zone map gives its whole continent's nodes, in
+-- its own coordinates, the hidden ones included. Durotar (1411) and the Barrens
+-- (1413), in the data's zone order.
+local function flightPins(display)
+    local t = {}
+    for icon, r in pairs(WoW.hbd[display]) do
+        if icon.entry and icon.entry.kind == "flight" then
+            t[icon.entry.name or "?"] = t[icon.entry.name or "?"] or {}
+            table.insert(t[icon.entry.name or "?"], r)
+        end
+    end
+    return t
+end
+local function count(t, name) return t[name] and #t[name] or 0 end
+local function node(id, name, faction, x, y) return { nodeID = id, name = name, faction = faction, position = { x = x, y = y } } end
+WoW.taxi[1411] = {
+    node(10, "Inside Durotar", 2, 0.5, 0.5), node(11, "On the border", 0, 0.95, 0.5),
+    node(12, "In no zone", 0, 2, 2), node(84, "A tower", 0, 0.3, 0.3), node(62, "Nighthaven", 2, 0.4, 0.4),
+    node(3206, "Retired", 0, 0.2, 0.2), node(nil, "No ID inside", 0, 0.6, 0.6), node(nil, "No ID outside", 0, 3, 3),
+}
+WoW.taxi[1413] = {
+    node(10, "Inside Durotar", 2, 1.5, 0.2), node(11, "On the border", 0, 0.02, 0.5),
+    node(12, "In no zone", 0, -1, -1), node(84, "A tower", 0, 0.3, 0.3), node(62, "Nighthaven", 2, 0.4, 0.4),
+    node(nil, "No ID outside", 0, 3, 3),
+}
+WoW.zoneRects[1411] = { 100, 100, 1000, 2000, 1 }
+LM.Build()
+local w, m = flightPins("world"), flightPins("mini")
+eq(count(w, "Inside Durotar"), 1, "a node inside one zone: one world pin, not one per zone")
+eq(w["Inside Durotar"] and w["Inside Durotar"][1].args[1], 1411, "  on its own zone")
+eq(w["Inside Durotar"] and w["Inside Durotar"][1].args[4], LM.SHOW_CONTINENT, "  and the continent")
+eq(count(w, "On the border"), 2, "a node inside two zones: on both")
+local flags = {}
+for _, r in ipairs(w["On the border"] or {}) do flags[r.args[1]] = r.args[4] end
+eq(flags[1411], LM.SHOW_CONTINENT, "  the first carries it to the continent")
+eq(flags[1413], 0, "  the second on its zone only")
+eq(count(w, "In no zone"), 1, "a node inside no zone: once")
+eq(w["In no zone"] and w["In no zone"][1].args[4], LM.SHOW_CONTINENT, "  for the continent")
+eq(count(w, "No ID inside"), 1, "a node without an ID inside a zone: placed")
+eq(count(w, "No ID outside") + count(m, "No ID outside"), 0, "  outside every zone: never")
+eq(count(w, "A tower") + count(m, "A tower"), 0, "a node without a discovery bit: hidden")
+eq(count(w, "Retired") + count(m, "Retired"), 0, "a retired node: hidden")
+eq(count(w, "Nighthaven") + count(m, "Nighthaven"), 0, "a druid's node, for a mage: hidden")
+for _, name in ipairs({ "Inside Durotar", "On the border", "In no zone", "No ID inside" }) do
+    eq(count(m, name), 1, "the minimap: once, " .. name)
+end
+local r = m["Inside Durotar"] and m["Inside Durotar"][1]
+eq(r and r.kind, "World", "the minimap pin at its world position")
+eq(r and table.concat({ r.args[1], r.args[2], r.args[3] }, ","), "1,950,1950", "  converted from its zone")
+eq(m["In no zone"] and m["In no zone"][1].kind, "World", "  a node in no zone too")
+WoW.zoneRects[1411] = { secret = WoW.Secret("west") }
+LM.Build()
+m = flightPins("mini")
+eq(m["Inside Durotar"] and m["Inside Durotar"][1].kind, "Map", "a position that can't be read: the zone's map coordinates")
+WoW.class = "DRUID"
+LM.Build()
+w, m = flightPins("world"), flightPins("mini")
+eq(count(w, "Nighthaven"), 2, "a druid: Nighthaven shown (inside both test zones)")
+eq(count(m, "Nighthaven"), 1, "  once on the minimap")
+eq(count(w, "A tower"), 0, "  the towers still hidden")
+WoW.class = "MAGE"
+WoW.taxi[1411], WoW.taxi[1413], WoW.zoneRects[1411] = nil, nil, nil
+LM.Build()
+
 -- Settings rebuild at once (from the options, a slash command or settings sync).
 P.SetSetting("landmarks", "entrancesWorld", false)
 eq(WoW.hbdCount("world", LM), nT, "entrances off on the world map: only transports")

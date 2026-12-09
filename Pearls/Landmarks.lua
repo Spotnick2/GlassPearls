@@ -17,8 +17,10 @@
 -- Flight points mirror Blizzard's FlightPointDataProvider: your faction's and
 -- neutral nodes, undiscovered ones marked; none on a world map where
 -- C_TaxiMap.ShouldMapShowTaxiNodes says Blizzard draws them; refreshed on
--- TAXI_NODE_STATUS_CHANGED. If the runtime API gives nothing away from a
--- flight master (unmeasured until 2026-11-04), nothing is shown.
+-- TAXI_NODE_STATUS_CHANGED. Beyond Blizzard's (#181): the nodes nobody learns
+-- (the Eastern Plaguelands towers) and the retired ones are hidden, Nighthaven
+-- is a druid's only (LandmarkData.taxiHidden), and each node is placed once
+-- although every zone gives its whole continent's (addFlights).
 --
 -- The zone level line: Blizzard's area label appends a range only when
 -- C_Map.GetMapLevels gives one (AreaLabelDataProvider.lua:71); Forever's look
@@ -218,38 +220,99 @@ local function addWorld(P, entry, kind, worldOn, miniOn)
     end
 end
 
--- Flight points of one zone, from the client at runtime (map coordinates).
-local function addFlights(P, uiMapID, worldOn, miniOn)
+local function playerClass()
+    local ok, _, classFile = pcall(UnitClass, "player")
+    return ok and plainString(classFile) or nil
+end
+
+-- One flight node as a pin's entry, or nil: the other faction's, a hidden one
+-- (LandmarkData.taxiHidden: no discovery bit or retired; "druid", a druid's
+-- only), or one without a plain position. `id` is its plain node ID or nil.
+local function flightEntry(n, uiMapID, mine, druid, hidden)
+    if type(n) ~= "table" then return nil end
+    local faction = n.faction
+    local show = (faction == FACTION.Horde and mine == "Horde") or (faction == FACTION.Alliance and mine == "Alliance")
+        or (faction ~= FACTION.Horde and faction ~= FACTION.Alliance)
+    local id = n.nodeID
+    if API.IsSecret(id) or type(id) ~= "number" then id = nil end
+    local h = id and hidden[id]
+    if not show or (h and not (h == "druid" and druid)) then return nil end
+    local pos = n.position
+    local x, y = type(pos) == "table" and pos.x, type(pos) == "table" and pos.y
+    if API.IsSecret(x) or API.IsSecret(y) or type(x) ~= "number" or type(y) ~= "number" then return nil end
+    local atlas = plainString(n.atlasName)
+    return { kind = "flight", name = plainString(n.name), undiscovered = n.isUndiscovered == true,
+             map = uiMapID, mx = x, my = y, id = id, atlas = atlas and atlasFor({ atlas }) or nil }
+end
+
+local function flightOnWorld(P, entry, flag)
+    local f = acquire("world", "flight", entry.atlas)
+    f.entry = entry
+    if entry.undiscovered then f.tex:SetDesaturated(true) end
+    record("world", entry, P:AddWorldMapIconMap(LM, f, entry.map, entry.mx, entry.my, flag))
+end
+
+-- The minimap: once per node, at its world position (shown from any zone it is
+-- near); the zone's map coordinates when HereBeDragons can't convert them.
+local function flightOnMinimap(P, entry)
+    local f = acquire("mini", "flight", entry.atlas)
+    f.entry = entry
+    local stub = rawget(_G, "LibStub")
+    local HBD = stub and stub("HereBeDragons-2.0", true)
+    local ok, wx, wy, instance
+    if HBD and HBD.GetWorldCoordinatesFromZone then
+        ok, wx, wy, instance = pcall(HBD.GetWorldCoordinatesFromZone, HBD, entry.mx, entry.my, entry.map)
+    end
+    if ok and not (API.IsSecret(wx) or API.IsSecret(wy) or API.IsSecret(instance))
+        and type(wx) == "number" and type(wy) == "number" and type(instance) == "number" then
+        record("mini", entry, P:AddMinimapIconWorld(LM, f, instance, wx, wy, false))
+    else
+        record("mini", entry, P:AddMinimapIconMap(LM, f, entry.map, entry.mx, entry.my, true, false))
+    end
+end
+
+-- Flight points, from the client at runtime. Measured on 71309 (#181): each zone
+-- map's GetTaxiNodesForMap gives its whole continent's nodes in that zone's
+-- coordinates (36 on Eastern Plaguelands, 38 on Moonglade). So a node is pinned
+-- on the world map of each zone it lies in (0-1), the first of them also
+-- carrying it to the continent; one inside no zone goes to the continent once,
+-- from the first zone that gave it. The minimap gets each node once. A node
+-- without a plain ID can't be told apart: placed only inside a zone.
+local function addFlights(P, zonemaps, worldOn, miniOn, hidden)
     local Taxi = rawget(_G, "C_TaxiMap")
     if not (Taxi and Taxi.GetTaxiNodesForMap) then return end
-    local ok, nodes = pcall(Taxi.GetTaxiNodesForMap, uiMapID)
-    if not ok or type(nodes) ~= "table" then return end
-    local mine = playerFaction()
-    local okS, blizzard = pcall(Taxi.ShouldMapShowTaxiNodes, uiMapID)
-    local onWorld = worldOn and not (okS and blizzard == true)
-    for _, n in ipairs(nodes) do
-        local pos = type(n) == "table" and n.position
-        local faction = n.faction
-        local show = (faction == FACTION.Horde and mine == "Horde") or (faction == FACTION.Alliance and mine == "Alliance")
-            or (faction ~= FACTION.Horde and faction ~= FACTION.Alliance)
-        local x, y = pos and pos.x, pos and pos.y
-        if show and type(x) == "number" and type(y) == "number" and not API.IsSecret(x) then
-            local entry = { kind = "flight", name = plainString(n.name), undiscovered = n.isUndiscovered == true,
-                            map = uiMapID, mx = x, my = y }
-            local atlas = plainString(n.atlasName)
-            atlas = atlas and atlasFor({ atlas }) or nil
-            if onWorld then
-                local f = acquire("world", "flight", atlas)
-                f.entry = entry
-                if entry.undiscovered then f.tex:SetDesaturated(true) end
-                record("world", entry, P:AddWorldMapIconMap(LM, f, uiMapID, x, y, LM.SHOW_CONTINENT))
-            end
-            if miniOn then
-                local f = acquire("mini", "flight", atlas)
-                f.entry = entry
-                record("mini", entry, P:AddMinimapIconMap(LM, f, uiMapID, x, y, true, false))
+    local mine, druid = playerFaction(), playerClass() == "DRUID"
+    local wide, mini, outside = {}, {}, {}   -- node ID -> on the continent / on the minimap / first seen outside
+    local order = {}
+    for _, uiMapID in ipairs(zonemaps) do
+        local ok, nodes = pcall(Taxi.GetTaxiNodesForMap, uiMapID)
+        if ok and type(nodes) == "table" then
+            local okS, blizzard = pcall(Taxi.ShouldMapShowTaxiNodes, uiMapID)
+            local onWorld = worldOn and not (okS and blizzard == true)
+            for _, n in ipairs(nodes) do
+                local e = flightEntry(n, uiMapID, mine, druid, hidden)
+                if e then
+                    local id = e.id
+                    if e.mx >= 0 and e.mx <= 1 and e.my >= 0 and e.my <= 1 then
+                        local first = not (id and wide[id])
+                        if id then wide[id] = true end
+                        if onWorld then flightOnWorld(P, e, first and LM.SHOW_CONTINENT or 0) end
+                        if miniOn and not (id and mini[id]) then
+                            if id then mini[id] = true end
+                            flightOnMinimap(P, e)
+                        end
+                    elseif id and not outside[id] then
+                        e.onWorld = onWorld
+                        outside[id] = e
+                        order[#order + 1] = e
+                    end
+                end
             end
         end
+    end
+    for _, e in ipairs(order) do
+        if e.onWorld and not wide[e.id] then flightOnWorld(P, e, LM.SHOW_CONTINENT) end
+        if miniOn and not mini[e.id] then flightOnMinimap(P, e) end
     end
 end
 
@@ -287,9 +350,7 @@ function LM.Build()
         addWorld(P, t, t.kind, setting("transportsWorld"), setting("transportsMinimap"))
     end
     if setting("flightsWorld") or setting("flightsMinimap") then
-        for _, uiMapID in ipairs(data.zonemaps or {}) do
-            addFlights(P, uiMapID, setting("flightsWorld"), setting("flightsMinimap"))
-        end
+        addFlights(P, data.zonemaps or {}, setting("flightsWorld"), setting("flightsMinimap"), data.taxiHidden or {})
     end
     return true
 end
