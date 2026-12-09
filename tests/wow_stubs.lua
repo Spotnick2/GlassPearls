@@ -34,15 +34,22 @@ resetTemplates()
 
 -- The template's bar, shown by default as on the client.
 WoW.templates.UIPanelScrollFrameTemplate = function(w) w.ScrollBar = newWidget("Slider", w) end
--- The radio template's own label (CheckButtonTemplates.xml: parentKey "text").
-WoW.templates.UIRadioButtonTemplate = function(w) w.text = Methods.CreateFontString(w) end
+-- The radio template's own label (CheckButtonTemplates.xml:8: parentKey "text",
+-- inherits GameFontNormalSmall). Its font matters: a FontString without one
+-- refuses SetText (WowTestKit #69).
+WoW.templates.UIRadioButtonTemplate = function(w)
+    w.text = Methods.CreateFontString(w, nil, "ARTWORK", "GameFontNormalSmall")
+end
 -- DialogTemplates.xml: the dark dialog border's background (parentKey Bg).
 WoW.templates.DialogBorderDarkTemplate = function(w, t)
     if not WoW.missingTemplates[t] then w.Bg = Methods.CreateTexture(w) end
 end
--- InputBoxTemplates.xml:209: the search box's instruction text.
+-- InputBoxTemplates.xml:209: the search box's instruction text (:189, from
+-- InputBoxInstructionsTemplate: inherits GameFontDisableSmall, so SetText works).
 WoW.templates.SearchBoxTemplate = function(w, t)
-    if not WoW.missingTemplates[t] then w.Instructions = Methods.CreateFontString(w) end
+    if not WoW.missingTemplates[t] then
+        w.Instructions = Methods.CreateFontString(w, nil, "ARTWORK", "GameFontDisableSmall")
+    end
 end
 -- Blizzard_GamepadSmartNavigation/SmartNavigation.xml:3: its one KeyValue.
 WoW.templates.SmartNavigationIgnoredTemplate = function(w) w.smartNavigationIgnored = true end
