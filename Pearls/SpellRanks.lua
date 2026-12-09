@@ -228,13 +228,32 @@ function SR.MacroSlot(slot, id, sub)
     return nil
 end
 
--- The lowest rank of spell `id` one macro's text names, "Name(Rank 3)" as the
--- client writes it (RANK localized), on a line that isn't a "#" directive
--- (#showtooltip only shows), the name a whole spell (Heal is not Lesser Heal);
--- nil when none is named or the text can't be read.
--- With no rank named, a macro casts the highest rank: never low (#196, the
--- owner's "#showtooltip Flamestrike / /cast [@cursor] Flamestrike" was listed).
-local function namedRank(index, id)
+-- The casting commands, lower-cased: the client's own words (SLASH_CAST1...,
+-- localized; the secure commands CAST, USE, CASTSEQUENCE, CASTRANDOM, USERANDOM),
+-- else the English ones. Any other command (/say) casts nothing (Codex on #197).
+local CAST_COMMANDS = { "CAST", "USE", "CASTSEQUENCE", "CASTRANDOM", "USERANDOM" }
+local function castCommands()
+    local set, any = {}, false
+    for _, w in ipairs(CAST_COMMANDS) do
+        for i = 1, 20 do
+            local s = plainString(rawget(_G, "SLASH_" .. w .. i))
+            if not s then break end
+            set[s:lower()], any = true, true
+        end
+    end
+    if not any then
+        for _, w in ipairs(CAST_COMMANDS) do set["/" .. w:lower()] = true end
+    end
+    return set
+end
+
+-- Every rank of spell `id` one macro's text casts, "Name(Rank 3)" as the client
+-- writes it (RANK localized), in the arguments of a casting command (never a
+-- "#showtooltip", which only shows, or a /say), the name a whole spell (Heal is
+-- not Lesser Heal); nil when the text can't be read. With no rank named, a macro
+-- casts the highest rank: never low (#196, the owner's "#showtooltip Flamestrike
+-- / /cast [@cursor] Flamestrike" was listed).
+local function namedRanks(index, id)
     if type(index) ~= "number" or index <= 0 then return nil end
     local body = ask("GetMacroBody", index)
     if API.IsSecret(body) or type(body) ~= "string" then return nil end
@@ -244,57 +263,66 @@ local function namedRank(index, id)
     local function esc(s) return (s:lower():gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")) end
     local rank = plainString(rawget(_G, "RANK")) or "Rank"
     local pattern = esc(name) .. "%s*%(%s*" .. esc(rank) .. "%s*(%d+)%s*%)"
-    local low
+    local commands, out = castCommands(), {}
     for line in (body:lower() .. "\n"):gmatch("([^\n]*)\n") do
-        if not line:match("^%s*#") then
+        local cmd, args = line:match("^%s*(/%S+)(.*)$")
+        if cmd and commands[cmd] then
             local from = 1
             while true do
-                local s, e, n = line:find(pattern, from)
+                local s, e, n = args:find(pattern, from)
                 if not s then break end
-                -- The whole spell name: after the command, an option's "]", a ";",
-                -- a sequence's "," or "!" (Heal isn't the end of Lesser Heal).
-                local before = line:sub(1, s - 1):gsub("%s+$", "")
-                if before == "" or before:match("[%];,!]$") or before:match("^/%S+$")
-                        or before:match("^/%S+%s+reset=%S+$") then
-                    n = tonumber(n)
-                    if n and (not low or n < low) then low = n end
+                -- The whole spell name: first, or after an option's "]", a ";",
+                -- a sequence's "," or "!", or a sequence's reset.
+                local before = args:sub(1, s - 1):gsub("%s+$", "")
+                if before == "" or before:match("[%];,!]$") or before:match("reset=%S+$") then
+                    out[#out + 1] = tonumber(n)
                 end
                 from = e + 1
             end
         end
     end
-    return low
+    return out
 end
 
--- Every macro index named `name`, `index` first: an account and a character
--- macro can share a name, and GetMacroIndexByName gives the first only.
--- Character macros follow Constants.MacroConsts.MAX_ACCOUNT_MACROS
--- (Blizzard_MacroUI.lua:173); what can't be read adds nothing.
-local function macroIndices(index, name)
-    local out = { index }
-    if not name then return out end
+-- Does another macro share this name? true / false / nil (can't tell). An
+-- account and a character macro can, and GetMacroIndexByName gives the first,
+-- so the slot's own macro can't be told (Codex on #197). Character macros follow
+-- Constants.MacroConsts.MAX_ACCOUNT_MACROS (Blizzard_MacroUI.lua:173).
+local function sharedName(index, name)
     local okC, nAcc, nChar = pcall(GetNumMacros)
     nAcc, nChar = okC and plainNumber(nAcc), okC and plainNumber(nChar)
     local C = rawget(_G, "Constants")
     local base = C and C.MacroConsts and plainNumber(C.MacroConsts.MAX_ACCOUNT_MACROS)
-    local function try(i)
-        if i ~= index and plainString(ask("GetMacroInfo", i)) == name then out[#out + 1] = i end
-    end
-    for i = 1, nAcc or 0 do try(i) end
-    if base then for i = base + 1, base + (nChar or 0) do try(i) end end
-    return out
+    if not (nAcc and nChar and base) then return nil end
+    local function same(i) return i ~= index and plainString(ask("GetMacroInfo", i)) == name end
+    for i = 1, nAcc do if same(i) then return true end end
+    for i = base + 1, base + nChar do if same(i) then return true end end
+    return false
 end
 
--- The lowest rank of spell `id` the macro at `index` (or any macro of its name)
--- names in its text, or nil.
-function SR.MacroRank(index, name, id)
+-- The low rank the macro at `index` casts and the rank to offer, or nil. `exact`:
+-- the slot gave the index itself; else it was found by `name`, and a name another
+-- macro shares (or one that can't be told) gives nil. The ranks named are the
+-- text's, whatever rank the slot shows (#showtooltip): the lowest one that
+-- SR.Judge finds low (not kept) is the row's.
+function SR.MacroCast(index, name, id, exact)
     if type(index) ~= "number" or index <= 0 then return nil end
-    local low
-    for _, i in ipairs(macroIndices(index, name)) do
-        local n = namedRank(i, id)
-        if n and (not low or n < low) then low = n end
+    if not exact and (not name or sharedName(index, name) ~= false) then return nil end
+    local entry = SR.Entry(id)
+    if not entry then return nil end
+    local ranks = namedRanks(index, id)
+    if not ranks then return nil end
+    table.sort(ranks)
+    for _, n in ipairs(ranks) do
+        for _, rid in ipairs(data().groups[entry[1]]) do
+            if SR.Entry(rid)[2] == n then
+                local best = SR.Judge(rid)
+                if best then return rid, best end
+                break
+            end
+        end
     end
-    return low
+    return nil
 end
 
 -- Click Casting's profile as plain copies of the four documented fields
@@ -376,20 +404,17 @@ function SR.Scan()
             elseif kind == "macro" and type(id) == "number" and setting("macros") then
                 local sid, name, index = SR.MacroSlot(slot, id, sub)
                 if sid then onBars[sid] = true end   -- its casts are this row's, not a cast row
-                -- Only a macro whose text can be read (so one with an index) and
-                -- names a rank of the spell below the best (#196); that rank is
-                -- the row's, whatever ID the slot reports.
-                local best = sid and SR.Judge(sid)
-                local named = best and SR.MacroRank(index, name, sid)
-                if named and named >= SR.Entry(best)[2] then named = nil end
-                if named then
+                -- Only a macro whose own text can be read and casts a low rank
+                -- (#196): that rank is the row's (and Keep's), whatever the slot shows.
+                local cast, best
+                if sid then cast, best = SR.MacroCast(index, name, sid, sub ~= "spell") end
+                if cast then
+                    onBars[cast] = true
                     -- One row per macro: by its index and name. The name too, so a
-                    -- macro replaced by another at the same index is new (Codex on
-                    -- #188). Two macros of one name (account and character) share a row.
-                    local r = row("macro", sid, best, "#i" .. index .. (name and ("#n" .. name) or ""))
+                    -- macro replaced by another at the same index is new (Codex on #188).
+                    local r = row("macro", cast, best, "#i" .. index .. (name and ("#n" .. name) or ""))
                     r.macro = name
                     r.slots[#r.slots + 1] = slot
-                    if named < r.rank then r.rank = named end   -- the rank it casts, not the slot's ID
                 end
             end
         end
