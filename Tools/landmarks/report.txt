@@ -1,30 +1,30 @@
-Map landmarks evidence, client build 1.60.1.70532
+Map landmarks evidence, client build 1.60.1.71309
 
 Entrances (door: nearest client trigger, confidence)
-  lfg1     The Barrens            754 yd (trigger 742) hand    Wailing Caverns 17-27
-  lfg2     Western Plaguelands    499 yd (trigger 2252) hand    Scholomance 55-60
-  lfg3     Orgrimmar              519 yd (trigger 4027) hand    Ragefire Chasm 15-25
-  lfg5     Westfall               545 yd (trigger 3552) hand    The Deadmines 15-25
-  lfg7     Silverpine Forest      747 yd (trigger 720) hand    Shadowfang Keep 22-30
-  lfg9     Ashenvale              618 yd (trigger 225) hand    Blackfathom Deeps 22-32
-  lfg11    Stormwind City         180 yd (trigger 2746) near    The Stockade 22-32
-  lfg13    Dun Morogh             169 yd (trigger 1104) near    Gnomeregan 26-36
-  lfg15    The Barrens            469 yd (trigger 246) hand    Razorfen Kraul 32-42
-  lfg17    Tirisfal Glades        841 yd (trigger 3366) hand    Scarlet Monastery 26-45
-  lfg19    The Barrens            750 yd (trigger 942) hand    Razorfen Downs 37-47
-  lfg21    Badlands               738 yd (trigger 712) hand    Uldaman 42-52
-  lfg23    Tanaris                906 yd (trigger 1726) hand    Zul'Farrak 46-56
-  lfg25    Desolace               281 yd (trigger 2267) hand    Maraudon 42-52
-  lfg27    Swamp of Sorrows        10 yd (trigger 362) client  The Temple of Atal'Hakkar 50-60
-  brm      Searing Gorge          156 yd (trigger 3528) near    Blackrock Depths 52-60, Lower Blackrock Spire 55-60, Upper Blackrock Spire 55-60, Molten Core 60-60, Blackwing Lair 60-60
-  dm       Feralas               1085 yd (trigger 1025) hand    Dire Maul: East 44-54, Dire Maul: West 44-54, Dire Maul: North 44-54
-  lfg39    Eastern Plaguelands    423 yd (trigger 4055) hand    Stratholme 48-58
-  lfg41    Stranglethorn Vale      18 yd (trigger 3928) client  Zul'Gurub 60-60
-  lfg45    Dustwallow Marsh        50 yd (trigger 2848) near    Onyxia's Lair 60-60 [csv]
-  lfg3271  Alterac Mountains      568 yd (trigger 83) hand    City of Dalaran 28+ [csv]
-  lfg3272  Undercity               35 yd (trigger 4189) client  Ruins of Lordaeron 15+ [csv]
-  lfg3273  Ironforge              254 yd (trigger 4026) hand    Hall of Thanes 13+ [csv]
-  lfg3274  Wetlands               461 yd (trigger 175) hand    Excavation Site: Wetlands 26+ [csv]
+  lfg1     The Barrens            754 yd (trigger 742) hand    Wailing Caverns 15-24 [activity 796; Wowhead 17-27]
+  lfg2     Western Plaguelands    499 yd (trigger 2252) hand    Scholomance 58-60 [activity 797; Wowhead 55-60]
+  lfg3     Orgrimmar              519 yd (trigger 4027) hand    Ragefire Chasm 13-18 [activity 798; Wowhead 15-25]
+  lfg5     Westfall               545 yd (trigger 3552) hand    The Deadmines 17-26 [activity 799; Wowhead 15-25]
+  lfg7     Silverpine Forest      747 yd (trigger 720) hand    Shadowfang Keep 20-30 [activity 800; Wowhead 22-30]
+  lfg9     Ashenvale              618 yd (trigger 225) hand    Blackfathom Deeps 24-32 [activity 801; Wowhead 22-32]
+  lfg11    Stormwind City         180 yd (trigger 2746) near    The Stockade 24-32 [activity 802; Wowhead 22-32]
+  lfg13    Dun Morogh             169 yd (trigger 1104) near    Gnomeregan 29-38 [activity 803; Wowhead 26-36]
+  lfg15    The Barrens            469 yd (trigger 246) hand    Razorfen Kraul 29-38 [activity 804; Wowhead 32-42]
+  lfg17    Tirisfal Glades        841 yd (trigger 3366) hand    Scarlet Monastery 30-46 [activity 805,827,828,829; Wowhead 26-45]
+  lfg19    The Barrens            750 yd (trigger 942) hand    Razorfen Downs 37-46 [activity 806; Wowhead 37-47]
+  lfg21    Badlands               738 yd (trigger 712) hand    Uldaman 41-51 [activity 807; Wowhead 42-52]
+  lfg23    Tanaris                906 yd (trigger 1726) hand    Zul'Farrak 44-54 [activity 808; Wowhead 46-56]
+  lfg25    Desolace               281 yd (trigger 2267) hand    Maraudon 46-55 [activity 809; Wowhead 42-52]
+  lfg27    Swamp of Sorrows        10 yd (trigger 362) client  The Temple of Atal'Hakkar 50-60 [activity 810; Wowhead 50-60]
+  brm      Searing Gorge          156 yd (trigger 3528) near    Blackrock Depths 52-60 [activity 811; Wowhead 52-60], Lower Blackrock Spire 55-60 [activity 812; Wowhead 55-60], Upper Blackrock Spire 59-60 [activity 837; Wowhead 55-60], Molten Core 60-60 [activity 839; Wowhead 60-60], Blackwing Lair 60-60 [activity 840; Wowhead 60-60]
+  dm       Feralas               1085 yd (trigger 1025) hand    Dire Maul: East 54-60 [activity 813; Wowhead 44-54], Dire Maul: West 56-60 [activity 814; Wowhead 44-54], Dire Maul: North 56-60 [activity 815; Wowhead 44-54]
+  lfg39    Eastern Plaguelands    423 yd (trigger 4055) hand    Stratholme 58-60 [activity 816,1603; Wowhead 48-58]
+  lfg41    Stranglethorn Vale      18 yd (trigger 3928) client  Zul'Gurub 60-60 [activity 836; Wowhead 60-60]
+  lfg45    Dustwallow Marsh        50 yd (trigger 2848) near    Onyxia's Lair 60-60 [activity 838; Wowhead none]
+  lfg3271  Alterac Mountains      568 yd (trigger 83) hand    City of Dalaran 28-35 [activity 1983; Wowhead none]
+  lfg3272  Undercity               35 yd (trigger 4189) client  Ruins of Lordaeron 15-22 [activity 1982; Wowhead none]
+  lfg3273  Ironforge              254 yd (trigger 4026) hand    Hall of Thanes 13-20 [activity 1984; Wowhead none]
+  lfg3274  Wetlands               461 yd (trigger 175) hand    Excavation Site: Wetlands 26-33 [activity 1981; Wowhead none]
 
 Transports (client positions: taxi path stops, tram triggers)
   ship      Ratchet                AH  near Durotar 35.5,79.8  -> Booty Bay

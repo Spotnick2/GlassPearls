@@ -8,7 +8,7 @@ dofile("tests/harness.lua")
 local GP = loadAddon({ pearls = false })
 local D = GP.LandmarkData
 check(type(D) == "table", "the data loads")
-eq(D.build, "1.60.1.70532", "built from the measured client build's tables")
+eq(D.build, "1.60.1.71309", "built from the client build's tables")
 
 local function isNum(v) return type(v) == "number" and v == v end
 local CONTINENTS = { [0] = true, [1] = true }
@@ -28,8 +28,9 @@ for _, e in ipairs(D.entrances) do
         check(isNum(d.lfg) and not seenLfg[d.lfg], e.key .. ": LFG ID once: " .. tostring(d.lfg))
         seenLfg[d.lfg] = true
         check(type(d.name) == "string" and d.name ~= "", e.key .. ": a name")
-        check(d.min == nil or (isNum(d.min) and d.min >= 1 and d.min <= 60), d.name .. ": min level")
-        check(d.max == nil or (isNum(d.max) and d.min and d.max >= d.min and d.max <= 63), d.name .. ": max level")
+        -- The group finder's range (#160): every dungeon has both ends.
+        check(isNum(d.min) and d.min >= 1 and d.min <= 60, d.name .. ": min level")
+        check(isNum(d.max) and d.max >= d.min and d.max <= 60, d.name .. ": max level")
         if not d.raid then allRaid = false end
     end
     eq(e.kind, allRaid and "raid" or "dungeon", e.key .. ": raid only when every one is a raid")
@@ -49,6 +50,12 @@ eq(n, csv, "as many dungeons as the CSV has rows")
 eq(#doors.brm.list, 5, "Blackrock Mountain: one door for its five")
 eq(#doors.dm.list, 3, "Dire Maul: one door for its three wings")
 eq(doors.lfg41.kind, "raid", "Zul'Gurub is a raid door")
+-- Levels from GroupFinderActivity (#160): one activity, several (the widest), and a filled maximum.
+local function levels(key, i) local d = doors[key].list[i or 1]; return d.min .. "-" .. d.max end
+eq(levels("lfg1"), "15-24", "Wailing Caverns: activity 796")
+eq(levels("lfg17"), "30-46", "Scarlet Monastery: its four wings' widest range")
+eq(levels("dm", 1) .. " " .. levels("dm", 2), "54-60 56-60", "Dire Maul: each wing its own")
+eq(levels("lfg3273"), "13-20", "Hall of Thanes: a maximum now")
 
 -- Transports: kinds, sides, destinations, and Auberdine's three piers.
 local KINDS, SIDES = { ship = true, zeppelin = true, tram = true }, { A = true, H = true, AH = true }

@@ -64,7 +64,9 @@ check(brm:find("Blackrock Depths", 1, true) and brm:find("Molten Core", 1, true)
 check(brm:find("Dungeon and raid entrance", 1, true), "  'Dungeon and raid entrance'")
 check(brm:find("(52-60)", 1, true), "  with each range")
 check(text(LM.TooltipLines(door("lfg41"))):find("Raid entrance", 1, true), "Zul'Gurub: 'Raid entrance'")
-check(text(LM.TooltipLines(door("lfg3271"))):find("(28+)", 1, true), "a minimum alone: '28+'")
+check(text(LM.TooltipLines(door("lfg3271"))):find("(28-35)", 1, true), "City of Dalaran: the group finder's range (#160)")
+check(text(LM.TooltipLines({ list = { { lfg = 99999, name = "Somewhere", min = 28, raid = false } } })):find("(28+)", 1, true),
+    "a minimum alone: '28+'")
 WoW.lfgNames[1] = "Cavernes des Lamentations"
 check(text(LM.TooltipLines(door("lfg1"))):find("Cavernes des Lamentations", 1, true), "the client's (localized) name when it has one")
 WoW.lfgNames[1] = 42

@@ -863,8 +863,11 @@ order) and before the options window and bootstrap.
   raid entrances (doors shared by several are one entry), boat, zeppelin and tram stops, zone level
   ranges, and every zone map ID. Sources: the client's tables (`References\Forever\db`: AreaTrigger,
   TaxiPath / TaxiPathNode, UiMap*, LFGDungeons) where they have the answer, `Tools\landmarks\*.csv`
-  (our verified list, with a confidence per entrance) otherwise, and the cached Wowhead zone pages
-  for levels. Positions are **world coordinates in the client tables' order: x north, y west**.
+  (our verified list, with a confidence per entrance) otherwise. Dungeon and raid levels are the
+  client's group finder's (#160): GroupFinderActivity's MinLevel and MaxLevelSuggestion for the
+  activities each `entrances.csv` row names (`activity`, required, checked on its map; several: the
+  widest); ContentTuning holds one level, not a range. Zone levels: the cached Wowhead zone pages.
+  Positions are **world coordinates in the client tables' order: x north, y west**.
   `Tools\landmarks\report.txt` lists what came from where.
 - **`Pearls\Landmarks.lua`**: map landmarks (#10, pearl `landmarks`, Interface > Maps, on by
   default). Pins through the vendored HereBeDragons-Pins on the world map (zone and continent) and

@@ -11,9 +11,15 @@ Tools/landmarks/entrances.csv holds each door's zone position, converted to
 world coordinates with UiMapAssignment, and the report gives the distance to
 the nearest client trigger as evidence (never a gate: a cave mouth can be far
 from its portal).
-Level ranges: Wowhead's Forever zone tooltips ("Level a-b"), read from the
+Dungeon and raid levels: the client's group finder (#160), GroupFinderActivity's
+MinLevel and MaxLevelSuggestion (what C_LFGList.GetActivityInfoTable answers),
+for the activities entrances.csv names (`activity`, ';' between several: the
+lowest minimum and the highest maximum); each must be on the entrance's map.
+ContentTuning has one level per dungeon, not a range, so it isn't used.
+Zone levels: Wowhead's Forever zone tooltips ("Level a-b"), read from the
 shared cache only (References/Tools/Wowhead/wowhead.py ... --offline): the
 fetch is a separate, deliberate step (see CLAUDE.md, the wowhead-forever skill).
+The report shows Wowhead's range beside each entrance's, as evidence.
 
 Usage (from the repo root):  python Tools/gen_landmarks.py
 """
@@ -87,6 +93,7 @@ def main():
     ent_rows = rows("entrances.csv")
     levels = zone_levels({int(r["area"]) for r in ent_rows if r["area"]}
                          | {maps.area_of(u) for u in maps.maps if maps.kind(u) == 3 and maps.area_of(u)})
+    activities = {int(r["ID"]): r for r in db.table("GroupFinderActivity")}
     doors = {}
     order = []
     for r in ent_rows:
@@ -104,20 +111,32 @@ def main():
             doors[key] = {"key": key, "c": w[0], "x": w[1], "y": w[2], "zone": zone, "list": [],
                           "trigger": near[3] if near else None, "dist": dist, "conf": conf}
             order.append(key)
-        # Wowhead's range; else the CSV's fallback (a minimum alone shows as "28+").
-        lv, src = (levels.get(int(r["area"])) if r["area"] else None), "wowhead"
-        if not lv and r.get("min"):
-            lv, src = (int(r["min"]), int(r["max"]) if r.get("max") else None), "csv"
-        doors[key]["list"].append({"lfg": int(r["lfg"]), "name": r["name"], "kind": r["kind"], "levels": lv,
-                                   "levels_from": src if lv else None})
+        # The group finder's range, over every activity named.
+        acts = [a for a in r["activity"].split(";") if a]
+        if not acts:
+            raise SystemExit("%s: no group finder activity" % r["name"])
+        lo = hi = None
+        for a in acts:
+            act = activities.get(int(a))
+            if not act:
+                raise SystemExit("%s: activity %s isn't in GroupFinderActivity" % (r["name"], a))
+            if act["MapID"] != r["map"]:
+                raise SystemExit("%s: activity %s is on map %s, not %s" % (r["name"], a, act["MapID"], r["map"]))
+            amin, amax = int(act["MinLevel"]), int(act["MaxLevelSuggestion"])
+            if not (1 <= amin <= amax <= 60):
+                raise SystemExit("%s: activity %s has levels %d-%d" % (r["name"], a, amin, amax))
+            lo, hi = min(lo or amin, amin), max(hi or amax, amax)
+        wowhead = levels.get(int(r["area"])) if r["area"] else None
+        doors[key]["list"].append({"lfg": int(r["lfg"]), "name": r["name"], "kind": r["kind"], "levels": (lo, hi),
+                                   "activities": acts, "wowhead": wowhead})
     report.append("Entrances (door: nearest client trigger, confidence)")
     for key in order:
         d = doors[key]
         def lvtext(e):
-            if not e["levels"]:
-                return "(no levels)"
             lo, hi = e["levels"]
-            return ("%d-%d" % (lo, hi) if hi else "%d+" % lo) + ("" if e["levels_from"] == "wowhead" else " [csv]")
+            wh = e["wowhead"]
+            return "%d-%d [activity %s; Wowhead %s]" % (lo, hi, ",".join(e["activities"]),
+                                                       ("%d-%d" % wh) if wh else "none")
         names = ", ".join("%s %s" % (e["name"], lvtext(e)) for e in d["list"])
         report.append("  %-8s %-20s %5.0f yd (trigger %s) %-6s  %s" % (
             key, maps.name(d["zone"]), d["dist"], d["trigger"], d["conf"], names))
