@@ -9,10 +9,12 @@
 -- coalesced re-evaluation per frame. Hidden on LOOT_CLOSED (except make-room),
 -- when room appears, and in combat (back afterwards if still relevant). Closed
 -- by the player (the X or Esc, #155), it stays quiet until the next loot window
--- or error. A full-bags error while the player channels Drain Soul, or within
--- SHARD_GRACE seconds of the channel's end (#154: the shard a kill makes),
--- changes nothing: there is no loot to make room for. Loot worth no more than the cheapest offered stack
--- is "not worth it" (#153: a tie gains nothing).
+-- or error. A full-bags error with no loot window, while the player channels
+-- Drain Soul or within SHARD_GRACE seconds of the channel's end (#154: the
+-- shard a kill makes), changes nothing: there is no loot to make room for.
+-- With a loot window open it acts as before (it may be a loot attempt). Loot
+-- worth no more than the cheapest offered stack is "not worth it" (#153: a tie
+-- gains nothing).
 --
 -- The action runs inside our own button's click, a hardware event: the delete
 -- path is unmeasured until 2026-11-04. DeleteCursorItem is flagged
@@ -449,7 +451,9 @@ events:SetScript("OnEvent", function(_, event, a1, a2)
         lootPending()
         soon()
     elseif event == "UI_ERROR_MESSAGE" then
-        if isFullError(a1, a2) and not BF.ShardError() then
+        -- A shard's error is ignored only with no loot window: with one open,
+        -- the error may be the player's own loot attempt (Codex on #191).
+        if isFullError(a1, a2) and (state.lootOpen or not BF.ShardError()) then
             if not state.lootOpen then state.makeRoom = { at = clock() } end
             state.dismissed = nil
             soon()

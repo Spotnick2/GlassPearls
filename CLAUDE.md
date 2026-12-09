@@ -852,7 +852,8 @@ order) and before the options window and bootstrap.
   the player channels Drain Soul (`UNIT_SPELLCAST_CHANNEL_START` with a plain ID of its rank group in
   `Data\SpellRanks.lua` or the client's two other spells of that name; at most `CHANNEL_MAX`, 16 s) and
   `SHARD_GRACE` (2) s after that channel's stop (#154: the shard a kill makes; when its error comes is
-  unmeasured); a full-bags error then changes nothing, a loot window's dismissal included. Loot worth no more
+  unmeasured); a full-bags error then changes nothing, **only with no loot window open**: with one open it
+  brings a dismissed helper back as before, since it may be the player's own loot attempt (Codex on #191). Loot worth no more
   than the cheapest offered stack is "not worth it" (#153: a tie gains nothing). Esc closes it as the X does
   (#155: `UISpecialFrames`; a hide that isn't `Frame.Hide` and leaves it not shown dismisses, so Blizzard's
   `CloseAllWindows` on death, a loading screen or loss of control does too; Alt-Z doesn't).

@@ -216,20 +216,27 @@ check(not errorShows(BF.CHANNEL_MAX), "  a channel whose stop never comes: quiet
 check(errorShows(1), "  then make-room again")
 stop()
 WoW.now = WoW.now + 10
--- With a loot window open: a shard's error doesn't bring back a dismissed helper.
+-- With a loot window open the error may be the player's own loot attempt
+-- (nothing tells a shard's apart; Codex on #191): it brings a dismissed helper
+-- back, as before #154, during the channel and its grace too.
 WoW.openLoot({ { id = 10, qty = 1 } })
 tick()
 BF.Dismiss(); tick()
 channel("player", 1120)
 WoW.fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
 tick()
-check(not Frame.IsShown(), "  a dismissed loot window stays quiet through a shard's error")
+check(Frame.IsShown() and BF.view.mode == "loot", "  loot open, during the channel: a full-bags error brings it back")
+BF.Dismiss(); tick()
 stop()
-WoW.now = WoW.now + BF.SHARD_GRACE + 1
+WoW.now = WoW.now + 1
 WoW.fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
 tick()
-check(Frame.IsShown() and BF.view.mode == "loot", "  a full-bags error after it brings it back, as before")
+check(Frame.IsShown() and BF.view.mode == "loot", "  and within the grace (a loot attempt after the kill)")
 WoW.closeLoot(); tick()
+WoW.fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
+tick()
+check(not Frame.IsShown(), "  the loot window closed, still within the grace: no make-room")
+WoW.now = WoW.now + 10
 
 -- Combat: hidden, and back after it if still relevant.
 WoW.openLoot({ { id = 10, qty = 1 } })
