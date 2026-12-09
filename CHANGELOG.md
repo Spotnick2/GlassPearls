@@ -21,6 +21,7 @@
   button differently than documented, so until now none was found (#159).
 - **Sell junk & repair**: a damaged item is valued at what the merchant actually pays, its tooltip price, so
   the "worth" total and the cheapest-first order are right for worn gear (#161).
+- **Sell junk & repair** and **junk spotlight**: grey items in your reagent bag are sold and marked too (#157).
 - `/gpearls version` names the client build and no longer a build the add-on was "measured on" (#148).
 
 ## v1.5.0 - 2026-12-07

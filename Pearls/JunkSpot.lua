@@ -7,7 +7,7 @@
 -- rules; a visit can still leave it (an unreadable GUID, the buyback room in
 -- buyback-safe mode, Shift, combat, a refusal). Active only while the seller
 -- sells (the junk pearl on and its autoSell setting), and only in the bags
--- it sells from (0-4).
+-- it sells from (Junk.BAGS: 0-4 and the reagent bag, #157).
 --
 -- The marks are Core/BagMarks.lua's kind "junkspot". Refreshed, bags open or
 -- not, by Blizzard's UpdateItems (the hook), a change of the sell or keep
@@ -46,10 +46,10 @@ local function shows(where)
     return JS.enabled == true and JS.SellerSells() and (show == where or show == "both")
 end
 
--- A plain whole bag of the seller's (0-4) and a plain whole slot.
+-- A plain whole bag of the seller's (Junk.BAGS) and a plain whole slot.
 local function inScope(bag, slot)
     if API.IsSecret(bag) or API.IsSecret(slot) then return false end
-    return type(bag) == "number" and bag % 1 == 0 and bag >= Bags.FIRST and bag <= Bags.LAST
+    return type(bag) == "number" and bag % 1 == 0 and J().SellsFrom(bag)
         and type(slot) == "number" and slot % 1 == 0 and slot >= 1
 end
 
