@@ -127,12 +127,19 @@ def main():
                           "trigger": near[3] if near else None, "dist": dist, "conf": conf}
             order.append(key)
         # The group finder's range, over every activity named (several: the widest).
-        acts = [a.strip() for a in (r.get("activity") or "").split(";") if a.strip()]
+        # Parsed once: the lookup and the duplicate check use the same integer (812 and 0812 are one).
+        acts = []
+        for a in (r.get("activity") or "").split(";"):
+            if a.strip():
+                try:
+                    acts.append(int(a))
+                except ValueError:
+                    raise SystemExit("%s: activity %r isn't a number" % (r["name"], a.strip()))
         if not acts:
             raise SystemExit("%s: no group finder activity" % r["name"])
         lo = hi = None
         for a in acts:
-            act = activities.get(int(a))
+            act = activities.get(a)
             if not act:
                 raise SystemExit("%s: activity %s isn't in GroupFinderActivity" % (r["name"], a))
             if int(act["MapID"]) != int(r["map"]):
@@ -156,7 +163,7 @@ def main():
         def lvtext(e):
             lo, hi = e["levels"]
             wh = e["wowhead"]
-            return "%d-%d [activity %s; Wowhead %s]" % (lo, hi, ",".join(e["activities"]),
+            return "%d-%d [activity %s; Wowhead %s]" % (lo, hi, ",".join(str(a) for a in e["activities"]),
                                                        ("%d-%d" % wh) if wh else "none")
         names = ", ".join("%s %s" % (e["name"], lvtext(e)) for e in d["list"])
         report.append("  %-8s %-20s %5.0f yd (trigger %s) %-6s  %s" % (
