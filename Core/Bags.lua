@@ -31,8 +31,7 @@ Bags.NEVER_CLASSES = { [1] = "a container", [5] = "a reagent", [6] = "ammunition
                        [11] = "a quiver", [12] = "a quest item", [13] = "a key" }
 Bags.CONSUMABLE = 0
 Bags.WEAPON, Bags.FISHING_POLE = 2, 20   -- ItemWeaponSubclass.Fishingpole
-Bags.MAX_QUALITY = { grey = 0, white = 1 }   -- green and better are never offered
--- With opts.uses (the bags-full helper's white alternative, #101) a white
+-- With opts.uses (the bags-full helper's white food, #101, #194) a white
 -- consumable or item with a use may be offered, but never these
 -- (ItemMiscellaneousSubclass: CompanionPet 2, Mount 5).
 Bags.MISC = 15
@@ -202,15 +201,60 @@ end
 
 -- An item's sell price, quality, class, subclass and item level from the
 -- cache, or nil on a miss (GetItemInfo returns nothing then: porting guide).
--- The level is nil when it isn't a plain number.
+-- The level and the bind type are nil when they aren't plain numbers.
 function Bags.ItemFacts(itemID)
-    local ok, name, _, quality, level, _, _, _, _, _, _, price, classID, subclassID = pcall(C_Item.GetItemInfo, itemID)
+    local ok, name, _, quality, level, _, _, _, _, _, _, price, classID, subclassID, bindType = pcall(C_Item.GetItemInfo, itemID)
     if not ok or name == nil then return nil end
     price, quality, classID, subclassID = plain(price), plain(quality), plain(classID), plain(subclassID)
     if type(price) ~= "number" or type(quality) ~= "number" or type(classID) ~= "number" then return nil end
-    level = plain(level)
+    level, bindType = plain(level), plain(bindType)
     return { price = price, quality = quality, classID = classID, subclassID = subclassID,
-             level = type(level) == "number" and level or nil }
+             level = type(level) == "number" and level or nil,
+             bindType = type(bindType) == "number" and bindType or nil }
+end
+
+-- Glass House's auction price for one item (#194), or nil: its API v1
+-- (GlassHouse\docs\API.md), each function checked on its own; the market value
+-- (one cheap auction can't skew it) when seen within AUCTION_MAX_AGE, else the
+-- lowest buyout of `link or itemID` (a link gives its variant's) within it.
+-- Each a whole number above 0 with its own plain timestamp, never ahead of
+-- now. Anything else, an error included: nil (vendor only).
+Bags.AUCTION_MAX_AGE = 7 * 24 * 3600
+function Bags.AuctionUnit(itemID, link)
+    local ok, unit = pcall(function()
+        local GH = rawget(_G, "GlassHouse")
+        local api = type(GH) == "table" and GH.API
+        if type(api) ~= "table" or type(api.version) ~= "number" or api.version < 1 then return nil end
+        local now = GetServerTime()
+        if API.IsSecret(now) or type(now) ~= "number" then return nil end
+        local function fresh(copper, seenAt)
+            if API.IsSecret(copper) or API.IsSecret(seenAt) then return false end
+            return type(copper) == "number" and copper > 0 and copper % 1 == 0
+                and type(seenAt) == "number" and now - seenAt >= 0 and now - seenAt <= Bags.AUCTION_MAX_AGE
+        end
+        if type(api.GetMarket) == "function" then
+            local okM, market, _, _, seenAt = pcall(api.GetMarket, itemID)
+            if okM and fresh(market, seenAt) then return market end
+        end
+        if type(api.GetPrice) == "function" then
+            local okP, copper, seenAt = pcall(api.GetPrice, link or itemID)
+            if okP and fresh(copper, seenAt) then return copper end
+        end
+    end)
+    if ok then return unit end
+end
+
+-- A C_Item answer about the stack in a bag slot (IsBound, CanBeRefunded):
+-- true / false / nil when it can't be told.
+local function askItem(fnName, bag, slot)
+    local fn = C_Item and C_Item[fnName]
+    local IL = rawget(_G, "ItemLocation")
+    if not (fn and IL and IL.CreateFromBagAndSlot) then return nil end
+    local okL, loc = pcall(IL.CreateFromBagAndSlot, IL, bag, slot)
+    if not okL or not loc then return nil end
+    local ok, v = pcall(fn, loc)
+    if not ok or API.IsSecret(v) or type(v) ~= "boolean" then return nil end
+    return v
 end
 
 -- The sell price an item's tooltip data shows (#161: a damaged item sells for
@@ -267,17 +311,24 @@ function Bags.IsQuestItem(bag, slot)
 end
 
 -- One stack as a destroy candidate, or nil and why not.
--- opts: scope ("grey" | "white"), keep(itemID) -> bool, tools ({ [id] = true }),
---       setItems ({ [id] = true } or nil when unreadable), uses (true: a white
---       consumable or item with a use may be offered; its subclass must then
---       read plainly, and companions and mounts never are, #101).
+-- opts: scope ("grey" | "white": plain white items too), keep(itemID) -> bool,
+--       tools ({ [id] = true }), setItems ({ [id] = true } or nil when
+--       unreadable), uses (true: a white consumable or item with a use may be
+--       offered, under either scope; its subclass must then read plainly, and
+--       companions and mounts never are, #101, #194), auction (true: its value
+--       is the higher of vendor and Glass House's auction price, #194).
+-- The value: a single item's bag tooltip price when it reads (#161: damaged
+-- gear sells for less), else the item info price; with `auction`, the higher
+-- of that and a fresh auction price, which a stack plainly unbound only may
+-- claim (one that can't be read is refused when the auction price is higher).
+-- `source` is "auction" when the auction price won, else "vendor".
 function Bags.Eligible(s, opts)
     if not s then return nil, "empty" end
+    if not s.lockKnown then return nil, "unknown lock" end
     if s.locked then return nil, "locked" end
     if s.noValue then return nil, "no value" end
-    local maxQ = Bags.MAX_QUALITY[opts.scope] or 0
     if type(s.quality) ~= "number" then return nil, "unknown quality" end
-    if s.quality > maxQ then return nil, "quality" end
+    if s.quality > 1 or (s.quality == 1 and opts.scope ~= "white" and not opts.uses) then return nil, "quality" end
     if opts.keep and opts.keep(s.id) then return nil, "kept" end
     if opts.tools and opts.tools[s.id] then return nil, "a tool" end
     if opts.setItems == nil then return nil, "equipment sets unreadable" end
@@ -292,40 +343,69 @@ function Bags.Eligible(s, opts)
     local never = Bags.NEVER_CLASSES[f.classID]
     if never then return nil, never end
     if f.classID == Bags.WEAPON and f.subclassID == Bags.FISHING_POLE then return nil, "a fishing pole" end
-    if s.quality > 0 and opts.uses then
-        -- The fishing-pole and companion checks need the subclass: unread, refused.
-        if type(f.subclassID) ~= "number" then return nil, "unknown subclass" end
-        local no = f.classID == Bags.MISC and Bags.NEVER_USES[f.subclassID]
-        if no then return nil, no end
-    elseif s.quality > 0 then
-        if f.classID == Bags.CONSUMABLE then return nil, "a consumable" end
-        local use = hasUse(s.id)
-        if use == nil then return nil, "unknown use" end
-        if use then return nil, "it has a use" end
+    if s.quality > 0 then
+        -- A white with a use (a consumable, or a use spell) needs `uses`; a
+        -- plain one needs the white scope.
+        local usable = f.classID == Bags.CONSUMABLE
+        if not usable then
+            local use = hasUse(s.id)
+            if use == nil then return nil, "unknown use" end
+            usable = use
+        end
+        if usable and not opts.uses then
+            return nil, f.classID == Bags.CONSUMABLE and "a consumable" or "it has a use"
+        end
+        if not usable and opts.scope ~= "white" then return nil, "quality" end
+        if usable then
+            -- The fishing-pole and companion checks need the subclass: unread, refused.
+            if type(f.subclassID) ~= "number" then return nil, "unknown subclass" end
+            local no = f.classID == Bags.MISC and Bags.NEVER_USES[f.subclassID]
+            if no then return nil, no end
+        end
+    end
+    local refundable = askItem("CanBeRefunded", s.bag, s.slot)
+    if refundable == nil then return nil, "unknown refund" end
+    if refundable then return nil, "refundable" end
+    local unit = s.count == 1 and Bags.TooltipPrice(s.bag, s.slot) or f.price
+    local source = "vendor"
+    if opts.auction then
+        local auction = Bags.AuctionUnit(s.id, s.link)
+        if auction and auction > unit then
+            local bound = askItem("IsBound", s.bag, s.slot)
+            if bound == nil then return nil, "unknown binding" end
+            if not bound then unit, source = auction, "auction" end
+        end
     end
     return {
         bag = s.bag, slot = s.slot, id = s.id, link = s.link, count = s.count, quality = s.quality,
-        icon = s.icon, name = s.name, price = f.price, value = f.price * s.count,
+        icon = s.icon, name = s.name, price = unit, value = unit * s.count, source = source,
     }
 end
 
--- Every candidate in the general bags, cheapest first. opts as Eligible, and
--- greysFirst: any grey before any white. Ties: item ID, then bag and slot.
+-- Every candidate in the general bags (a family read plainly 0), cheapest
+-- first: by value, a grey before a white on a tie, then item ID, bag and slot
+-- (#194: one list, greysFirst gone). opts as Eligible, and onUncached(itemID)
+-- for a stack whose item info isn't cached.
 function Bags.Candidates(opts)
     local list = {}
     opts.setItems = opts.setItems == nil and Bags.SetItems() or opts.setItems
     for bag = Bags.FIRST, Bags.LAST do
-        local _, family = freeSlots(bag)
-        if family == 0 then
+        local _, family, known = freeSlots(bag)
+        if known and family == 0 then
             for slot = 1, numSlots(bag) do
-                local c = Bags.Eligible(Bags.Slot(bag, slot), opts)
-                if c then list[#list + 1] = c end
+                local s = Bags.Slot(bag, slot)
+                local c, why = Bags.Eligible(s, opts)
+                if c then
+                    list[#list + 1] = c
+                elseif why == "not cached" and opts.onUncached then
+                    opts.onUncached(s.id)
+                end
             end
         end
     end
     table.sort(list, function(a, b)
-        if opts.greysFirst and a.quality ~= b.quality then return a.quality < b.quality end
         if a.value ~= b.value then return a.value < b.value end
+        if a.quality ~= b.quality then return a.quality < b.quality end
         if a.id ~= b.id then return a.id < b.id end
         if a.bag ~= b.bag then return a.bag < b.bag end
         return a.slot < b.slot

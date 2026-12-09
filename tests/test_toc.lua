@@ -14,7 +14,7 @@ check(toc:find("## X%-Curse%-Project%-ID: 1764704\r?\n"), "the CurseForge projec
 check(toc:find("## X%-Wago%-ID: kGr9LxKy\r?\n"), "the Wago project ID")
 -- Glass UI loads first when it's enabled, so its suite answers at our
 -- ADDON_LOADED (GlassUI docs/SUITE.md); the AddOn list groups the Glass family.
-check(toc:find("## OptionalDeps: GlassUI\r?\n"), "OptionalDeps: GlassUI")
+check(toc:find("## OptionalDeps: GlassUI, GlassHouse\r?\n"), "OptionalDeps: GlassUI, GlassHouse (#194: its prices)")
 check(not toc:find("## Dependencies", 1, true), "no hard dependency on another Glass addon")
 check(toc:find("## Category: |cff7fd4ffGlass|r", 1, true), "the Glass category")
 

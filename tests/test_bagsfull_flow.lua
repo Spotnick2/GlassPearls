@@ -250,16 +250,16 @@ WoW.fire("PLAYER_REGEN_ENABLED"); tick()
 check(Frame.IsShown(), "  and it's back after combat")
 WoW.closeLoot(); tick()
 
--- Settings: white allowed, greys first.
+-- Settings: white allowed; no greys first any more (#194).
 GP.Pearls.SetSetting("bagsfull", "scope", "white")
 WoW.bags[0].items = { [1] = { id = 3, count = 1 }, [2] = { id = 2 }, [3] = { id = 3, count = 20 }, [4] = { id = 10 } }
 WoW.items[3].maxStack = 1   -- so the cloth doesn't count as room
 WoW.openLoot({ { id = 11, qty = 1 } })
 tick()
-eq(BF.view.candidate.id, 2, "white allowed, greys first (default): the grey Old Boot first")
-GP.Pearls.SetSetting("bagsfull", "greysFirst", false)
+eq(BF.view.candidate.id, 3, "white allowed: the cheapest first (1 cloth, 13c), whatever its quality")
+GP.Pearls.SetSetting("bagsfull", "scope", "grey")
 BF.Evaluate()
-eq(BF.view.candidate.id, 3, "  greys first off: the cheapest (1 cloth, 13c)")
+eq(BF.view.candidate.id, 2, "  grey scope: plain white cloth isn't offered, the grey Old Boot is")
 GP.Pearls.ResetSettings("bagsfull")
 WoW.closeLoot(); tick()
 WoW.items[3].maxStack = 20
@@ -277,10 +277,11 @@ GP.SettingsSync.SetRemove(BF.KEEP, 1)
 -- /gpearls cheapest
 newChat()
 SlashCmdList.GLASSPEARLS("cheapest")
-check(chatHas("Cheapest: "), "/gpearls cheapest names the first candidate")
-check(chatHas("Grey Junk"), "  Grey Junk")
+check(chatHas("1%. .*Grey Junk"), "/gpearls cheapest names the first candidate: Grey Junk")
+check(chatHas("3%. "), "  and the next two")
+check(not chatHas("4%. "), "  three at most")
 SlashCmdList.GLASSPEARLS("help")
-check(chatHas("/gpearls cheapest %- the first item"), "  and /gpearls help lists it")
+check(chatHas("/gpearls cheapest %- the first three items"), "  and /gpearls help lists it")
 -- FINDING: the help lines of /gpearls gossip (Pearls/AutoGossip.lua:723) and
 -- /gpearls petcare (Pearls/PetCare.lua:588) hold a bare "|" ("[list | trace
 -- ...]"), which the client reads as an escape; cleared until they're fixed.

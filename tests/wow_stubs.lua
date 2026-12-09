@@ -326,7 +326,7 @@ ChatThrottleLib = {
 --
 --   WoW.bags[bag] = { size = n, family = 0, items = { [slot] = { id, count } } }
 --   WoW.items[id] = { name, price, quality, classID, subclassID, maxStack,
---                     family, spell, icon, level }    -- nil: not in the item cache
+--                     family, spell, icon, level, bindType }    -- nil: not in the item cache
 --   WoW.quest["bag:slot"] = { isQuestItem, questID }   (WoW.questUnreadable)
 --   WoW.loot = { { id, qty, isQuest, questID } }        WoW.openLoot / closeLoot
 --   WoW.sets[setID] = { itemIDs }
@@ -442,7 +442,7 @@ function C_Item.GetItemInfo(x)
     local it = id and WoW.items[id]
     if not it then return end   -- a cache miss returns nothing (porting guide)
     return it.name, itemLink(id), it.quality, it.level or 10, 1, "Type", "Subtype", it.maxStack or 20, "", it.icon or 134400,
-        it.price or 0, it.classID or 15, it.subclassID or 0, 0, 0, nil, false, ""
+        it.price or 0, it.classID or 15, it.subclassID or 0, it.bindType or 0, 0, nil, false, ""   -- bindType: #194
 end
 function C_Item.GetItemInfoInstant(x)
     local id = idOf(x)

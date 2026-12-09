@@ -139,9 +139,17 @@ order) and before the options window and bootstrap.
   room, a matching specialty bag takes its family, bags 0-4), `FreeGeneral`, `SetItems`,
   `ItemFacts`, `SellPriceLine(tooltipData)` / `TooltipPrice(bag, slot)` (the tooltip's sell price, a
   plain whole number above 0, else nil; #161), `Eligible(slot, opts)` and `Candidates(opts)`: what may be destroyed, on **known data
-  only** (anything uncached, unread or secret makes a stack ineligible), cheapest first by
-  `sellPrice × stackCount`, greys first when asked; `opts.uses` (#101) lets a white consumable or
-  item with a use through, never a companion or mount (`NEVER_USES`) or an unread subclass. `Snapshot(true)` is **strict** for an automatic
+  only** (anything uncached, unread or secret makes a stack ineligible: a lock, a use, a refund state;
+  only bags whose family reads plainly 0), cheapest first by the whole stack's value (a grey first on a tie;
+  #194 removed greys first), `opts.onUncached(itemID)` told of an uncached stack; `opts.uses` (#101) lets a
+  white consumable or item with a use through under either scope (a plain white still needs `scope =
+  "white"`), never a companion or mount (`NEVER_USES`) or an unread subclass. **Values** (#194): a single
+  item's tooltip price, else the item info price; with `opts.auction`, the higher of that and
+  `AuctionUnit(itemID, link)`, Glass House's API v1 (`GetMarket` first, else `GetPrice` of the link, each
+  feature-detected, a whole number above 0 seen within `AUCTION_MAX_AGE` (7 days) and never ahead of
+  `GetServerTime()`, all in one pcall), claimed only by a stack `C_Item.IsBound` reads plainly false (unreadable
+  with a higher auction price: refused); a candidate's `source` is `"auction"` or `"vendor"`. `ItemFacts` also
+  gives `bindType`. `Snapshot(true)` is **strict** for an automatic
   action: a bag whose family can't be read, or a stack whose lock can't (`Slot`'s `lockKnown`),
   offers no room. `Take(itemID, qty, snap)` is `Fits` that also reserves the room it found
   (partial stacks, then a matching specialty bag, then general), leaving `snap` as it was on
@@ -865,23 +873,29 @@ order) and before the options window and bootstrap.
   than the cheapest offered stack is "not worth it" (#153: a tie gains nothing). Esc closes it as the X does
   (#155: `UISpecialFrames`; a hide that isn't `Frame.Hide` and leaves it not shown dismisses, so Blizzard's
   `CloseAllWindows` on death, a loading screen or loss of control does too; Alt-Z doesn't).
-  Offers grey (default) or grey and white items, never quest items, tools, equipment-set items,
-  containers, reagents, ammunition, recipes, quivers, keys, fishing poles, white consumables or
-  white items with a use, nor the never-suggest list (the sync set `bagsfull.keep`). The action runs
+  **One list** (#194, replacing #101's white alternative row): greys (default) or grey and white items,
+  plus, with `whiteAlt` (on), white food, drink and items with a use, all by value, the cheapest
+  preselected and the arrows for another (the owner: "cheapest overall", with a way to pick another);
+  never quest items, tools, equipment-set items, refundable purchases, containers, reagents, ammunition,
+  recipes, quivers, keys, fishing poles, companions or mounts, nor the never-suggest list (the sync set
+  `bagsfull.keep`). **Values** are `Bags.Eligible`'s with `auction` (Glass House, `## OptionalDeps`); a loot
+  row's auction price only when its `bindType` is plainly neither 1 (pickup) nor 4 (quest). Glass House's
+  `PRICES_UPDATED` (`RegisterCallback(BF.GH_OWNER)` at Enable, unregistered at Disable, each in a pcall)
+  re-decides only while loot is open or make-room is active. An uncached stack is asked for
+  (`C_Item.RequestLoadItemDataByID`) once per item and session (a new loot window or make-room session
+  clears that), and `GET_ITEM_INFO_RECEIVED` decides again. A new make-room session (none open, or expired)
+  starts from the cheapest. `/gpearls cheapest`: the first `CHEAPEST_SHOWN` (3). The action runs
   inside the window button's click: the whole decision made again at the click (a stale window never
   deletes: loot closed, row looted, room appeared), grey in one click, white armed by a
   second within 3 s, the cursor and slot lock confirmed, `DeleteCursorItem`; refused (the cursor
   still holds it, or `ADDON_ACTION_FORBIDDEN`) puts the item back and switches to **by hand** for
   the session; the loot (`LootSlot`) only once the slot is confirmed empty (`Bags.Slot` says
   "empty", never "unreadable"), with the row still holding that
-  item (`LOOT_CLOSED` cancels it). **The white alternative** (#101, setting `whiteAlt`, on):
-  `BF.Alternative(first)`, the cheapest white stack with `opts.uses`, only when strictly cheaper than
-  the usual first or there is none (then it is the one shown). A row under the Destroy card picks it
-  or goes back (`ToggleAlternative`, `choice.alt`: reset by a new loot window, the arrows, the X, a
-  destroy, the alternative gone, any setting change). A click acts only on what's shown, in its role
-  (`usingAlt`): the fresh decision must offer that exact stack in that role; the white arm is the
-  whole stack (link and value included) and its role (`BF.ArmedFor`). Unmeasured until day one: the
-  delete and the loot path (probe).
+  item (`LOOT_CLOSED` cancels it). A click acts only on what's shown: the fresh decision's own
+  candidate (not merely one in its list) must be that exact stack (link and value included), and the
+  target row's value unchanged, else "changed" and the window redraws (Codex on #194: a price or cache
+  update may move another to the card); the white arm is the whole stack (`BF.ArmedFor`), dropped by any
+  setting change. Unmeasured until day one: the delete and the loot path (probe), Glass House's prices.
 - **`Data\Landmarks.lua`**: **generated** by `Tools\gen_landmarks.py` (never edit it): dungeon and
   raid entrances (doors shared by several are one entry), boat, zeppelin, skyboat (Zephras Isle's, kind
   `skyboat`, #180) and tram stops, zone level ranges, and every zone map ID. The five Forever dungeons
@@ -998,7 +1012,9 @@ order) and before the options window and bootstrap.
   `SR.UpdateNow`, scans, runs Update all on the bar rows inside the click, then shows what's left or says nothing was
   low) and its Configuration Panel (when it checks, the spellbook button, what it lists, Check now, the kept ranks).
 - **`Pearls\BagsFullFrame.lua`**: its window (beside the loot window, or where the player dragged it,
-  per character) and its Configuration Panel (quality scope, greys first, the never-suggest list).
+  per character) and its Configuration Panel (quality scope, white food and items with a use, the
+  never-suggest list); a value from the auction house reads "(auction)" (`Frame.AUCTION`); the counter
+  reads `index/n`, the arrows enabled when there's more than one.
   Beside the loot window means the side with room (#129: "loot window at cursor" puts it anywhere,
   `LootFrame.lua:254`): the right when it fits, else the left when it fits, else the roomier (ties:
   right), in screen units (each frame's edges times its own effective scale), decided at each

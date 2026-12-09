@@ -28,13 +28,14 @@
 -- out. The loot follows only once the slot is empty (a moved item doesn't
 -- count), in the same loot window, with the row still holding that item.
 --
--- The white alternative (#101): beside the usual suggestion, the cheapest
--- white stack, food and items with a use included (Bags.Eligible's
--- opts.uses), only when it's cheaper than the usual first or there is none.
--- The player picks it (with no usual suggestion it is the one shown). A click
--- acts only on what the window shows now, in the role it shows it (usual or
--- alternative), and only if a fresh decision still offers that exact stack in
--- that role; a white arm is bound to that stack (link and value too) and role.
+-- One list (#194, replacing #101's separate white alternative): greys, and with
+-- `whiteAlt` white food, drink and items with a use (plain whites with scope
+-- "white"), cheapest first by value, the cheapest preselected, the arrows for
+-- another. A value is the higher of vendor and Glass House's auction price
+-- (Bags.Eligible; the loot's by its bind type). A click acts only on what the
+-- window shows now, and only if a fresh decision picks that exact stack and
+-- values the loot the same; a white arm is bound to that stack (link and value).
+-- An uncached stack asks the client to load it, once per item and session.
 
 local ADDON = ...
 GlassPearls = GlassPearls or {}
@@ -75,7 +76,8 @@ local state = {
     combatWait = false,
     drainAt = nil,              -- GetTime() a Drain Soul channel of the player's started, until it stops (#154)
     shardAt = nil,              -- GetTime() that channel stopped
-    choice = { loot = nil, index = 1, anyway = false, alt = false },   -- alt: the player picked the alternative
+    choice = { loot = nil, index = 1, anyway = false },
+    requested = {},             -- item IDs asked to load this session (#194)
 }
 BF.state = state
 local dirty = false
@@ -85,29 +87,32 @@ local function clock() return GetTime() end
 
 local function setting(name) return GP.Pearls.Setting(BF.KEY, name) end
 
+-- Ask the client for an uncached item's info, once per item and session;
+-- GET_ITEM_INFO_RECEIVED decides again.
+local function requestItem(id)
+    if type(id) ~= "number" or state.requested[id] then return end
+    state.requested[id] = true
+    pcall(C_Item.RequestLoadItemDataByID, id)
+end
+
 local function options()
     return {
-        scope = setting("scope"), greysFirst = setting("greysFirst"),
+        scope = setting("scope"), uses = setting("whiteAlt") == true, auction = true,
         keep = function(id) return GP.SettingsSync.SetHas(BF.KEEP, id) end,
-        tools = GP.ToolItems,
+        tools = GP.ToolItems, onUncached = requestItem,
     }
 end
 
 function BF.Candidates() return Bags.Candidates(options()) end
 
--- The cheapest white stack, consumables and items with a use included (#101),
--- or nil: only when it's cheaper than `first` (the usual first suggestion) or
--- there is none, and only with the whiteAlt setting on.
-function BF.Alternative(first)
-    if setting("whiteAlt") ~= true then return nil end
-    local o = options()
-    o.scope, o.greysFirst, o.uses = "white", false, true
-    for _, c in ipairs(Bags.Candidates(o)) do
-        if c.quality == 1 then
-            if first == nil or c.value < first.value then return c end
-            return nil
-        end
-    end
+-- A loot row's value per item: the higher of vendor and a fresh auction price,
+-- the latter only when the item plainly doesn't bind on pickup (bind type a
+-- number other than 1) nor is a quest item (4): either can't be auctioned
+-- (#194). Returns the unit and its source.
+local function lootUnit(id, link, f)
+    local auction = f.bindType ~= nil and f.bindType ~= 1 and f.bindType ~= 4 and Bags.AuctionUnit(id, link)
+    if auction and auction > f.price then return auction, "auction" end
+    return f.price, "vendor"
 end
 
 -- The loot window's item rows: { slot, link, id, qty, quality, icon, name,
@@ -129,11 +134,13 @@ function BF.LootRows(snap)
                 if type(id) == "number" and not API.IsSecret(id)
                     and not API.IsSecret(qty) and type(qty) == "number" and qty >= 1 then
                     local f = Bags.ItemFacts(id)
+                    local unit, source
+                    if f then unit, source = lootUnit(id, link, f) end
                     rows[#rows + 1] = {
                         slot = i, link = link, id = id, qty = qty, icon = icon,
                         name = (type(name) == "string" and not API.IsSecret(name)) and name or nil,
                         quality = (type(quality) == "number" and not API.IsSecret(quality)) and quality or nil,
-                        value = f and f.price * qty or nil,
+                        value = unit and unit * qty or nil, source = source,
                         mustTake = (not API.IsSecret(isQuest) and isQuest == true)
                             or (not API.IsSecret(questID) and type(questID) == "number" and questID > 0),
                         fits = Bags.Fits(id, qty, snap),
@@ -147,8 +154,7 @@ end
 
 -- What the window shows now, or nil to hide it.
 --   { mode = "loot" | "room", rows = rows needing room, target, targetIndex,
---     candidates, alternative, candidate (the one shown), usingAlt (it is the
---     alternative), back (while it is: the usual one a toggle returns to),
+--     candidates (cheapest first), candidate (the one shown),
 --     notWorth (loot worth no more than every offered stack, #153), byHand }
 function BF.Decide()
     if not GP.Pearls.IsLive(BF.KEY) or not GP.Pearls.IsOn(BF.KEY) then return nil end
@@ -193,23 +199,13 @@ function BF.Decide()
         return nil
     end
     view.candidates = BF.Candidates()
-    local first = view.candidates[1]
-    local alt = BF.Alternative(first)
-    view.alternative = alt
-    -- A choice of an alternative that's gone never selects a later one.
-    if not alt then state.choice.alt = false end
-    -- The cheapest offered: the alternative is only ever cheaper than the first.
-    local cheapest = alt or first
+    -- The list is by value, so the first is the cheapest offered.
+    local cheapest = view.candidates[1]
     local t = view.target
     view.notWorth = t ~= nil and cheapest ~= nil and not t.mustTake and t.value ~= nil
         and t.value <= cheapest.value and not state.choice.anyway
     if state.choice.index > #view.candidates then state.choice.index = 1 end
-    if alt and (first == nil or state.choice.alt) then
-        view.candidate, view.usingAlt = alt, true
-        view.back = view.candidates[state.choice.index]
-    else
-        view.candidate, view.usingAlt = view.candidates[state.choice.index], false
-    end
+    view.candidate = view.candidates[state.choice.index]
     return view
 end
 
@@ -240,7 +236,7 @@ function BF.NextCandidate(step)
     local n = BF.view and #BF.view.candidates or 0
     if n == 0 then return end
     state.choice.index = (state.choice.index - 1 + step) % n + 1
-    state.choice.alt, state.armed = false, nil
+    state.armed = nil
     BF.Evaluate()
 end
 
@@ -249,15 +245,6 @@ function BF.NextLoot()
     if not v or not v.rows or #v.rows < 2 then return end
     local i = v.targetIndex % #v.rows + 1
     state.choice.loot, state.choice.anyway = v.rows[i].slot, false
-    state.armed = nil
-    BF.Evaluate()
-end
-
--- The row under the Destroy card: the alternative, or back to the usual one.
-function BF.ToggleAlternative()
-    local v = BF.view
-    if not v or not v.alternative or #v.candidates == 0 then return end
-    state.choice.alt = not v.usingAlt
     state.armed = nil
     BF.Evaluate()
 end
@@ -277,7 +264,7 @@ function BF.Never(cand)
         return false
     end
     say(cand.link .. " won't be suggested again.")
-    state.choice.index, state.choice.alt, state.armed = 1, false, nil
+    state.choice.index, state.armed = 1, nil
     BF.Evaluate()
     return true
 end
@@ -293,16 +280,16 @@ end
 
 local forbidden = false
 
--- The whole stack as the window showed it, and its role: a changed link or
--- value, or the same stack in the other role, is a new first click (#101).
-local function armKey(c, usingAlt)
-    return table.concat({ c.bag, c.slot, c.id, c.count, c.link, c.value, usingAlt and "alt" or "list" }, "\031")
+-- The whole stack as the window showed it: a changed link or value is a new
+-- first click (#101).
+local function armKey(c)
+    return table.concat({ c.bag, c.slot, c.id, c.count, c.link, c.value }, "\031")
 end
 
 -- Is the shown candidate armed (the button says "Click again")?
 function BF.ArmedFor(view)
     local a, c = state.armed, view and view.candidate
-    return a ~= nil and c ~= nil and a.key == armKey(c, view.usingAlt) and clock() - a.at <= BF.ARM_SECONDS
+    return a ~= nil and c ~= nil and a.key == armKey(c) and clock() - a.at <= BF.ARM_SECONDS
 end
 
 local function sameStack(a, b)
@@ -313,25 +300,18 @@ end
 -- The shown window may be a frame old: LOOT_CLOSED, a looted row, room that
 -- appeared, a moved stack all queue a re-evaluation that hasn't run yet. So
 -- decide again now, and go on only if the fresh decision still has the same
--- target row (slot, link, quantity, still not fitting) and the same stack
--- (Codex review of #9), in the same role (#101). Returns the fresh view and its
--- candidate, or nil.
+-- target row (slot, link, quantity, value, still not fitting) and picks the
+-- same stack (Codex reviews of #9 and #194: a price or cache update may have
+-- put another on the card, the shown one still somewhere in the list).
+-- Returns the fresh view and its candidate, or nil.
 local function confirm(shown, cand)
     local ok, fresh = pcall(BF.Decide)
     if not ok or not fresh or fresh.mode ~= shown.mode or fresh.notWorth or fresh.byHand then return nil end
     local a, b = shown.target, fresh.target
     if (a == nil) ~= (b == nil) then return nil end
-    if a and not (a.slot == b.slot and a.link == b.link and a.qty == b.qty) then return nil end
-    -- The same role: an alternative never stands in for a usual one, nor the reverse.
-    if (fresh.usingAlt == true) ~= (shown.usingAlt == true) then return nil end
-    if shown.usingAlt then
-        local c = fresh.alternative
-        if c and sameStack(c, cand) then return fresh, c end
-        return nil
-    end
-    for _, c in ipairs(fresh.candidates) do
-        if sameStack(c, cand) then return fresh, c end
-    end
+    if a and not (a.slot == b.slot and a.link == b.link and a.qty == b.qty and a.value == b.value) then return nil end
+    local c = fresh.candidate
+    if c and sameStack(c, cand) then return fresh, c end
 end
 
 -- Returns what happened: "combat", "cursor", "changed", "armed", "pickup",
@@ -357,7 +337,7 @@ function BF.Destroy()
     BF.view = v
     -- White and better: a second click on the same stack, within 3 s.
     if cand.quality >= 1 then
-        local key = armKey(cand, v.usingAlt)
+        local key = armKey(cand)
         if not (state.armed and state.armed.key == key and clock() - state.armed.at <= BF.ARM_SECONDS) then
             state.armed = { key = key, at = clock() }
             GP.BagsFullFrame.Show(v)
@@ -397,7 +377,7 @@ function BF.Destroy()
     else
         say("Made room: loot it again.")
     end
-    state.choice.index, state.choice.alt = 1, false
+    state.choice.index = 1
     return "destroyed"
 end
 
@@ -441,7 +421,8 @@ events:SetScript("OnEvent", function(_, event, a1, a2)
             state.lootOpen = true
             state.session = state.session + 1
             state.makeRoom = nil
-            state.choice.loot, state.choice.index, state.choice.anyway, state.choice.alt = nil, 1, false, false
+            state.choice.loot, state.choice.index, state.choice.anyway = nil, 1, false
+            state.requested = {}
         end
         soon()
     elseif event == "LOOT_CLOSED" then
@@ -454,7 +435,15 @@ events:SetScript("OnEvent", function(_, event, a1, a2)
         -- A shard's error is ignored only with no loot window: with one open,
         -- the error may be the player's own loot attempt (Codex on #191).
         if isFullError(a1, a2) and (state.lootOpen or not BF.ShardError()) then
-            if not state.lootOpen then state.makeRoom = { at = clock() } end
+            if not state.lootOpen then
+                -- A new make-room session starts from the cheapest (Codex on #194);
+                -- another error within one only extends it.
+                local m = state.makeRoom
+                if not m or clock() - m.at > BF.MAKE_ROOM_SECONDS then
+                    state.choice.index, state.armed, state.requested = 1, nil, {}
+                end
+                state.makeRoom = { at = clock() }
+            end
             state.dismissed = nil
             soon()
         end
@@ -512,8 +501,25 @@ casts:SetScript("OnEvent", function(_, event, unit, _, spellID)
     end
 end)
 
+-- Glass House's price updates (#194): decide again while the window may show.
+BF.GH_OWNER = "GlassPearls.BagsFull"
+local function onPrices()
+    if state.lootOpen or state.makeRoom then soon() end
+end
+
+local function glassHouse(method, ...)
+    local GH = rawget(_G, "GlassHouse")
+    local api = type(GH) == "table" and GH.API
+    if type(api) ~= "table" or type(api.version) ~= "number" or api.version < 1 then return end
+    local fn = api[method]
+    if type(fn) ~= "function" then return end
+    local ok, err = pcall(fn, ...)
+    if not ok then API.Fail("pearl bagsfull glass house", err) end
+end
+
 local function enable()
     API.RegisterEvents(events, EVENTS)
+    glassHouse("RegisterCallback", BF.GH_OWNER, onPrices)
     for _, e in ipairs(BF.CAST_EVENTS) do
         local ok, registered = pcall(casts.RegisterUnitEvent, casts, e, "player")
         if not ok or registered == false then API.Fail("pearl bagsfull " .. e, ok and "refused" or registered) end
@@ -523,23 +529,22 @@ end
 local function disable()
     events:UnregisterAllEvents()
     casts:UnregisterAllEvents()
+    glassHouse("UnregisterCallback", BF.GH_OWNER)
     state.pending, state.armed, state.makeRoom, state.drainAt, state.shardAt = nil, nil, nil, nil, nil
     GP.BagsFullFrame.Hide()
 end
 
--- /gpearls cheapest: the usual first suggestion and the white alternative.
+BF.CHEAPEST_SHOWN = 3
+
+-- /gpearls cheapest: the first suggestions, cheapest first.
 function BF.Cheapest()
-    local first = BF.Candidates()[1]
-    local alt = BF.Alternative(first)
-    if not first and not alt then
-        return say("Nothing in your bags can be suggested (" .. setting("scope") .. " items only).")
+    local list = BF.Candidates()
+    if #list == 0 then return say("Nothing in your bags can be suggested.") end
+    for i = 1, math.min(#list, BF.CHEAPEST_SHOWN) do
+        local c = list[i]
+        say(i .. ". " .. (c.count > 1 and (c.count .. "x ") or "") .. c.link .. " ("
+            .. C_CurrencyInfo.GetCoinTextureString(c.value) .. (c.source == "auction" and ", auction" or "") .. ")")
     end
-    local function line(label, c)
-        say(label .. ": " .. (c.count > 1 and (c.count .. "x ") or "") .. c.link .. " ("
-            .. C_CurrencyInfo.GetCoinTextureString(c.value) .. ")")
-    end
-    if first then line("Cheapest", first) end
-    if alt then line(first and "Cheaper white" or "Cheapest white", alt) end
 end
 
 GP.SettingsSync.RegisterSet(BF.KEEP)
@@ -549,27 +554,28 @@ GP.Pearls.Register({
     name = "Bags full helper",
     desc = "When loot doesn't fit, offers to destroy the cheapest item in your bags and loot it in one click.",
     help = "Shows beside the loot window when an item really doesn't fit (a partial stack or a matching bag counts "
-        .. "as room). It offers the cheapest item in your bags by vendor value times stack: grey items only, or grey "
-        .. "and white. Quest items, tools, equipment-set items, consumables, containers, reagents, ammunition, "
-        .. "recipes, keys and items with a use are never offered, nor anything on your never-suggest list (the X). "
-        .. "With \"Also offer the cheapest white item\" on, a cheaper white stack shows under the suggestion, food "
-        .. "and items with a use included (never quest items, tools, set items, companions or mounts, nor the list): "
-        .. "click it to pick it instead. White items need a second click. /gpearls cheapest shows both any time.",
+        .. "as room). It offers the cheapest stack in your bags first, and the arrows show the next ones. A stack is "
+        .. "worth its vendor price times its count, or its auction price when Glass House has a higher one from the "
+        .. "last 7 days (never for a bound item). Grey items are offered, and with \"Also offer white food, drink and "
+        .. "items with a use\" (on) those white ones too; \"Grey and white items\" adds every other white item. "
+        .. "Quest items, tools, equipment-set items, refundable purchases, containers, reagents, ammunition, recipes, "
+        .. "keys, companions and mounts are never offered, nor anything on your never-suggest list (the X). White "
+        .. "items need a second click. /gpearls cheapest lists the first three any time.",
     default = true,
     category = "Loot & Bags",
     section = "Bags",
-    defaults = { scope = "grey", greysFirst = true, whiteAlt = true },
+    defaults = { scope = "grey", whiteAlt = true },
     choices = { scope = { "grey", "white" } },
     Enable = enable,
     Disable = disable,
     configure = function(panel, refreshers) GP.BagsFullFrame.Configure(panel, refreshers) end,
     onReset = function() if BF.view then BF.Evaluate() end end,
-    -- Any change, sync included: no picked alternative or arm outlives it (#101).
+    -- Any change, sync included: no arm outlives it (#101).
     onSettingChanged = function()
-        state.choice.alt, state.armed = false, nil
+        state.armed = nil
         if BF.view then BF.Evaluate() end
     end,
-    commands = { cheapest = { help = "the first item the bags full helper would suggest", run = BF.Cheapest } },
+    commands = { cheapest = { help = "the first three items the bags full helper would suggest", run = BF.Cheapest } },
 })
 
 BF._test = {
@@ -578,7 +584,7 @@ BF._test = {
         state.lootOpen, state.session, state.dismissed, state.makeRoom = false, 0, nil, nil
         state.drainAt, state.shardAt = nil, nil
         state.byHand, state.pending, state.armed, state.combatWait = false, nil, nil, false
-        state.choice = { loot = nil, index = 1, anyway = false, alt = false }
+        state.choice, state.requested = { loot = nil, index = 1, anyway = false }, {}
         dirty, forbidden = false, false
         BF.view = nil
     end,
