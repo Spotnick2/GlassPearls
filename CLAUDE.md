@@ -330,7 +330,9 @@ order) and before the options window and bootstrap.
   `{ id, level, cost, req, talent, race, faction, skill }` and override groups. The client's own
   tables can't tell trainer spells from talents and quest rewards, which is why the curated list is
   the source. Where the list lags the client, `FIXES` in the script corrects an ID, checked on every
-  run (a stale one stops it): today Mutilate's talent, 1310706 → 399956 (#97).
+  run (a stale one stops it): today Mutilate's talent, 1310706 → 399956 (#97). `NOT_TALENTS` drops a
+  talent the list gives that isn't one of the client's (also stale-checked): today Lacerate's 414647, a
+  rune (SkillLineAbility AcquireMethod 3) that the requirement chain already asks for (#176).
 - **`Pearls\Training.lua`**: the training reminder (#27, pearl `training`, Combat > Spells, on by
   default). On `PLAYER_LEVEL_UP` (held in combat), a toast: what the trainer now teaches (levels
   passed), what was already waiting, the other spec's waiting talent ranks, talent points, the

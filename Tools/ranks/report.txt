@@ -1,13 +1,14 @@
-gen_ranks.py, build 1.60.1.70532
+gen_ranks.py, build 1.60.1.71309
 
-27 class skill lines; 145 rune copies dropped (AcquireMethod 3)
+27 class skill lines; 143 rune copies dropped (AcquireMethod 3)
 
-325 groups written
+323 groups written
 
 excluded (Tools/ranks/exclude.csv) (1)
   Demonology / Detect Invisibility: each rank detects another kind: lesser (132), normal (2970), greater (11743)
 
-split by description (6)
+split by description (7)
+  Survival / Explosive Trap: 2 chain(s)
   Survival / Immolation Trap: 2 chain(s)
   Holy / Holy Nova: 2 chain(s)
   Shadow Magic / Shadowguard: 2 chain(s)
@@ -30,14 +31,13 @@ gap left (8)
   Restoration / Healing Grace: rank 1 (0 candidates)
   Elemental Combat / Lightning Mastery: rank 1 (0 candidates)
 
-review: descriptions differ (36)
+review: descriptions differ (34)
   Arms / Improved Pummel
   Arms / Thunder Clap
   Combat / Feint
   Subtlety / Vanish
   Beast Mastery / Aspect of the Beast
   Survival / Disengage
-  Holy / Binding Heal
   Holy / Prayer of Mending
   Shadow Magic / Fade
   Shadow Magic / Mind Control
@@ -57,7 +57,6 @@ review: descriptions differ (36)
   Demonology / Create Spellstone
   Affliction / Curse of the Elements
   Enhancement / Flametongue Totem
-  Enhancement / Windfury Weapon
   Elemental Combat / Purge
   Restoration / Mark of the Wild
   Restoration / Wild Growth

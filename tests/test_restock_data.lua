@@ -11,7 +11,7 @@ dofile("tests/kit.lua")   -- check, eq and done (no client stubs: data only)
 
 check(type(D.build) == "string" and D.build:match("^%d+%.%d+%.%d+%.%d+$") ~= nil, "a build (" .. tostring(D.build) .. ")")
 eq(D.drink[1708] and D.drink[1708].level, 25, "Sweet Nectar is water, level 25")
-eq(D.drink[159] and D.drink[159].value, 151, "  Refreshing Spring Water restores 151 (its tooltip)")
+eq(D.drink[159] and D.drink[159].value, 191, "  Refreshing Spring Water restores 191 (its tooltip: 71309 raised Drink from 42 to 53 points, #176)")
 check(D.food[2287] ~= nil and D.drink[2287] == nil, "Haunch of Meat is food, not water")
 check(D.drink[19222] == nil and D.food[19222] == nil, "Cheap Beer is neither")
 check(D.food[19301] and D.drink[19301] and D.food[19301].bop and D.drink[19301].bop, "the Alterac Manna Biscuit is both, bind on pickup")

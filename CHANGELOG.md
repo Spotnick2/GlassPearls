@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Restock**: food and drink values follow the game's build 71309, where every food and drink restores
+  about 25% more. Which food and water it buys is unchanged (#176).
+- **Training reminder** and **train all**: the trainer lists are refreshed; a rogue who knows Shank 2 is never
+  told Shank 1 is waiting (#152, #176).
+- `/gpearls version` names the client build and no longer a build the add-on was "measured on" (#148).
+
 ## v1.5.0 - 2026-12-07
 
 Two new pearls: bags for trades and group finder locations.

@@ -1,11 +1,11 @@
-gen_restock.py, build 1.60.1.70532
+gen_restock.py, build 1.60.1.71309
 
 226 food, 42 water (Manna Biscuits and the like are both), 36 ammo
 
 Classic vendor lines, value beside required level (each should rise):
-  water: Refreshing Spring Water 151@1, Ice Cold Milk 437@5, Melon Juice 835@15, Sweet Nectar 1345@25, Moonberry Juice 1992@35, Morning Glory Dew 2934@45
-  bread: Tough Hunk of Bread 61@1, Freshly Baked Bread 244@5, Moist Cornbread 552@15, Mulgore Spice Bread 875@25, Soft Banana Bread 1392@35, Homemade Cherry Pie 2148@45
-  meat: Tough Jerky 61@1, Haunch of Meat 244@5, Mutton Chop 552@15, Wild Hog Shank 875@25, Cured Ham Steak 1392@35, Roasted Quail 2148@45
+  water: Refreshing Spring Water 191@1, Ice Cold Milk 546@5, Melon Juice 1046@15, Sweet Nectar 1679@25, Moonberry Juice 2490@35, Morning Glory Dew 3666@45
+  bread: Tough Hunk of Bread 76@1, Freshly Baked Bread 307@5, Moist Cornbread 691@15, Mulgore Spice Bread 1096@25, Soft Banana Bread 1740@35, Homemade Cherry Pie 2688@45
+  meat: Tough Jerky 76@1, Haunch of Meat 307@5, Mutton Chop 691@15, Wild Hog Shank 1096@25, Cured Ham Steak 1740@35, Roasted Quail 2688@45
 
 Bind on pickup (never bought, counted when carried):
   13810 Blessed Sunfruit (level 45)
@@ -88,7 +88,7 @@ Reagents kept, per class:
   MAGE 17032 Rune of Portals (target 10): Portal: Darnassus, Portal: Ironforge, Portal: Orgrimmar, Portal: Stormwind, Portal: Thunder Bluff, Portal: Undercity
   MAGE 17056 Light Feather (target 20): Slow Fall
   PALADIN 17033 Symbol of Divinity (target 5): Divine Intervention
-  PALADIN 21177 Symbol of Kings (target 100): Greater Blessing of Kings, Greater Blessing of Light, Greater Blessing of Might, Greater Blessing of Might, Greater Blessing of Wisdom, Greater Blessing of Wisdom, Mass Salvation
+  PALADIN 21177 Symbol of Kings (target 100): Greater Blessing of Kings, Greater Blessing of Might, Greater Blessing of Might, Greater Blessing of Wisdom, Greater Blessing of Wisdom
   PRIEST 17028 Holy Candle (target 20): Prayer of Fortitude
   PRIEST 17029 Sacred Candle (target 20): Prayer of Fortitude, Prayer of Shadow Protection, Prayer of Spirit
   PRIEST 17056 Light Feather (target 20): Levitate
