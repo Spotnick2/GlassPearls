@@ -12,6 +12,9 @@
 - **Map landmarks**: a dungeon's or raid's levels are now the game's own group finder ranges, so several
   moved (Wailing Caverns 15-24, Dire Maul East 54-60 and West and North 56-60, Stratholme 58-60, ...), and the
   four new dungeons show a maximum too (Hall of Thanes 13-20) (#160).
+- **Map landmarks**: flight points are drawn once each. Every zone listed its whole continent's, so the
+  continent map stacked about two dozen copies of each. The Eastern Plaguelands towers and the game's retired
+  flight points are no longer shown, and Nighthaven's druid flight point shows to druids only (#181).
 - **Social automation**: after it accepts a group invite, the invite window closes once you've joined, instead
   of staying on screen (#186).
 - **Low spell ranks**: a macro on your bars that casts a low rank is now listed. The game reports a macro's

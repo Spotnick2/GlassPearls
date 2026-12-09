@@ -86,4 +86,18 @@ eq(D.zones[1453], nil, "no level range for a city (Stormwind City)")
 eq(D.zones[1411] and D.zones[1411][2], 10, "Durotar 1-10")
 check(#D.zonemaps >= 40, "the zone maps for flight points (" .. #D.zonemaps .. ")")
 
+-- Flight nodes hidden (#181): from TaxiNodes, by ID.
+local H = D.taxiHidden or {}
+for _, id in ipairs({ 84, 85, 86, 87 }) do eq(H[id], true, "the Eastern Plaguelands tower " .. id .. ": hidden") end
+for _, id in ipairs({ 3206, 3207, 3208 }) do eq(H[id], true, "the retired node " .. id .. ": hidden") end
+eq(H[62], "druid", "Nighthaven (Alliance): a druid's")
+eq(H[63], "druid", "Nighthaven (Horde): a druid's")
+for _, id in ipairs({ 2, 23, 67, 68, 69, 49 }) do eq(H[id], nil, "a flight master's node " .. id .. ": shown") end
+-- Only nodes the API can return (a faction flag): Northshire Abbey's or a
+-- transport's (Flags 1024) never are, so they aren't listed.
+local ids = {}
+for id in pairs(H) do ids[#ids + 1] = id end
+table.sort(ids)
+eq(table.concat(ids, ","), "59,60,62,63,84,85,86,87,3206,3207,3208", "  the whole list (71309)")
+
 done("test_landmarks_data")

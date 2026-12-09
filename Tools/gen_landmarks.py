@@ -46,7 +46,16 @@ MERGE_YARDS = 30          # two stops this close are one pier
 CLIENT_YARDS = 40         # an entrance this close to a client trigger: "client"
 NEAR_YARDS = 200          # within this: "near"; farther: "hand" (review by sight on day one)
 # The client tables read, all at one build.
-TABLES = ("UiMap", "UiMapAssignment", "AreaTrigger", "TaxiPathNode", "GroupFinderActivity")
+TABLES = ("UiMap", "UiMapAssignment", "AreaTrigger", "TaxiPathNode", "GroupFinderActivity", "TaxiNodes")
+# Flight nodes the pearl hides (#181). Measured on 71309: every zone's
+# C_TaxiMap.GetTaxiNodesForMap gives its continent's nodes, these included,
+# to every class. Hidden: a node with a faction (Flags 1 Alliance, 2 Horde) and
+# no discovery bit (CharacterBitNumber 0: nobody learns it at a flight master,
+# the Eastern Plaguelands towers), and the retired ones (named "zzOLD"; the
+# English name is read here only, the data holds IDs). DRUID_NODES are such
+# nodes a druid flies from (Nighthaven): shown to druids only. Checked against
+# the table on every run.
+DRUID_NODES = {62: "Nighthaven, Moonglade", 63: "Nighthaven, Moonglade"}
 # The ordinary versions of a dungeon or raid (Difficulty: 1 a 5-player dungeon,
 # 9 a 40-player raid, 148 a 20-player raid); the Season of Discovery copies on
 # the same maps (186, 197, 215, 226, ...) have their own ranges (Gnomeregan's
@@ -255,6 +264,26 @@ def main():
     # Every zone map: flight points are asked per zone (C_TaxiMap.GetTaxiNodesForMap).
     zonemaps = sorted(u for u in maps.maps if maps.kind(u) == 3)
     L.append("    zonemaps = { %s }," % ", ".join(str(u) for u in zonemaps))
+    # Flight nodes to hide (DRUID_NODES above): true, or "druid" (shown to druids).
+    hidden, names = {}, {}
+    for r in db.table("TaxiNodes"):
+        i, name = int(r["ID"]), r["Name_lang"]
+        names[i] = name
+        if name.startswith("zzOLD"):
+            hidden[i] = "retired"
+        elif int(r["Flags"]) & 3 and int(r["CharacterBitNumber"]) == 0:
+            hidden[i] = "druid" if i in DRUID_NODES else "no discovery bit"
+    for i, name in DRUID_NODES.items():
+        if names.get(i) != name or hidden.get(i) != "druid":
+            raise SystemExit("TaxiNodes %d is %r now, not a node without a discovery bit named %r: check DRUID_NODES"
+                             % (i, names.get(i), name))
+    report += ["", "Flight nodes hidden (TaxiNodes):"]
+    L.append("    taxiHidden = {")
+    for i in sorted(hidden):
+        report.append("  %5d %-45s %s" % (i, names[i], hidden[i]))
+        L.append("        [%d] = %s,   -- %s (%s)" % (i, lua_str("druid") if hidden[i] == "druid" else "true",
+                                                    names[i], hidden[i]))
+    L.append("    },")
     L.append("    zones = {")
     for u, (lo, hi) in zones.items():
         L.append("        [%d] = { %d, %d },   -- %s" % (u, lo, hi, maps.name(u)))

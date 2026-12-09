@@ -111,6 +111,19 @@ GlassPearls.LandmarkData = {
         { kind = "tram", c = 0, x = -4840.3, y = -1330.5, name = "Ironforge", sides = "AH", routes = { "Stormwind City" } },
     },
     zonemaps = { 1411, 1412, 1413, 1416, 1417, 1418, 1419, 1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1428, 1429, 1430, 1431, 1432, 1433, 1434, 1435, 1436, 1437, 1438, 1439, 1440, 1441, 1442, 1443, 1444, 1445, 1446, 1447, 1448, 1449, 1450, 1451, 1452, 1453, 1454, 1455, 1456, 1457, 1458, 2482, 2521, 2548, 2652, 2665 },
+    taxiHidden = {
+        [59] = true,   -- Dun Baldar, Alterac Valley (no discovery bit)
+        [60] = true,   -- Frostwolf Keep, Alterac Valley (no discovery bit)
+        [62] = "druid",   -- Nighthaven, Moonglade (druid)
+        [63] = "druid",   -- Nighthaven, Moonglade (druid)
+        [84] = true,   -- Plaguewood Tower, Eastern Plaguelands (no discovery bit)
+        [85] = true,   -- Northpass Tower, Eastern Plaguelands (no discovery bit)
+        [86] = true,   -- Eastwall Tower, Eastern Plaguelands (no discovery bit)
+        [87] = true,   -- Crown Guard Tower, Eastern Plaguelands (no discovery bit)
+        [3206] = true,   -- zzOLDBolder'ok, Riverglades (retired)
+        [3207] = true,   -- zzOLDRiverglades, Farholde Keep (retired)
+        [3208] = true,   -- zzOLDPowderfuse Port, Riverglades (retired)
+    },
     zones = {
         [1411] = { 1, 10 },   -- Durotar
         [1412] = { 1, 10 },   -- Mulgore
