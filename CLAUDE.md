@@ -1001,8 +1001,8 @@ order) and before the options window and bootstrap.
   grabbing it mid-drag). Left-click toggles the options, right-click opens Settings. `GlassPearlsDB.minimap
   = { hide, angle }`, per account, never synced, each field checked at login (`M.Clean`); the setter saves
   `hide` itself. Settings > "Show the minimap button", `/gpearls minimap`. Made at `PLAYER_LOGIN`.
-- **`GlassPearls.lua`**: bootstrap (saved settings, the look at `ADDON_LOADED`, login build
-  warning), `GP.Settings`, and `/gpearls` (`/glasspearls`): no argument toggles the window. A pearl's
+- **`GlassPearls.lua`**: bootstrap (saved settings, the look at `ADDON_LOADED`; no build warning,
+  #148), `GP.Settings`, and `/gpearls` (`/glasspearls`): no argument toggles the window. A pearl's
   key with `on`/`off` switches it; a pearl command of the same name as its key takes every other
   argument (`/gpearls fixate`, `/gpearls fixate test`). Loads last.
 

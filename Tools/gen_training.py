@@ -248,14 +248,28 @@ def apply_fixes(token, entries, groups, names, traits):
             continue
         if spell in traits:
             raise ValueError("NOT_TALENTS %s %d: now in TraitDefinition, drop it" % (cls, spell))
-        ids = {e["id"] for e in entries}
+        reqs = {}
+        for e in entries:
+            reqs.setdefault(e["id"], set()).update(e.get("requiredIds", []))
+
+        def requires(start):
+            # Every requirement must be known, so the spell is required when the
+            # walk through this class's requirement chains reaches it.
+            seen, todo = set(), list(reqs.get(start, ()))
+            while todo:
+                r = todo.pop()
+                if r == spell:
+                    return True
+                if r not in seen:
+                    seen.add(r)
+                    todo.extend(reqs.get(r, ()))
+            return False
+
         dropped = []
         for e in entries:
             if e.get("requiredTalentId") != spell:
                 continue
-            # Its requirements must already ask for the spell: itself, or a
-            # rank of this class's list (whose own requirement chain does).
-            if not (spell in e.get("requiredIds", []) or any(r in ids for r in e.get("requiredIds", []))):
+            if not requires(e["id"]):
                 raise ValueError("NOT_TALENTS %s %d: %d doesn't require it otherwise" % (cls, spell, e["id"]))
             del e["requiredTalentId"]
             dropped.append(e["id"])

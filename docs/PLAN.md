@@ -60,7 +60,7 @@ until PearlsProbe's steps 1-3 pass** and the code is adjusted to what they show.
 Each line is a claim the code relies on that only the live client can settle.
 
 **The scaffold and the window (#3)**
-- [ ] Loads clean (`/console scriptErrors 1`, `/reload`, `/gpearls failures` says none).
+- [ ] Loads clean (`/reload`, Bugsy shows nothing from `AddOns/GlassPearls/`, `/gpearls failures` says none).
 - [ ] `/gpearls` opens the window; Esc closes it; it drags; it opens in combat.
 - [ ] The Forever look: `DialogBorderDarkTemplate` renders as Blizzard's dark dialog (screenshot).
 - [ ] The search box (`SearchBoxTemplate`) shows "Search options" and its clear button.
