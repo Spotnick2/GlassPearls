@@ -43,7 +43,8 @@ LM.ICONS = {
     raid = { atlas = { "Raid" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.95, 0.45, 0.3 } },
     ship = { atlas = { "TransportShip", "Vehicle-Temporary-Zone-Boat" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.5, 0.75, 1 } },
     zeppelin = { atlas = { "TransportZeppelin", "TransportShip" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.9, 0.5, 0.4 } },
-    -- Zephras Isle's airships (#180): a zeppelin's art, their own name.
+    -- Zephras Isle's airships (#180): a zeppelin's art (so a zeppelin's look on the map; the tint is
+    -- the file fallback's, as for every kind), their own name in the tooltip.
     skyboat = { atlas = { "TransportZeppelin", "TransportShip" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.6, 0.6, 1 } },
     tram = { atlas = { "TransportTram", "TransportShip" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.8, 0.8, 0.8 } },
     flight = { atlas = { "TaxiNode_Neutral" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green" },
@@ -481,7 +482,7 @@ end
 GP.Pearls.Register({
     key = LM.KEY,
     name = "Map landmarks",
-    desc = "Dungeon and raid entrances, boats, zeppelins, the tram and flight points on the world map and minimap, "
+    desc = "Dungeon and raid entrances, boats, zeppelins, skyboats, the tram and flight points on the world map and minimap, "
         .. "and each zone's level range.",
     help = "Icons on the world map (zone and continent) and the minimap. Hover one for its tooltip: a dungeon's name "
         .. "and suggested levels, a boat's, zeppelin's or skyboat's destinations (the other faction's are marked), a flight "
@@ -516,13 +517,13 @@ GP.Pearls.Register({
         local head = GP.UI.Header(panel, "World map")
         head:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
         local a = check(head, "Dungeon and raid entrances", "entrancesWorld", -4, -6)
-        a = check(a, "Boats, zeppelins and the tram", "transportsWorld")
+        a = check(a, "Boats, zeppelins, skyboats and the tram", "transportsWorld")
         a = check(a, "Flight points (where the game shows none)", "flightsWorld")
         a = check(a, "Zone level range on hover", "zoneLevels")
         local mini = GP.UI.Header(panel, "Minimap")
         mini:SetPoint("TOPLEFT", a, "BOTTOMLEFT", 4, -14)
         a = check(mini, "Dungeon and raid entrances", "entrancesMinimap", -4, -6)
-        a = check(a, "Boats, zeppelins and the tram", "transportsMinimap")
+        a = check(a, "Boats, zeppelins, skyboats and the tram", "transportsMinimap")
         a = check(a, "Flight points", "flightsMinimap")
         local sizeHead = GP.UI.Header(panel, "Icon size")
         sizeHead:SetPoint("TOPLEFT", a, "BOTTOMLEFT", 4, -14)
