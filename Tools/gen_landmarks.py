@@ -14,7 +14,9 @@ from its portal).
 Dungeon and raid levels: the client's group finder (#160), GroupFinderActivity's
 MinLevel and MaxLevelSuggestion (what C_LFGList.GetActivityInfoTable answers),
 for the activities entrances.csv names (`activity`, ';' between several: the
-lowest minimum and the highest maximum); each must be on the entrance's map.
+lowest minimum and the highest maximum, so Scarlet Monastery's one door shows
+its four wings' 30-46); each must be on the entrance's map, the ordinary
+difficulty, and named by one row only.
 ContentTuning has one level per dungeon, not a range, so it isn't used.
 Zone levels: Wowhead's Forever zone tooltips ("Level a-b"), read from the
 shared cache only (References/Tools/Wowhead/wowhead.py ... --offline): the
@@ -43,6 +45,13 @@ WOWHEAD = os.path.normpath(os.path.join(HERE, "..", "..", "References", "Tools",
 MERGE_YARDS = 30          # two stops this close are one pier
 CLIENT_YARDS = 40         # an entrance this close to a client trigger: "client"
 NEAR_YARDS = 200          # within this: "near"; farther: "hand" (review by sight on day one)
+# The client tables read, all at one build.
+TABLES = ("UiMap", "UiMapAssignment", "AreaTrigger", "TaxiPathNode", "GroupFinderActivity")
+# The ordinary versions of a dungeon or raid (Difficulty: 1 a 5-player dungeon,
+# 9 a 40-player raid, 148 a 20-player raid); the Season of Discovery copies on
+# the same maps (186, 197, 215, 226, ...) have their own ranges (Gnomeregan's
+# 1605: 40-49).
+DIFFICULTIES = {1, 9, 148}
 # Cities: Wowhead gives them 1-60, which says nothing.
 CITIES = {1453, 1454, 1455, 1456, 1457, 1458}
 
@@ -81,6 +90,11 @@ def lua_str(s):
 def main():
     maps = db.Maps()
     build = db.build_of("UiMap")
+    # Every table read at one build, the one the data names.
+    for t in TABLES:
+        if db.build_of(t) != build:
+            raise SystemExit("%s is saved at %s, UiMap at %s: get every table at one build (wago-tools)"
+                             % (t, db.build_of(t), build))
     report = ["Map landmarks evidence, client build %s" % build, ""]
     triggers = defaultdict(list)
     trig_by_id = {}
@@ -94,6 +108,7 @@ def main():
     levels = zone_levels({int(r["area"]) for r in ent_rows if r["area"]}
                          | {maps.area_of(u) for u in maps.maps if maps.kind(u) == 3 and maps.area_of(u)})
     activities = {int(r["ID"]): r for r in db.table("GroupFinderActivity")}
+    used = {}
     doors = {}
     order = []
     for r in ent_rows:
@@ -111,8 +126,8 @@ def main():
             doors[key] = {"key": key, "c": w[0], "x": w[1], "y": w[2], "zone": zone, "list": [],
                           "trigger": near[3] if near else None, "dist": dist, "conf": conf}
             order.append(key)
-        # The group finder's range, over every activity named.
-        acts = [a for a in r["activity"].split(";") if a]
+        # The group finder's range, over every activity named (several: the widest).
+        acts = [a.strip() for a in (r.get("activity") or "").split(";") if a.strip()]
         if not acts:
             raise SystemExit("%s: no group finder activity" % r["name"])
         lo = hi = None
@@ -120,8 +135,14 @@ def main():
             act = activities.get(int(a))
             if not act:
                 raise SystemExit("%s: activity %s isn't in GroupFinderActivity" % (r["name"], a))
-            if act["MapID"] != r["map"]:
+            if int(act["MapID"]) != int(r["map"]):
                 raise SystemExit("%s: activity %s is on map %s, not %s" % (r["name"], a, act["MapID"], r["map"]))
+            if int(act["DifficultyID"]) not in DIFFICULTIES:
+                raise SystemExit("%s: activity %s is difficulty %s, not the ordinary one" % (
+                    r["name"], a, act["DifficultyID"]))
+            if a in used:
+                raise SystemExit("%s: activity %s is %s's too" % (r["name"], a, used[a]))
+            used[a] = r["name"]
             amin, amax = int(act["MinLevel"]), int(act["MaxLevelSuggestion"])
             if not (1 <= amin <= amax <= 60):
                 raise SystemExit("%s: activity %s has levels %d-%d" % (r["name"], a, amin, amax))
@@ -213,10 +234,7 @@ def main():
             lua_str(key), lua_str("raid" if kinds == {"raid"} else "dungeon"), d["c"], d["x"], d["y"], d["zone"],
             lua_str(d["conf"])))
         for e in d["list"]:
-            lv = ""
-            if e["levels"]:
-                lo, hi = e["levels"]
-                lv = "min = %d, " % lo + ("max = %d, " % hi if hi else "")
+            lv = "min = %d, max = %d, " % e["levels"]   # always both: checked above
             L.append("            { lfg = %d, name = %s, %sraid = %s }," % (
                 e["lfg"], lua_str(e["name"]), lv, "true" if e["kind"] == "raid" else "false"))
         L.append("        } },")
