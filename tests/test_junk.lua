@@ -134,12 +134,18 @@ local boots, fangs = WoW.bags[0].items[2], WoW.bags[0].items[1]
 boots.tip = 1
 eq(values(), "102=1,108=2,101=15", "damaged boots: 1c, now the cheapest")
 eq(GP.Bags.TooltipPrice(0, 2), 1, "  read from the bag tooltip's sell price line")
-boots.tip = 0
-eq(values(), "102=0,108=2,101=15", "  a price of 0 is a price")
 fangs.tip = 1
-eq(values(), "102=0,108=2,101=15", "a stack keeps its item-info price x count")
+eq(values(), "102=1,108=2,101=15", "a stack keeps its item-info price x count")
 fangs.tip = nil
-for _, bad in ipairs({ "none", "secret", "secretData", "throw", 1.5, -1 }) do
+do  -- only the candidates read the tooltip: a Judge (the marks, the re-read before a sale) doesn't
+    local real, reads = C_TooltipInfo.GetBagItem, 0
+    C_TooltipInfo.GetBagItem = function(...) reads = reads + 1; return real(...) end
+    local e = J.Judge(GP.Bags.Slot(0, 2), GP.Bags.SetItems())
+    C_TooltipInfo.GetBagItem = real
+    eq(reads, 0, "a Judge reads no tooltip")
+    eq(e and e.value, 30, "  and gives the item-info price")
+end
+for _, bad in ipairs({ 0, "none", "secret", "secretData", "throw", 1.5, -1 }) do
     boots.tip = bad
     eq(values(), "108=2,101=15,102=30", "an unreadable tooltip (" .. tostring(bad) .. "): the item-info price")
     eq(GP.Bags.TooltipPrice(0, 2), nil, "  TooltipPrice nil (" .. tostring(bad) .. ")")

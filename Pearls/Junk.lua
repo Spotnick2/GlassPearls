@@ -174,12 +174,9 @@ function J.Judge(s, setItems)
     else
         return nil, "not junk"
     end
-    -- A single item's value is its tooltip's (#161: damaged gear sells for
-    -- less); a stack, or a tooltip that can't be read, its item-info price.
-    local value = s.count == 1 and Bags.TooltipPrice(s.bag, s.slot) or f.price * s.count
     return {
         bag = s.bag, slot = s.slot, id = s.id, link = s.link, count = s.count, quality = s.quality,
-        price = f.price, value = value, why = why,
+        price = f.price, value = f.price * s.count, why = why,
     }
 end
 
@@ -195,7 +192,12 @@ function J.Candidates()
         for slot = 1, numSlots(bag) do
             local s = Bags.Slot(bag, slot)
             local e = s and J.Judge(s, setItems)
-            if e then list[#list + 1] = e end
+            if e then
+                -- A single item is worth its bag tooltip's price (#161: damaged
+                -- gear sells for less); read here only, not by every Judge.
+                e.value = e.count == 1 and Bags.TooltipPrice(bag, slot) or e.value
+                list[#list + 1] = e
+            end
         end
     end
     table.sort(list, function(a, b)
