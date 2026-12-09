@@ -187,10 +187,10 @@ local function numSlots(bag)
 end
 
 -- The bags it sells from: 0-4 and the reagent bag (#157; a grey reagent can
--- land there). Without one, the reagent bag reads 0 slots.
+-- land there), when the client names one. Without one carried, it reads 0 slots.
 J.BAGS = {}
 for bag = Bags.FIRST, Bags.LAST do J.BAGS[#J.BAGS + 1] = bag end
-J.BAGS[#J.BAGS + 1] = Bags.REAGENT
+if Bags.REAGENT then J.BAGS[#J.BAGS + 1] = Bags.REAGENT end
 
 -- Is `bag` (a plain whole number) one it sells from?
 function J.SellsFrom(bag)

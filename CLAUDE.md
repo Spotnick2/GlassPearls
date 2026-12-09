@@ -156,7 +156,7 @@ order) and before the options window and bootstrap.
   `Await(key, s, seconds, fn)` (told the report, or "skip" after `seconds`; nothing once closed).
   Deliberately small: what a pearl does at a merchant stays in it.
 - **`Pearls\Junk.lua`**: sell junk & repair (#15, pearl `junk`, Loot & Bags > Merchant, on by
-  default). Junk, on known data only (`J.BAGS`: bags 0-4 and the reagent bag, `Bags.REAGENT` = 5, #157; every
+  default). Junk, on known data only (`J.BAGS`: bags 0-4 and the reagent bag, `Bags.REAGENT` from the client's `Enum.BagIndex.ReagentBag` (5), #157; every
   other pearl reads 0-4 only): greys with a price, and the sell list (sync set
   `junk.sell`) up to rare. Never: the keep list (`junk.keep`), quest items, tools, equipment-set
   items, the Hearthstone, refundable purchases (`C_Item.CanBeRefunded`, even listed); the grey rule

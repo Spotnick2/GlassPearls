@@ -18,10 +18,12 @@ local Bags = {}
 GP.Bags = Bags
 
 Bags.FIRST, Bags.LAST = 0, 4   -- the backpack and the four bag slots
--- The carried reagent bag's container: Enum.BagIndex.ReagentBag, measured 5 on
--- 1.60.1 (the porting guide). Outside FIRST..LAST on purpose: the room rules
--- and the helpers read the five general bags; the junk seller adds it (#157).
-Bags.REAGENT = 5
+-- The carried reagent bag's container, read from the client's enum (bag IDs
+-- moved once: the porting guide; 5 on 1.60.1), nil when it has none. Outside
+-- FIRST..LAST on purpose: the room rules and the helpers read the five
+-- general bags; the junk seller adds it (#157).
+local bagIndex = Enum and Enum.BagIndex
+Bags.REAGENT = bagIndex and type(bagIndex.ReagentBag) == "number" and bagIndex.ReagentBag or nil
 
 -- Item classes never offered (ItemConstantsDocumentation.lua:269). Consumable
 -- only when it isn't grey (a grey consumable is junk).
