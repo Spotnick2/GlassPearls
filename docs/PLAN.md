@@ -103,7 +103,7 @@ Each line is a claim the code relies on that only the live client can settle.
       screenshot each time. Near the right edge the helper sits on the loot window's left; nowhere
       does it cover the loot rows. Also at a non-default UI scale.
 - [ ] With Glass House (#194): a grey that sells well at auction is valued at its auction price, marked
-      "(auction)", and ordered by it; a bind-on-pickup loot row keeps its vendor price; scanning the auction
+      "(AH)", and ordered by it; a bind-on-pickup loot row keeps its vendor price; scanning the auction
       house with the helper open redraws it.
 - [ ] Tooltips on both cards (Blizzard's bag and loot tooltips).
 - [ ] The X: the item isn't offered again, on another character, and after a sync on another account.

@@ -214,9 +214,10 @@ function Bags.ItemFacts(itemID)
 end
 
 -- Glass House's auction price for one item (#194), or nil: its API v1
--- (GlassHouse\docs\API.md), each function checked on its own; the market value
--- (one cheap auction can't skew it) when seen within AUCTION_MAX_AGE, else the
--- lowest buyout of `link or itemID` (a link gives its variant's) within it.
+-- (GlassHouse\docs\API.md), each function checked on its own: a link's exact
+-- variant price (GetPrice's `exact`), else the market value (one cheap auction
+-- can't skew it), else the lowest buyout of `link or itemID`, each seen within
+-- AUCTION_MAX_AGE.
 -- Each a whole number above 0 with its own plain timestamp, never ahead of
 -- now. Anything else, an error included: nil (vendor only).
 Bags.AUCTION_MAX_AGE = 7 * 24 * 3600
@@ -232,14 +233,18 @@ function Bags.AuctionUnit(itemID, link)
             return type(copper) == "number" and copper > 0 and copper % 1 == 0
                 and type(seenAt) == "number" and now - seenAt >= 0 and now - seenAt <= Bags.AUCTION_MAX_AGE
         end
-        if type(api.GetMarket) == "function" then
-            local okM, market, _, _, seenAt = pcall(api.GetMarket, itemID)
-            if okM and fresh(market, seenAt) then return market end
-        end
+        -- A link's own variant price first, when Glass House says it is exact
+        -- (a random suffix's price is not the base item's; review of #194).
+        local okP, copper, seenAt, exact
         if type(api.GetPrice) == "function" then
-            local okP, copper, seenAt = pcall(api.GetPrice, link or itemID)
-            if okP and fresh(copper, seenAt) then return copper end
+            okP, copper, seenAt, exact = pcall(api.GetPrice, link or itemID)
+            if okP and link and exact == true and fresh(copper, seenAt) then return copper end
         end
+        if type(api.GetMarket) == "function" then
+            local okM, market, _, _, mSeen = pcall(api.GetMarket, itemID)
+            if okM and fresh(market, mSeen) then return market end
+        end
+        if okP and fresh(copper, seenAt) then return copper end
     end)
     if ok then return unit end
 end

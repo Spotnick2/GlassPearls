@@ -19,11 +19,12 @@ GH.API = {
     end,
     GetPrice = function(item)
         table.insert(GH.calls, { "GetPrice", item })
+        -- A link with its own price is exact; one that falls back to its item's is not.
         local l = type(item) == "string" and GH.links[item]
-        if l then return l.price, l.at, true, "me" end
+        if l then return l.price, l.at, l.exact ~= false, "me" end
         local id = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
         local p = GH.prices[id]
-        if p and p.price then return p.price, p.priceAt, true, "me" end
+        if p and p.price then return p.price, p.priceAt, type(item) == "number", "me" end
     end,
     RegisterCallback = function(owner, fn) GH.callbacks[owner] = fn end,
     UnregisterCallback = function(owner) GH.callbacks[owner] = nil end,
@@ -61,6 +62,17 @@ GH.links = {}
 GH.prices = { [5] = { price = 90, priceAt = NOW } }
 GH.links["|Hitem:5:variant|h"] = { price = 400, at = NOW }
 eq(Bags.AuctionUnit(5, "|Hitem:5:variant|h"), 400, "the lowest buyout is asked by link: the variant's price")
+GH.prices[5].market, GH.prices[5].marketAt = 120, NOW
+eq(Bags.AuctionUnit(5, "|Hitem:5:variant|h"), 400, "  an exact variant price beats the item's market value (review of #194)")
+GH.links["|Hitem:5:variant|h"].exact = false
+eq(Bags.AuctionUnit(5, "|Hitem:5:variant|h"), 120, "  a price that isn't exact doesn't: the market value")
+GH.links["|Hitem:5:variant|h"] = nil
+eq(Bags.AuctionUnit(5, "|Hitem:5:other|h"), 120, "  a link with no price of its own: the market value")
+GH.prices[5].market = nil
+eq(Bags.AuctionUnit(5, "|Hitem:5:other|h"), 90, "  and no market: the item's lowest buyout")
+GH.links["|Hitem:5:variant|h"] = { price = 400, at = NOW - 8 * DAY }
+GH.prices[5] = { market = 120, marketAt = NOW }
+eq(Bags.AuctionUnit(5, "|Hitem:5:variant|h"), 120, "  a stale exact price: the market value")
 do
     local real = GH.API.GetMarket
     GH.API.GetMarket = nil
@@ -143,7 +155,9 @@ eq(ids(v), "2=5,1=50", "a stale auction price: vendor")
 -- The window and /gpearls cheapest name the auction price.
 setup({ 1, 2, 30 }, { [2] = { market = 100, marketAt = NOW }, [1] = { market = 80, marketAt = NOW } })
 eq(BF.view.candidate.id, 1, "the grey junk (80c at auction) before the gem (100c)")
-eq(f().out.value:GetText(), "80c |cff9d9d9d(auction)|r", "  its value says (auction), in grey")
+eq(f().out.value:GetText(), "80c |cff9d9d9d(AH)|r", "  its value says (AH), in grey")
+eq(f().out.value:GetWidth(), 170 - 61, "  on one line inside the card")
+check(f().out.value:CanWordWrap() == false, "  never wrapped")
 setup({ 1, 2, 30 })
 eq(f().out.value:GetText(), "5c", "a vendor value says nothing more")
 setup({ 1, 2, 30 }, { [1] = { market = 80, marketAt = NOW } })
@@ -155,12 +169,18 @@ check(lines:find("2. ", 1, true) and lines:find(", auction)", 1, true), "/gpearl
 --------------------------------------------------------------------------------
 -- The loot: the higher of the two when its bind type allows an auction.
 
+for _, b in ipairs({ 0, 3 }) do
+    ITEMS[10].bindType = b
+    eq(setup({ 1, 2, 30 }, { [10] = { market = 5000, marketAt = NOW } }).target.value, 5000, "bind type " .. b .. ": the auction price too")
+end
+ITEMS[10].bindType = 2
 v = setup({ 1, 2, 30 }, { [10] = { market = 5000, marketAt = NOW } })
 eq(v.target.value, 5000, "a bind-on-equip ring at 5000c at auction: worth that")
 eq(v.target.source, "auction", "  from the auction")
-eq(f().inc.value:GetText(), "5000c |cff9d9d9d(auction)|r", "  the You get card says so")
+eq(f().inc.value:GetText(), "5000c |cff9d9d9d(AH)|r", "  the You get card says so")
 eq(f().net:GetText(), "You lose 5c, you get 5000c.", "  and the net line uses it")
-for _, case in ipairs({ { 1, "binds on pickup" }, { 4, "a quest item" }, { WoW.Secret("bind"), "an unreadable bind type" } }) do
+for _, case in ipairs({ { 1, "binds on pickup" }, { 4, "a quest item" }, { 7, "bound to the account" }, { 8, "bound to the Battle.net account" },
+                        { 9, "bound to the Battle.net account until equipped" }, { WoW.Secret("bind"), "an unreadable bind type" } }) do
     WoW.items[10] = { name = "Ring", price = 620, quality = 2, maxStack = 1, classID = 4, bindType = case[1] }
     ITEMS[10].bindType = case[1]
     v = setup({ 1, 2, 30 }, { [10] = { market = 5000, marketAt = NOW } })

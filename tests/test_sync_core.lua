@@ -132,6 +132,21 @@ eq(c.store.foreign["new.thing"] and c.store.foreign["new.thing"].v, "ewhatever",
 check(C.Encode(c.reg, c.store):find("V\tnew.thing\t50\tPlayer-9-ZZZ\t3\tewhatever", 1, true), "  and relayed with its origin's stamp")
 res = C.Merge(c.reg, c.store, assert(C.Decode("GPS1\nV\tnew.thing\t40\tPlayer-9-ZZZ\t9\teolder")), apply)
 eq(c.store.foreign["new.thing"].v, "ewhatever", "  an older copy of it doesn't replace it")
+-- A retired key (a setting a release removed, #194): an older copy's value is
+-- neither kept nor relayed, and Clean drops what was saved of it.
+do
+    local r = client()
+    C.Merge(r.reg, r.store, assert(C.Decode("GPS1\nV\tbagsfull.greysFirst\t50\tPlayer-9-ZZZ\t3\tb0")), apply)
+    eq(r.store.foreign["bagsfull.greysFirst"], nil, "a retired key received: not kept")
+    check(not C.Encode(r.reg, r.store):find("greysFirst", 1, true), "  nor relayed")
+    r.store.foreign["bagsfull.greysFirst"] = { v = "b0", t = 50, o = "Player-9-ZZZ", s = 3 }
+    r.store.stamps["bagsfull.greysFirst"] = { t = 50, o = "Player-1-AAA", s = 4 }
+    r.store.foreign["new.kept"] = { v = "b1", t = 50, o = "Player-9-ZZZ", s = 3 }
+    C.Clean(r.store)
+    eq(r.store.foreign["bagsfull.greysFirst"], nil, "  Clean drops a saved copy of it")
+    eq(r.store.stamps["bagsfull.greysFirst"], nil, "  and its own old stamp")
+    check(r.store.foreign["new.kept"] ~= nil, "  other unknown keys stay")
+end
 -- The cap: past 32 unknown keys, new ones aren't stored.
 lines = { "GPS1" }
 for i = 1, SS.FOREIGN_MAX + 5 do lines[#lines + 1] = "V\tnew.k" .. i .. "\t1\tP-1\t1\tb1" end

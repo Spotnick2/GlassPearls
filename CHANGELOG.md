@@ -32,7 +32,7 @@
 - **Bags full helper**: one list, cheapest first. White food, drink and items with a use now sit in that list
   next to the greys, so a stack of cheap bread is suggested first when it's worth the least. The arrows still
   browse to another item. With Glass House installed, an item is worth the higher of its vendor price and a
-  recent auction price (marked "(auction)"), for your bags and for the loot, so something that sells well at the
+  recent auction price (marked "(AH)"), for your bags and for the loot, so something that sells well at the
   auction house is no longer suggested as cheap junk. An item not yet loaded by the game is asked for and
   considered once it arrives. "Greys first" is gone, and `/gpearls cheapest` lists the first three (#194).
 - **Sell junk & repair** and **junk spotlight**: grey items in your reagent bag are sold and marked too (#157).

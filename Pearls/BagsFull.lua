@@ -76,7 +76,7 @@ local state = {
     combatWait = false,
     drainAt = nil,              -- GetTime() a Drain Soul channel of the player's started, until it stops (#154)
     shardAt = nil,              -- GetTime() that channel stopped
-    choice = { loot = nil, index = 1, anyway = false },
+    choice = { loot = nil, index = 1, pick = nil, anyway = false },   -- pick: the stack browsed to
     requested = {},             -- item IDs asked to load this session (#194)
 }
 BF.state = state
@@ -89,6 +89,12 @@ local function setting(name) return GP.Pearls.Setting(BF.KEY, name) end
 
 -- Ask the client for an uncached item's info, once per item and session;
 -- GET_ITEM_INFO_RECEIVED decides again.
+-- The stack the player browsed to, as the list finds it again.
+local function pickKey(c)
+    return table.concat({ c.bag, c.slot, c.id, c.link }, "\031")
+end
+local function resetPick() state.choice.index, state.choice.pick = 1, nil end
+
 local function requestItem(id)
     if type(id) ~= "number" or state.requested[id] then return end
     state.requested[id] = true
@@ -106,11 +112,12 @@ end
 function BF.Candidates() return Bags.Candidates(options()) end
 
 -- A loot row's value per item: the higher of vendor and a fresh auction price,
--- the latter only when the item plainly doesn't bind on pickup (bind type a
--- number other than 1) nor is a quest item (4): either can't be auctioned
--- (#194). Returns the unit and its source.
+-- the latter only when its bind type plainly allows an auction: none (0), on
+-- equip (2) or on use (3); never on pickup (1), a quest item (4) or bound to the
+-- account (7-9) (#194, review). Returns the unit and its source.
+local AUCTIONABLE = { [0] = true, [2] = true, [3] = true }   -- Enum.ItemBind: None, OnEquip, OnUse
 local function lootUnit(id, link, f)
-    local auction = f.bindType ~= nil and f.bindType ~= 1 and f.bindType ~= 4 and Bags.AuctionUnit(id, link)
+    local auction = AUCTIONABLE[f.bindType] and Bags.AuctionUnit(id, link)
     if auction and auction > f.price then return auction, "auction" end
     return f.price, "vendor"
 end
@@ -204,6 +211,17 @@ function BF.Decide()
     local t = view.target
     view.notWorth = t ~= nil and cheapest ~= nil and not t.mustTake and t.value ~= nil
         and t.value <= cheapest.value and not state.choice.anyway
+    -- A stack the player browsed to stays shown while it's offered, wherever a
+    -- re-sort (a price, an item loaded) moves it; else the cheapest (review of #194).
+    local pick = state.choice.pick
+    if pick then
+        local found
+        for i, c in ipairs(view.candidates) do
+            if pickKey(c) == pick then found = i; break end
+        end
+        state.choice.index = found or 1
+        if not found then state.choice.pick = nil end
+    end
     if state.choice.index > #view.candidates then state.choice.index = 1 end
     view.candidate = view.candidates[state.choice.index]
     return view
@@ -236,6 +254,8 @@ function BF.NextCandidate(step)
     local n = BF.view and #BF.view.candidates or 0
     if n == 0 then return end
     state.choice.index = (state.choice.index - 1 + step) % n + 1
+    local c = BF.view.candidates[state.choice.index]
+    state.choice.pick = c and pickKey(c) or nil
     state.armed = nil
     BF.Evaluate()
 end
@@ -264,7 +284,8 @@ function BF.Never(cand)
         return false
     end
     say(cand.link .. " won't be suggested again.")
-    state.choice.index, state.armed = 1, nil
+    resetPick()
+    state.armed = nil
     BF.Evaluate()
     return true
 end
@@ -377,7 +398,7 @@ function BF.Destroy()
     else
         say("Made room: loot it again.")
     end
-    state.choice.index = 1
+    resetPick()
     return "destroyed"
 end
 
@@ -421,7 +442,8 @@ events:SetScript("OnEvent", function(_, event, a1, a2)
             state.lootOpen = true
             state.session = state.session + 1
             state.makeRoom = nil
-            state.choice.loot, state.choice.index, state.choice.anyway = nil, 1, false
+            state.choice.loot, state.choice.anyway = nil, false
+            resetPick()
             state.requested = {}
         end
         soon()
@@ -440,7 +462,8 @@ events:SetScript("OnEvent", function(_, event, a1, a2)
                 -- another error within one only extends it.
                 local m = state.makeRoom
                 if not m or clock() - m.at > BF.MAKE_ROOM_SECONDS then
-                    state.choice.index, state.armed, state.requested = 1, nil, {}
+                    resetPick()
+                    state.armed, state.requested = nil, {}
                 end
                 state.makeRoom = { at = clock() }
             end
@@ -584,7 +607,7 @@ BF._test = {
         state.lootOpen, state.session, state.dismissed, state.makeRoom = false, 0, nil, nil
         state.drainAt, state.shardAt = nil, nil
         state.byHand, state.pending, state.armed, state.combatWait = false, nil, nil, false
-        state.choice, state.requested = { loot = nil, index = 1, anyway = false }, {}
+        state.choice, state.requested = { loot = nil, index = 1, pick = nil, anyway = false }, {}
         dirty, forbidden = false, false
         BF.view = nil
     end,

@@ -178,6 +178,42 @@ setup({ 1, 2, 30 })
 BF.NextCandidate(1)
 eq(BF.Destroy(), "destroyed", "browsed to the second: it goes")
 eq(WoW.bags[0].items[1], nil, "  the grey junk")
+-- A browsed-to stack stays shown when a re-sort moves it (review of #194).
+setup({ 1, 2, 30 })
+BF.NextCandidate(1)
+eq(BF.view.candidate.id, 1, "browsed to the grey junk (2nd)")
+WoW.bags[0].items[3] = { id = 21 }   -- Tough Jerky, 1c: now first in the list
+BF.Evaluate()
+eq(BF.view.candidate.id, 1, "  a cheaper jerky arrived: still the grey junk")
+eq(BF.state.choice.index, 3, "  at its new place in the list")
+eq(Frame._test.frame().counter:GetText(), "3/3", "  the counter follows")
+eq(BF.Destroy(), "destroyed", "  a click destroys the grey junk")
+eq(WoW.bags[0].items[1], nil, "  the grey junk")
+check(WoW.bags[0].items[3] ~= nil, "  never the jerky")
+setup({ 1, 2, 30 })
+BF.NextCandidate(1)
+WoW.bags[0].items[3] = { id = 21 }
+eq(BF.Destroy(), "destroyed", "the same, with no redraw before the click: the browsed grey junk goes")
+eq(WoW.bags[0].items[1], nil, "  the grey junk")
+setup({ 1, 2, 30 })
+BF.NextCandidate(1)
+WoW.bags[0].items[1] = { id = 30 }   -- the browsed stack is gone
+BF.Evaluate()
+eq(BF.view.candidate.id, 2, "the browsed stack gone: back to the cheapest")
+eq(BF.state.choice.pick, nil, "  the pick is dropped")
+WoW.bags[0].items[3] = { id = 21 }
+BF.Evaluate()
+eq(BF.view.candidate.id, 21, "  and the card follows the cheapest again")
+setup({ 1, 2, 30 })
+BF.NextCandidate(1)
+BF.NextCandidate(-1)
+WoW.bags[0].items[3] = { id = 21 }
+BF.Evaluate()
+eq(BF.view.candidate.id, 2, "browsed back to the first: that stack is the pick, not the cheapest")
+WoW.closeLoot(); tick()
+WoW.openLoot({ { id = 10, qty = 1 } }); tick()
+eq(BF.view.candidate.id, 21, "a new loot window: the cheapest again")
+
 -- The loot's value changes unseen.
 setup({ 1, 2, 30 })
 WoW.items[10].price = 700

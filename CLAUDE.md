@@ -109,7 +109,8 @@ order) and before the options window and bootstrap.
   sets (`RegisterSet`, `SetAdd`/`SetRemove`/`SetHas`/`SetMembers`/`SetClear`; `OnSetChanged(id, fn)` after a
   local or received change of a set, #41) with per-member
   stamps and **permanent tombstones**. Keys from a newer version are kept, merged and relayed,
-  never applied, and adopted once known. Choices saved before a key synced (an upgrade) are
+  never applied, and adopted once known; a key a release removed is listed in `SS.RETIRED` (#194: today
+  `bagsfull.greysFirst`), neither kept nor relayed, and `Clean` drops what was saved of it. Choices saved before a key synced (an upgrade) are
   **seeded** at start with a stamp at time 1, so they travel but lose to any real edit. Sends:
   change (2 s debounce), login (+5 s), a new or returning peer (60 s check), retries with backoff.
   Delivery is per peer through `onResult`: only "sent" ends the backoff; a pending handshake
@@ -145,8 +146,8 @@ order) and before the options window and bootstrap.
   white consumable or item with a use through under either scope (a plain white still needs `scope =
   "white"`), never a companion or mount (`NEVER_USES`) or an unread subclass. **Values** (#194): a single
   item's tooltip price, else the item info price; with `opts.auction`, the higher of that and
-  `AuctionUnit(itemID, link)`, Glass House's API v1 (`GetMarket` first, else `GetPrice` of the link, each
-  feature-detected, a whole number above 0 seen within `AUCTION_MAX_AGE` (7 days) and never ahead of
+  `AuctionUnit(itemID, link)`, Glass House's API v1 (the link's own price when `GetPrice` says `exact`, else
+  `GetMarket`, else `GetPrice` of the link or ID, each feature-detected, a whole number above 0 seen within `AUCTION_MAX_AGE` (7 days) and never ahead of
   `GetServerTime()`, all in one pcall), claimed only by a stack `C_Item.IsBound` reads plainly false (unreadable
   with a higher auction price: refused); a candidate's `source` is `"auction"` or `"vendor"`. `ItemFacts` also
   gives `bindType`. `Snapshot(true)` is **strict** for an automatic
@@ -875,11 +876,14 @@ order) and before the options window and bootstrap.
   `CloseAllWindows` on death, a loading screen or loss of control does too; Alt-Z doesn't).
   **One list** (#194, replacing #101's white alternative row): greys (default) or grey and white items,
   plus, with `whiteAlt` (on), white food, drink and items with a use, all by value, the cheapest
-  preselected and the arrows for another (the owner: "cheapest overall", with a way to pick another);
+  preselected and the arrows for another (the owner: "cheapest overall", with a way to pick another); a
+  stack browsed to (`choice.pick`: bag, slot, ID, link) stays shown wherever a re-sort moves it, until it
+  leaves the list or a new loot window, make-room session, destroy or X resets it;
   never quest items, tools, equipment-set items, refundable purchases, containers, reagents, ammunition,
   recipes, quivers, keys, fishing poles, companions or mounts, nor the never-suggest list (the sync set
   `bagsfull.keep`). **Values** are `Bags.Eligible`'s with `auction` (Glass House, `## OptionalDeps`); a loot
-  row's auction price only when its `bindType` is plainly neither 1 (pickup) nor 4 (quest). Glass House's
+  row's auction price only when its `bindType` is plainly 0, 2 or 3 (none, on equip, on use; never pickup,
+  quest or account-bound). Glass House's
   `PRICES_UPDATED` (`RegisterCallback(BF.GH_OWNER)` at Enable, unregistered at Disable, each in a pcall)
   re-decides only while loot is open or make-room is active. An uncached stack is asked for
   (`C_Item.RequestLoadItemDataByID`) once per item and session (a new loot window or make-room session
@@ -1013,7 +1017,7 @@ order) and before the options window and bootstrap.
   low) and its Configuration Panel (when it checks, the spellbook button, what it lists, Check now, the kept ranks).
 - **`Pearls\BagsFullFrame.lua`**: its window (beside the loot window, or where the player dragged it,
   per character) and its Configuration Panel (quality scope, white food and items with a use, the
-  never-suggest list); a value from the auction house reads "(auction)" (`Frame.AUCTION`); the counter
+  never-suggest list); a value from the auction house reads "(AH)" (`Frame.AUCTION`; the value label one line, `CARD_W - 61` wide); the counter
   reads `index/n`, the arrows enabled when there's more than one.
   Beside the loot window means the side with room (#129: "loot window at cursor" puts it anywhere,
   `LootFrame.lua:254`): the right when it fits, else the left when it fits, else the roomier (ties:

@@ -29,7 +29,7 @@ local Frame = {}
 GP.BagsFullFrame = Frame
 
 Frame.NAME = "GlassPearlsBagsFullFrame"
-Frame.AUCTION = " |cff9d9d9d(auction)|r"   -- after a value that is Glass House's price (#194)
+Frame.AUCTION = " |cff9d9d9d(AH)|r"   -- after a value that is Glass House's price (#194)
 local W, CARD_W, CARD_H = 380, 170, 86
 local CARD_TOP, NET_H, BUTTON_H, MARGIN = 56, 14, 22, 12
 -- Where the net line and the button start, and the height.
@@ -81,6 +81,11 @@ local function card(parent, caption)
     c.name:SetWordWrap(true)
     c.value = GP.UI.Label(c, "", "GameFontHighlightSmall")
     c.value:SetPoint("BOTTOMLEFT", c.edge, "BOTTOMRIGHT", 7, 1)
+    -- One line inside the card: a long amount with its "(AH)" is cut, never
+    -- spills onto the other card (review of #194).
+    c.value:SetWidth(CARD_W - 61)
+    c.value:SetJustifyH("LEFT")
+    c.value:SetWordWrap(false)
     c.msg = GP.UI.Label(c, "", "GameFontHighlightSmall")
     c.msg:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -26)
     c.msg:SetWidth(CARD_W - 16)
