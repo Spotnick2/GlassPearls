@@ -171,7 +171,10 @@ function Frame.Show(rows, opts)
     -- A refused bar change makes the bar rows by hand; Click Casting rows still
     -- update (Codex on #156).
     local function updatable(kind) return kind == "click" or (kind == "bar" and not opts.byHand) end
-    if opts.byHand and bars > 0 then
+    if opts.byHand and bars > 0 and clicks > 0 then
+        f.sub:SetText("Drag the highest rank onto each button (the game refused a change); Update still does "
+            .. "Click Casting.")
+    elseif opts.byHand and bars > 0 then
         f.sub:SetText("Drag the highest rank from your spellbook onto each button: the game refused a change.")
     elseif bars > 0 and clicks > 0 then
         f.sub:SetText("These action buttons and Click Casting bindings use a lower rank than you know.")

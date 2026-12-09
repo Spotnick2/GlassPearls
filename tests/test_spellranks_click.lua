@@ -153,6 +153,7 @@ rows = fresh()
 WoW.clickProfile[2].modifiers = 2   -- rebound to Ctrl + Left since the scan
 eq(SR.Update({ rows[1] }), 0, "the binding moved to another combination since the scan: no write")
 eq(calls("SetProfileByInfo"), 0, "  nothing written")
+check(said("Click Casting changed since the check"), "  and said (our review)")
 rows = fresh()
 WoW.clickProfile[2].type = 2        -- turned into a macro since the scan
 eq(SR.Update({ rows[1] }), 0, "the binding became a macro: no write")
@@ -181,6 +182,25 @@ WoW.clickSet = "throw"
 eq(SR.Update(rows), 0, "a write that throws: 0")
 check(said("Click Casting didn't take the change"), "  and said")
 check(GP.failures["pearl spellranks clickcasting"] ~= nil, "  recorded")
+
+do
+    rows = fresh()
+    local real = C_ClickBindings.SetProfileByInfo
+    C_ClickBindings.SetProfileByInfo = function(info)
+        real(info)
+        WoW.clickProfile = "throw"   -- written, then the read back fails
+    end
+    eq(SR.Update(rows), 0, "a readback that can't be read: 0")
+    check(said("Couldn't read Click Casting back after the change"), "  said as unchecked (our review)")
+    C_ClickBindings.SetProfileByInfo = real
+end
+
+-- The row's key names its combinations: another binding of a spell seen is new.
+rows = fresh()
+local k1 = rows[1].key
+WoW.clickProfile[#WoW.clickProfile + 1] = { type = 1, actionID = 8042, button = "Button5", modifiers = 0 }
+local k2 = SR.Scan()[1].key
+check(k1 ~= k2, "another combination of a listed spell: a new key (our review)")
 
 -- Combat.
 rows = fresh()
@@ -221,9 +241,13 @@ eq(SR.Update(rows), 1, "the button updated, something left on the cursor: the bu
 eq(calls("SetProfileByInfo"), 0, "  no binding written")
 eq(WoW.cursor and WoW.cursor.id, 6948, "  the cursor left alone")
 local lines = newChat()
-local put = 0
-for _, l in ipairs(lines) do if l:find("Put down what you are holding first.", 1, true) then put = put + 1 end end
-eq(put, 0, "  the cursor line once, from the button (not repeated)")
+local put, some = 0, 0
+for _, l in ipairs(lines) do
+    if l:find("Put down what you are holding first.", 1, true) then put = put + 1 end
+    if l:find("Something is on your cursor: put it down.", 1, true) then some = some + 1 end
+end
+eq(some, 1, "  the button's cursor line, once")
+eq(put, 0, "  and not the bindings' as well")
 
 rows = fresh()
 WoW.cursor = { bag = 0, slot = 1, id = 6948 }
@@ -267,6 +291,7 @@ F.Show(rows, { byHand = true })
 check(not fr.rows[1].update:IsEnabled(), "by hand: the bar row's Update disabled")
 check(fr.rows[2].update:IsEnabled(), "  the binding's enabled")
 check(fr.update:IsEnabled(), "  Update all enabled for the bindings")
+check(fr.sub:GetText():find("Update still does Click Casting", 1, true) ~= nil, "  the line says so (our review)")
 F.Show(rows, {})
 check(fr.sub:GetText():find("action buttons and Click Casting", 1, true) ~= nil, "both kinds: both named")
 F.Hide()

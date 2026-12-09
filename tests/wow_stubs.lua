@@ -719,18 +719,32 @@ function GetActionText(slot)
     if a then return a.text end
 end
 function GetMacroIndexByName(name)
-    for id, m in pairs(WoW.macros) do if m.name == name then return id end end
-    return 0
+    -- The first of that name, account macros before character ones.
+    local first
+    for id, m in pairs(WoW.macros) do if m.name == name and (not first or id < first) then first = id end end
+    return first or 0
 end
 function GetMacroSpell(id) return WoW.macros[id] and WoW.macros[id].spell end
 function GetMacroInfo(id)
     local m = WoW.macros[id]
     if m then return m.name, 134400, m.body or "" end
 end
--- GetMacroBody (the 71346 dump's _G walk): WoW.macros[id].body.
+-- GetMacroBody and GetNumMacros (the 70959 dump's functions and _G walk):
+-- WoW.macros[id].body; the counts from WoW.macros, account indices up to
+-- Constants.MacroConsts.MAX_ACCOUNT_MACROS (120, MacroConstantsDocumentation.lua:10),
+-- character ones after it.
 function GetMacroBody(id) return WoW.macros[id] and WoW.macros[id].body end
+function GetNumMacros()
+    local acc, char = 0, 0
+    for id in pairs(WoW.macros) do
+        if id <= 120 then acc = math.max(acc, id) else char = math.max(char, id - 120) end
+    end
+    return acc, char
+end
+Constants = Constants or {}
+Constants.MacroConsts = { MAX_ACCOUNT_MACROS = 120, MAX_CHARACTER_MACROS = 18 }
 
--- Click Casting (#156; the dump's C_ClickBindings, Enum.ClickBindingType from
+-- Click Casting (#156; the 70959 dump's C_ClickBindings and InClickBindingMode, Enum.ClickBindingType from
 -- ClickBindingsConstantsDocumentation.lua, InClickBindingMode from
 -- Blizzard_ClickBindingUI_Bootstrap.lua). WoW.clickProfile: the profile, a list of
 -- { type, actionID, button, modifiers }; GetProfileInfo returns a fresh copy (fields as

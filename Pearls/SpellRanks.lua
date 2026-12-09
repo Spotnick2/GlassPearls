@@ -228,11 +228,13 @@ function SR.MacroSlot(slot, id, sub)
     return nil
 end
 
--- Does the macro's own text name a rank of this spell, "Name(Rank 3)" as the
--- client writes it (RANK localized)? true / false / nil (can't tell). With no
--- rank named, a macro casts the highest rank: never low (#196, the owner's
--- "#showtooltip Flamestrike / /cast [@cursor] Flamestrike" was listed).
-function SR.MacroNamesRank(index, id)
+-- The lowest rank of spell `id` one macro's text names, "Name(Rank 3)" as the
+-- client writes it (RANK localized), on a line that isn't a "#" directive
+-- (#showtooltip only shows), the name a whole spell (Heal is not Lesser Heal);
+-- nil when none is named or the text can't be read.
+-- With no rank named, a macro casts the highest rank: never low (#196, the
+-- owner's "#showtooltip Flamestrike / /cast [@cursor] Flamestrike" was listed).
+local function namedRank(index, id)
     if type(index) ~= "number" or index <= 0 then return nil end
     local body = ask("GetMacroBody", index)
     if API.IsSecret(body) or type(body) ~= "string" then return nil end
@@ -241,7 +243,58 @@ function SR.MacroNamesRank(index, id)
     if not name then return nil end
     local function esc(s) return (s:lower():gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")) end
     local rank = plainString(rawget(_G, "RANK")) or "Rank"
-    return body:lower():find(esc(name) .. "%s*%(%s*" .. esc(rank) .. "%s*%d+%s*%)") ~= nil
+    local pattern = esc(name) .. "%s*%(%s*" .. esc(rank) .. "%s*(%d+)%s*%)"
+    local low
+    for line in (body:lower() .. "\n"):gmatch("([^\n]*)\n") do
+        if not line:match("^%s*#") then
+            local from = 1
+            while true do
+                local s, e, n = line:find(pattern, from)
+                if not s then break end
+                -- The whole spell name: after the command, an option's "]", a ";",
+                -- a sequence's "," or "!" (Heal isn't the end of Lesser Heal).
+                local before = line:sub(1, s - 1):gsub("%s+$", "")
+                if before == "" or before:match("[%];,!]$") or before:match("^/%S+$")
+                        or before:match("^/%S+%s+reset=%S+$") then
+                    n = tonumber(n)
+                    if n and (not low or n < low) then low = n end
+                end
+                from = e + 1
+            end
+        end
+    end
+    return low
+end
+
+-- Every macro index named `name`, `index` first: an account and a character
+-- macro can share a name, and GetMacroIndexByName gives the first only.
+-- Character macros follow Constants.MacroConsts.MAX_ACCOUNT_MACROS
+-- (Blizzard_MacroUI.lua:173); what can't be read adds nothing.
+local function macroIndices(index, name)
+    local out = { index }
+    if not name then return out end
+    local okC, nAcc, nChar = pcall(GetNumMacros)
+    nAcc, nChar = okC and plainNumber(nAcc), okC and plainNumber(nChar)
+    local C = rawget(_G, "Constants")
+    local base = C and C.MacroConsts and plainNumber(C.MacroConsts.MAX_ACCOUNT_MACROS)
+    local function try(i)
+        if i ~= index and plainString(ask("GetMacroInfo", i)) == name then out[#out + 1] = i end
+    end
+    for i = 1, nAcc or 0 do try(i) end
+    if base then for i = base + 1, base + (nChar or 0) do try(i) end end
+    return out
+end
+
+-- The lowest rank of spell `id` the macro at `index` (or any macro of its name)
+-- names in its text, or nil.
+function SR.MacroRank(index, name, id)
+    if type(index) ~= "number" or index <= 0 then return nil end
+    local low
+    for _, i in ipairs(macroIndices(index, name)) do
+        local n = namedRank(i, id)
+        if n and (not low or n < low) then low = n end
+    end
+    return low
 end
 
 -- Click Casting's profile as plain copies of the four documented fields
@@ -324,15 +377,19 @@ function SR.Scan()
                 local sid, name, index = SR.MacroSlot(slot, id, sub)
                 if sid then onBars[sid] = true end   -- its casts are this row's, not a cast row
                 -- Only a macro whose text can be read (so one with an index) and
-                -- names a rank of the spell (#196).
-                local best = sid and SR.MacroNamesRank(index, sid) and SR.Judge(sid)
-                if best then
+                -- names a rank of the spell below the best (#196); that rank is
+                -- the row's, whatever ID the slot reports.
+                local best = sid and SR.Judge(sid)
+                local named = best and SR.MacroRank(index, name, sid)
+                if named and named >= SR.Entry(best)[2] then named = nil end
+                if named then
                     -- One row per macro: by its index and name. The name too, so a
                     -- macro replaced by another at the same index is new (Codex on
                     -- #188). Two macros of one name (account and character) share a row.
                     local r = row("macro", sid, best, "#i" .. index .. (name and ("#n" .. name) or ""))
                     r.macro = name
                     r.slots[#r.slots + 1] = slot
+                    if named < r.rank then r.rank = named end   -- the rank it casts, not the slot's ID
                 end
             end
         end
@@ -350,6 +407,16 @@ function SR.Scan()
                 r.bindings = r.bindings or {}
                 r.bindings[#r.bindings + 1] = { button = e.button, modifiers = e.modifiers }
             end
+        end
+    end
+    -- A click row's key names its combinations, so another one bound to a spell
+    -- already seen is new.
+    for _, r in ipairs(rows) do
+        if r.kind == "click" then
+            local b = {}
+            for _, x in ipairs(r.bindings) do b[#b + 1] = x.modifiers .. "+" .. x.button end
+            table.sort(b)
+            r.key = r.key .. "#" .. table.concat(b, ",")
         end
     end
     if setting("warnCasts") then
@@ -573,11 +640,18 @@ local function updateClicks(rows)
             end
         end
     end
-    if #changed == 0 then return 0 end   -- changed since the scan
+    if #changed == 0 then
+        say("Click Casting changed since the check: nothing to update there.")
+        return 0
+    end
     local CB = rawget(_G, "C_ClickBindings")
     local ok, err = pcall(CB.SetProfileByInfo, copy)
     if not ok then API.Fail("pearl spellranks clickcasting", err) end
-    local now = readProfile() or {}
+    local now = readProfile()
+    if not now then
+        say("Couldn't read Click Casting back after the change: check it with /cc.")
+        return 0
+    end
     local n, missed = 0, nil
     for _, c in ipairs(changed) do
         local found = false

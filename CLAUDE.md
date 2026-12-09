@@ -1005,9 +1005,12 @@ order) and before the options window and bootstrap.
   macro's **spell ID** and `"spell"`, `GetMacroSpell` of that ID is nil, the macro is found by
   `GetActionText`'s name through `GetMacroIndexByName`; `"item"` or an unreadable third value is no
   spell; none at all reads the ID as the index; a spell slot's ID is the rank on the bar, so no
-  tooltip read), and only when the macro's own text (`GetMacroBody` by that index) names a rank of
-  the spell, `Name(Rank n)` with the client's `RANK` (`SR.MacroNamesRank`, #196: the owner's rankless
-  `/cast [@cursor] Flamestrike` was listed; no index, no text: not listed); a low rank seen cast
+  tooltip read), and only when the macro's own text (`GetMacroBody`) names a rank of the spell below
+  the best, `Name(Rank n)` with the client's `RANK`, the whole name (after the command, an option's `]`,
+  `;`, `,`, `!` or a `reset=`), never on a `#` line; every macro of that name is read (account and
+  character macros can share one; `GetNumMacros`, `Constants.MacroConsts.MAX_ACCOUNT_MACROS`), the row at
+  the lowest rank named (`SR.MacroRank`, #196: the owner's rankless `/cast [@cursor] Flamestrike` was
+  listed; no index, no text: not listed); a low rank seen cast
   (`UNIT_SPELLCAST_SUCCEEDED`) is listed too. **Click Casting** (#156, measured on 71309 by QuirksProbe
   `clickbind`: a bound rank stays as bound; `SetProfileByInfo` from a click or a timer takes at once): rows
   of kind `"click"` from `C_ClickBindings.GetProfileInfo`, entries of `Enum.ClickBindingType.Spell` with

@@ -163,6 +163,42 @@ eq(#macroRows(), 0, "  and never as a pattern")
 WoW.spells[8044].name = "Earth Shock"
 WoW.macros[7].body = "/cast Earth Shock(Rank 2)"
 eq(#macroRows(), 1, "back to a ranked macro: listed")
+-- Our review of #196: only a rank it casts, below the best, of the whole name.
+WoW.macros[7].body = "#showtooltip Earth Shock(Rank 2)\n/cast Earth Shock"
+eq(#macroRows(), 0, "a rank only in #showtooltip: not listed")
+WoW.macros[7].body = "#showtooltip [mod] Earth Shock(Rank 2)\n/cast Earth Shock"
+eq(#macroRows(), 0, "  even after an option there")
+WoW.macros[7].body = "/cast Earth Shock(Rank 4)"
+eq(#macroRows(), 0, "the best rank named: not listed")
+WoW.macros[7].body = "/cast [mod:shift] Earth Shock(Rank 4); Earth Shock"
+eq(#macroRows(), 0, "the best rank and no rank: not listed")
+WoW.macros[7].body = "/cast [mod:shift] Earth Shock(Rank 3); Earth Shock(Rank 1)"
+mr = macroRows()
+eq(#mr, 1, "two low ranks named: listed")
+eq(mr[1] and mr[1].rank, 1, "  as the lowest, whatever the slot's ID (rank 2)")
+WoW.spells[8044].name = "Shock"
+WoW.macros[7].body = "/cast Earth Shock(Rank 2)"
+eq(#macroRows(), 0, "a longer spell's name ending in this one's: not listed")
+WoW.macros[7].body = "/cast [@focus] Shock(Rank 2)"
+eq(#macroRows(), 1, "  after an option: listed")
+WoW.macros[7].body = "/castsequence reset=5 Other, Shock(Rank 2)"
+eq(#macroRows(), 1, "  in a sequence: listed")
+WoW.macros[7].body = "/castsequence reset=5 Shock(Rank 2), Other"
+eq(#macroRows(), 1, "  first in a sequence with a reset: listed")
+WoW.macros[7].body = "/cast !Shock(Rank 2)"
+eq(#macroRows(), 1, "  after '!': listed")
+WoW.macros[7].body = "/cast Shock(Rank 2)"
+eq(#macroRows(), 1, "  after the command: listed")
+WoW.spells[8044].name = "Earth Shock"
+-- An account and a character macro of one name: GetMacroIndexByName gives the
+-- first; any of them naming a low rank lists the row.
+WoW.macros[7].body = "/cast Earth Shock"
+WoW.macros[121] = { name = "Shock", spell = 8044, body = "/cast Earth Shock(Rank 1)" }
+mr = macroRows()
+eq(#mr, 1, "the character macro of that name names rank 1: listed")
+eq(mr[1] and mr[1].rank, 1, "  at its rank")
+WoW.macros[121] = nil
+WoW.macros[7].body = "/cast Earth Shock(Rank 2)"
 WoW.actions[3].text = "Shock"
 eq(select(3, SR.MacroSlot(3, 8044, "spell")), 7, "a name of a macro: its index")
 WoW.actions[3].text = "Gone"
