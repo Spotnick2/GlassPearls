@@ -6,8 +6,10 @@
 dofile("tests/wow_stubs.lua")
 dofile("tests/harness.lua")
 
-local INTERACT = { "SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractArc",
-    "SoftTargetIconGameObject", "SoftTargetIconInteract" }
+-- The interact group's temps; the key itself, its range and the object icon are
+-- claims shared with the sparkle's stars (#198: test_fishing_claims).
+local INTERACT = { "SoftTargetInteractArc", "SoftTargetIconInteract" }
+local CLAIMED = { SoftTargetInteract = true, SoftTargetInteractRange = true, SoftTargetIconGameObject = true }
 local SOUNDS = { "Sound_EnableAllSound", "Sound_EnableSFX", "Sound_EnableSoundWhenGameIsInBG", "Sound_SFXVolume",
     "Sound_MasterVolume", "Sound_MusicVolume", "Sound_EnableAmbience", "Sound_EnablePetSounds" }
 local NAMES = { "UnitNameNPC", "UnitNameNonCombatCreatureName", "UnitNameInteractiveNPC",
@@ -15,6 +17,7 @@ local NAMES = { "UnitNameNPC", "UnitNameNonCombatCreatureName", "UnitNameInterac
 for _, list in ipairs({ INTERACT, SOUNDS, NAMES }) do
     for _, n in ipairs(list) do WoW.cvarValues[n] = "0.5" end
 end
+for n in pairs(CLAIMED) do WoW.cvarValues[n] = "0.5" end   -- known and not secure here: a temp would land
 WoW.known[7620] = true
 
 local GP = loadAddon()
@@ -32,15 +35,21 @@ local function none() return next(WoW.tempCVars) == nil end
 
 -- Defaults: only the interact group.
 start()
-eq(count(INTERACT), 5, "fishing: the interact group set")
-eq(WoW.tempCVars.SoftTargetInteract, "3", "  softTargetInteract Any")
-eq(WoW.tempCVars.SoftTargetInteractRange, "60", "  a range past the bobber")
+eq(count(INTERACT), 2, "fishing: the interact group's temps set")
+eq(WoW.tempCVars.SoftTargetInteractArc, "2", "  all around")
+eq(WoW.tempCVars.SoftTargetIconInteract, "1", "  the interact icon")
+for n in pairs(CLAIMED) do eq(WoW.tempCVars[n], nil, "  never a temp of the claimed " .. n) end
 eq(count(SOUNDS) + count(NAMES), 0, "  sounds and names off by default")
-eq(F.state.held.SoftTargetInteract.status, "applied", "  read back: applied")
+eq(F.state.held.SoftTargetInteractArc.status, "applied", "  read back: applied")
 stop()
 check(none(), "stopped: every temp removed")
-eq(WoW.cvarValues.SoftTargetInteract, "0.5", "  the player's own value never written")
-eq(#WoW.cvarSets, 0, "  no SetCVar at all")
+eq(WoW.cvarValues.SoftTargetInteractArc, "0.5", "  the player's own value never written")
+local function setsOfTemps()
+    local n = 0
+    for _, s in ipairs(WoW.cvarSets) do if not CLAIMED[s[1]] then n = n + 1 end end
+    return n
+end
+eq(setsOfTemps(), 0, "  no SetCVar of a temp's name")
 
 -- Sounds and names on.
 P.SetSetting("fishing", "sounds", true)
@@ -62,24 +71,24 @@ eq(count(NAMES), 0, "names switched off mid-session: removed at once")
 P.SetSetting("fishing", "interact", false)
 eq(count(INTERACT), 0, "interact switched off mid-session: removed at once")
 P.SetSetting("fishing", "interact", true)
-eq(count(INTERACT), 5, "  back on: set again")
+eq(count(INTERACT), 2, "  back on: set again")
 stop()
 check(none(), "stopped: everything removed")
 
 -- Gamepad style: the interact group is the gamepad's, never ours.
 WoW.inputStyle = Enum.InputDeviceInterfaceType.Gamepad
-WoW.tempCVars.SoftTargetInteract, WoW.tempCVars.SoftTargetInteractRange = "1", "20"   -- Blizzard's
-local removedBefore = WoW.tempCount("remove", "SoftTargetInteract")
+WoW.tempCVars.SoftTargetInteractArc, WoW.tempCVars.SoftTargetIconInteract = "1", "20"   -- Blizzard's
+local removedBefore = WoW.tempCount("remove", "SoftTargetInteractArc")
 start()
-eq(WoW.tempCVars.SoftTargetInteract, "1", "gamepad style: the gamepad's temp untouched")
-eq(F.state.held.SoftTargetInteract, nil, "  not held")
+eq(WoW.tempCVars.SoftTargetInteractArc, "1", "gamepad style: the gamepad's temp untouched")
+eq(F.state.held.SoftTargetInteractArc, nil, "  not held")
 eq(count(SOUNDS), 8, "  sounds still ours")
 stop()
-eq(WoW.tempCVars.SoftTargetInteractRange, "20", "  still the gamepad's after the session")
-eq(WoW.tempCount("remove", "SoftTargetInteract"), removedBefore, "  never removed by us")
+eq(WoW.tempCVars.SoftTargetIconInteract, "20", "  still the gamepad's after the session")
+eq(WoW.tempCount("remove", "SoftTargetInteractArc"), removedBefore, "  never removed by us")
 WoW.inputStyle = "throw"
 start()
-eq(F.state.held.SoftTargetInteract, nil, "an unreadable style: interact not set")
+eq(F.state.held.SoftTargetInteractArc, nil, "an unreadable style: interact not set")
 stop()
 WoW.tempCVars = {}
 
@@ -88,18 +97,18 @@ WoW.inputStyle = Enum.InputDeviceInterfaceType.Mkb
 start()
 local removes = WoW.tempCount("remove")
 WoW.inputStyle = Enum.InputDeviceInterfaceType.Gamepad
-WoW.tempCVars.SoftTargetInteract, WoW.tempCVars.SoftTargetInteractRange = "1", "20"   -- Blizzard's Init
+WoW.tempCVars.SoftTargetInteractArc, WoW.tempCVars.SoftTargetIconInteract = "1", "20"   -- Blizzard's Init
 WoW.fire("INPUT_DEVICE_INTERFACE_TRANSITION", 1, 0)
-eq(F.state.held.SoftTargetInteract, nil, "to gamepad mid-session: interact dropped")
+eq(F.state.held.SoftTargetInteractArc, nil, "to gamepad mid-session: interact dropped")
 eq(WoW.tempCount("remove"), removes, "  without removing anything")
 WoW.flushTimers(0)
-eq(WoW.tempCVars.SoftTargetInteract, "1", "  a frame later in gamepad style: the gamepad's stays")
+eq(WoW.tempCVars.SoftTargetInteractArc, "1", "  a frame later in gamepad style: the gamepad's stays")
 WoW.inputStyle = Enum.InputDeviceInterfaceType.Mkb
 for _, n in ipairs(INTERACT) do WoW.tempCVars[n] = nil end                             -- Blizzard's MKB Init
 WoW.fire("INPUT_DEVICE_INTERFACE_TRANSITION", 0, 1)
 WoW.flushTimers(0)
-eq(count(INTERACT), 5, "back to Mkb mid-session: the interact group applied again")
-eq(WoW.tempCVars.SoftTargetInteract, "3", "  ours")
+eq(count(INTERACT), 2, "back to Mkb mid-session: the interact group applied again")
+eq(WoW.tempCVars.SoftTargetInteractArc, "2", "  ours")
 stop()
 check(none(), "  and removed at the end")
 
@@ -121,34 +130,34 @@ eq(WoW.tempCVars.Sound_MusicVolume, nil, "  removed once B ends")
 -- Trace (b): an interact removal throws; the style becomes gamepad with no
 -- session; the regen removes nothing of the gamepad's.
 start()
-WoW.tempRemoveThrows.SoftTargetInteract = true
+WoW.tempRemoveThrows.SoftTargetInteractArc = true
 stop()
-check(F.state.held.SoftTargetInteract ~= nil, "an interact removal that throws: held")
-WoW.tempRemoveThrows.SoftTargetInteract = nil
+check(F.state.held.SoftTargetInteractArc ~= nil, "an interact removal that throws: held")
+WoW.tempRemoveThrows.SoftTargetInteractArc = nil
 WoW.inputStyle = Enum.InputDeviceInterfaceType.Gamepad
-WoW.tempCVars.SoftTargetInteract = "1"                                                   -- Blizzard's Init
+WoW.tempCVars.SoftTargetInteractArc = "1"                                                   -- Blizzard's Init
 WoW.fire("INPUT_DEVICE_INTERFACE_TRANSITION", 1, 0)
 WoW.flushTimers(0)
-removes = WoW.tempCount("remove", "SoftTargetInteract")
+removes = WoW.tempCount("remove", "SoftTargetInteractArc")
 WoW.fire("PLAYER_REGEN_ENABLED")
-eq(WoW.tempCount("remove", "SoftTargetInteract"), removes, "  the regen after a transition removes nothing")
-eq(WoW.tempCVars.SoftTargetInteract, "1", "  the gamepad's temp stays")
+eq(WoW.tempCount("remove", "SoftTargetInteractArc"), removes, "  the regen after a transition removes nothing")
+eq(WoW.tempCVars.SoftTargetInteractArc, "1", "  the gamepad's temp stays")
 -- The same, with the pearl off.
 WoW.inputStyle = Enum.InputDeviceInterfaceType.Mkb
 WoW.tempCVars = {}
 start()
-WoW.tempRemoveThrows.SoftTargetInteract = true
+WoW.tempRemoveThrows.SoftTargetInteractArc = true
 stop()
 P.Set("fishing", false)
-WoW.tempRemoveThrows.SoftTargetInteract = nil
+WoW.tempRemoveThrows.SoftTargetInteractArc = nil
 WoW.inputStyle = Enum.InputDeviceInterfaceType.Gamepad
-WoW.tempCVars.SoftTargetInteract = "1"
+WoW.tempCVars.SoftTargetInteractArc = "1"
 WoW.fire("INPUT_DEVICE_INTERFACE_TRANSITION", 1, 0)
 WoW.flushTimers(0)
-removes = WoW.tempCount("remove", "SoftTargetInteract")
+removes = WoW.tempCount("remove", "SoftTargetInteractArc")
 WoW.fire("PLAYER_REGEN_ENABLED")
-eq(WoW.tempCount("remove", "SoftTargetInteract"), removes, "  with the pearl off too")
-eq(WoW.tempCVars.SoftTargetInteract, "1", "  the gamepad's temp stays")
+eq(WoW.tempCount("remove", "SoftTargetInteractArc"), removes, "  with the pearl off too")
+eq(WoW.tempCVars.SoftTargetInteractArc, "1", "  the gamepad's temp stays")
 WoW.inputStyle = Enum.InputDeviceInterfaceType.Mkb
 WoW.tempCVars = {}
 P.Set("fishing", true)
@@ -238,7 +247,7 @@ WoW.inputStyle = Enum.InputDeviceInterfaceType.Gamepad
 newChat()
 SlashCmdList.GLASSPEARLS("fishing reset")
 eq(count(SOUNDS) + count(NAMES), 0, "reset: the sounds and names temps removed")
-eq(count(INTERACT), 5, "  in gamepad style the interact ones are left")
+eq(count(INTERACT), 2, "  in gamepad style the interact ones are left")
 check(chatHas("12 fishing setting"), "  and says how many")
 WoW.inputStyle = Enum.InputDeviceInterfaceType.Mkb
 start()

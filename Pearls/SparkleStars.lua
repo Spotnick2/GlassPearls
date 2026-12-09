@@ -24,13 +24,17 @@
 --                  the stars go off and on (no old kept)
 --   softActive     set while wanted: a reload isn't a turn-on
 --   softPending    first claims of this activation not run yet
+-- Two wanters share these claims (#198): the stars while on, and easy fishing
+-- during a cast (ST.Want), which needs the same three names at the same values
+-- and can't set the secure two as temps. Wanted = either; the on edge is the
+-- first wanter, the off edge the last one leaving, so neither releases what the
+-- other still uses (one record, under sparkle).
 -- Edges (no CVar access): on (wanted, softActive unset) and off. Every read and
 -- write happens in a pass, per name, right after a plain read; nothing writes
 -- from an event. Gates: no pass while unsettled (until SETTLE seconds after
 -- the first PLAYER_ENTERING_WORLD: the client's synced CVars arrive late,
--- NodeRadar measured) or logging out; a name in the gamepad UI or held as a
--- temp by easy fishing is masked (its saved value can't be read); combat
--- blocks writes, not judgments. A name already at ours is the player's: never
+-- NodeRadar measured) or logging out; a name in the gamepad UI is masked (its
+-- saved value can't be read); combat blocks writes, not judgments. A name already at ours is the player's: never
 -- claimed, never put back. NodeRadar claims the same names: whoever wrote one
 -- puts it back, and the other's stars may stop until switched off and on.
 -- At logout, best effort, ours is put back (the record kept, retained) so
@@ -45,8 +49,8 @@ local ST = {}
 GP.SparkleStars = ST
 
 ST.MODES = { "off", "quest", "all" }
--- The names easy fishing uses for the same CVars (Pearls/Fishing.lua), so its held table matches.
-ST.CVARS = { { "SoftTargetInteract", "3" }, { "SoftTargetInteractRange", "60" }, { "SoftTargetIconGameObject", "1" } }
+-- Shared with easy fishing (#198), which wants these exact values during a cast.
+ST.CVARS ={ { "SoftTargetInteract", "3" }, { "SoftTargetInteractRange", "60" }, { "SoftTargetIconGameObject", "1" } }
 ST.TICK = 0.5
 ST.SETTLE = 5
 ST.MEDIA = "Interface\\AddOns\\GlassPearls\\Media\\"
@@ -105,7 +109,21 @@ local function mkb()
     return how == "ok" and types ~= nil and s == types.Mkb
 end
 
-function ST.Wanted() return ST.Mode() ~= "off" end
+-- The other wanters of the claims (#198): who -> true.
+local wanters = {}
+
+-- The claims are wanted by the stars, or by another feature (easy fishing during a cast).
+function ST.Wanted() return ST.Mode() ~= "off" or next(wanters) ~= nil end
+
+-- Another feature wants the claims (true) or no longer does: one pass at once;
+-- its on edge leaves names pending, so the passes run until they are done.
+function ST.Want(who, on)
+    on = on == true or nil
+    if wanters[who] == on then return end
+    wanters[who] = on
+    ST.Update()
+end
+function ST.WantedBy(who) return wanters[who] == true end
 
 --------------------------------------------------------------------------------
 -- The CVars (#90)
@@ -138,16 +156,10 @@ local function store()
     return s
 end
 
-local function fishingHolds(name)
-    local F = GP.Fishing
-    return type(F) == "table" and type(F.state) == "table" and type(F.state.held) == "table"
-        and F.state.held[name] ~= nil
-end
-
 -- Why a name can't be judged now (its saved value hidden behind a temp), or nil.
+-- Easy fishing no longer holds temps of these names (#198): it wants the claims.
 local function masked(name)
     if not mkb() then return "the gamepad UI" end
-    if fishingHolds(name) then return "easy fishing" end
 end
 local function unsettled() return state.settleAt == nil or GetTime() < state.settleAt end
 
@@ -519,14 +531,26 @@ local WHAT = {
     cancelled = "changed since: yours stands",
 }
 
--- The CVars' lines for /gpearls sparkle.
+-- Why the settings wait now, or nil.
+local function waiting()
+    if state.loggingOut then return "logging out" end
+    if unsettled() then return "the login settling" end
+    if API.InCombat() then return "combat" end
+end
+
+-- The CVars' lines for /gpearls sparkle: the stars' heading, then the rows.
 function ST.Lines()
+    local wait = waiting()
+    local lines = { ("  Stars: %s%s%s."):format(ST.Mode(), wanters.fishing and "; easy fishing is using them" or "",
+        wait and (" (the settings wait: " .. wait .. ")") or "") }
+    for _, l in ipairs(ST.ClaimLines()) do lines[#lines + 1] = l end
+    return lines
+end
+
+-- One row per claimed CVar (shared with /gpearls fishing, #198).
+function ST.ClaimLines()
     local s = store() or { soft = {}, softPending = {} }
-    local wait
-    if state.loggingOut then wait = "logging out"
-    elseif unsettled() then wait = "the login settling"
-    elseif API.InCombat() then wait = "combat" end
-    local lines = { ("  Stars: %s%s."):format(ST.Mode(), wait and (" (the settings wait: " .. wait .. ")") or "") }
+    local lines = {}
     for _, c in ipairs(ST.CVARS) do
         local name = c[1]
         local parts = { ("%s now, %s wanted"):format(read(name) or "unreadable", c[2]) }
