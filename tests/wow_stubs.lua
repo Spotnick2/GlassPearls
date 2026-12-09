@@ -2912,6 +2912,35 @@ function WoW.tradeClose()
     WoW.units.NPC = nil
 end
 
+-- Mute noisy sounds (#200). MuteSoundFile / UnmuteSoundFile (the 71346 dump's _G walk; MuteProbe measured
+-- that they return nothing, and that a mute outlives /reload: WoW.muted is the client's, kept across a load)
+-- and C_PlayerInteractionManager.IsInteractingWithNpcOfType (71346 dump).
+--   WoW.muted[id]: muted in the client; WoW.muteCalls: "mute <id>" / "unmute <id>" in order;
+--   WoW.muteThrows[id] / WoW.unmuteThrows[id]: that call throws (true: every time; a number: that many times);
+--   WoW.interacting[type]: IsInteractingWithNpcOfType answers it (WoW.interactingThrows: it throws)
+WoW.muted, WoW.muteCalls, WoW.muteThrows, WoW.unmuteThrows, WoW.interacting = {}, {}, {}, {}, {}
+local function muteThrow(t, id)
+    local v = t[id]
+    if v == true then error("refused") end
+    if type(v) == "number" and v > 0 then t[id] = v - 1; error("refused") end
+end
+function MuteSoundFile(id)
+    table.insert(WoW.muteCalls, "mute " .. tostring(id))
+    muteThrow(WoW.muteThrows, id)
+    WoW.muted[id] = true
+end
+function UnmuteSoundFile(id)
+    table.insert(WoW.muteCalls, "unmute " .. tostring(id))
+    muteThrow(WoW.unmuteThrows, id)
+    WoW.muted[id] = nil
+end
+C_PlayerInteractionManager = {
+    IsInteractingWithNpcOfType = function(t)
+        if WoW.interactingThrows then error("refused") end
+        return WoW.interacting[t] == true
+    end,
+}
+
 -- Strict globals: any read of an undefined global is an error, except the
 -- addon's own globals that are legitimately nil before first assignment.
 -- LibStub: the embedded libraries' loaders read _G.LibStub before creating it.

@@ -90,6 +90,7 @@ Pearls\Camp.lua
 Pearls\LFGWho.lua
 Pearls\LFGLocations.lua
 Pearls\TradeBags.lua
+Pearls\Mute.lua
 Options.lua
 Minimap.lua
 GlassPearls.lua
