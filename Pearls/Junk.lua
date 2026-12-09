@@ -192,7 +192,12 @@ function J.Candidates()
         for slot = 1, numSlots(bag) do
             local s = Bags.Slot(bag, slot)
             local e = s and J.Judge(s, setItems)
-            if e then list[#list + 1] = e end
+            if e then
+                -- A single item is worth its bag tooltip's price (#161: damaged
+                -- gear sells for less); read here only, not by every Judge.
+                e.value = e.count == 1 and Bags.TooltipPrice(bag, slot) or e.value
+                list[#list + 1] = e
+            end
         end
     end
     table.sort(list, function(a, b)

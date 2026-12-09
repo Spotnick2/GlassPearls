@@ -29,11 +29,11 @@ local marks = GP.BagMarks.Marks("junkspot")
 local function shown(i) return marks[CF1.Items[i]] ~= nil and marks[CF1.Items[i]]:IsShown() end
 local function open() WoW.showBag(CF1, { { 0, 1 }, { 0, 2 }, { 0, 3 }, { 0, 4 }, { 5, 1 } }) end
 -- The tooltip for the button at index i, or another owner.
-local function tip(i, id, owner)
+local function tip(i, id, owner, lines)
     GameTooltip._lines = {}
     GameTooltip:SetOwner(owner or CF1.Items[i], "ANCHOR_RIGHT")
     for _, fn in ipairs(WoW.tooltipPostCalls[Enum.TooltipDataType.Item] or {}) do
-        fn(GameTooltip, { type = Enum.TooltipDataType.Item, id = id, lines = {} })
+        fn(GameTooltip, { type = Enum.TooltipDataType.Item, id = id, lines = lines or {} })
     end
     return table.concat(GameTooltip._lines, "|")
 end
@@ -54,6 +54,18 @@ eq(tip(2, 103), "", "  a white: no line")
 eq(tip(5, 109), "", "  bag 5, its data.id matching: no line")
 eq(tip(1, 999), "", "  data.id not the slot's: no line")
 eq(tip(1, 101, UIParent), "", "  an owner that isn't a bag button: no line")
+do  -- a single item: the price its own tooltip data shows (#161), the bag tooltip never asked
+    local sell = { { type = Enum.TooltipDataLineType.SellPrice, price = 4 } }
+    local real, reads = C_TooltipInfo.GetBagItem, 0
+    C_TooltipInfo.GetBagItem = function(...) reads = reads + 1; return real(...) end
+    check(tip(1, 101, nil, sell):find(": " .. GP.TrainingFrame.Money(15), 1, true), "a stack: its item-info price x count")
+    WoW.bags[0].items[1].count = 1
+    check(tip(1, 101, nil, sell):find(": " .. GP.TrainingFrame.Money(4), 1, true), "one damaged item: its tooltip's price")
+    check(tip(1, 101):find(": " .. GP.TrainingFrame.Money(5), 1, true), "  no price line: the item-info price")
+    WoW.bags[0].items[1].count = 3
+    C_TooltipInfo.GetBagItem = real
+    eq(reads, 0, "  the bag tooltip never asked again from inside the post-call")
+end
 
 -- Refreshed with the bags open, no bag update.
 J.List("sell", 103)

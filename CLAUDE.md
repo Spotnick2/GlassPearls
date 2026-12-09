@@ -137,7 +137,8 @@ order) and before the options window and bootstrap.
 - **`Core\Bags.lua`**: bag facts for any pearl. `Slot`, `Snapshot`, `Fits(itemID, qty, snap)` →
   true / false / **nil when it can't be told** (GlassMail's measured room rules: a partial stack is
   room, a matching specialty bag takes its family, bags 0-4), `FreeGeneral`, `SetItems`,
-  `ItemFacts`, `Eligible(slot, opts)` and `Candidates(opts)`: what may be destroyed, on **known data
+  `ItemFacts`, `SellPriceLine(tooltipData)` / `TooltipPrice(bag, slot)` (the tooltip's sell price, a
+  plain whole number above 0, else nil; #161), `Eligible(slot, opts)` and `Candidates(opts)`: what may be destroyed, on **known data
   only** (anything uncached, unread or secret makes a stack ineligible), cheapest first by
   `sellPrice × stackCount`, greys first when asked; `opts.uses` (#101) lets a white consumable or
   item with a use through, never a companion or mount (`NEVER_USES`) or an unread subclass. `Snapshot(true)` is **strict** for an automatic
@@ -158,7 +159,12 @@ order) and before the options window and bootstrap.
   default). Junk, on known data only (bags 0-4): greys with a price, and the sell list (sync set
   `junk.sell`) up to rare. Never: the keep list (`junk.keep`), quest items, tools, equipment-set
   items, the Hearthstone, refundable purchases (`C_Item.CanBeRefunded`, even listed); the grey rule
-  skips unbound grey gear and greys with a use. At `MERCHANT_SHOW` (+0.2 s; Shift skips the visit;
+  skips unbound grey gear and greys with a use. A single item's value (the order, the preview) is its bag
+  tooltip's sell price, read by `J.Candidates` only (`Bags.TooltipPrice`), never by `Judge` (the marks
+  and the re-read before a sale); a stack's, an unreadable one's or a 0 the item-info price × count;
+  measured 71309 (#161), at a merchant: boots at 24/30 durability, item-info 121, tooltip 109, the
+  sale +109; 0 durability and the line away from a merchant unmeasured (Blizzard's rule has no
+  merchant condition). At `MERCHANT_SHOW` (+0.2 s; Shift skips the visit;
   never in combat): cheapest first, **one sale in flight**, each re-read just before (the pearl on,
   the visit still current, `autoSell` still on, same GUID, ID, count, link, a lock read as unlocked,
   still junk) and confirmed after (slot empty or holding another GUID, or the buyback page grew with
@@ -281,7 +287,8 @@ order) and before the options window and bootstrap.
   it sells (`junk` on and its `autoSell`), only bags 0-4, by `Junk.Judge` alone (the equipment-set snapshot
   once per pass). A coin (`Core\BagMarks.lua`'s kind `junkspot`) and a tooltip line, only for a bag button
   owner whose slot holds `data.id` ("Eligible for automatic sale: value" / "Kept: on your keep list"; a visit
-  can still leave an eligible stack). Refreshed by the sell and keep sets' `SettingsSync.OnSetChanged`, Junk's
+  can still leave an eligible stack; a single item's value is the post-call's own data's sell price,
+  `Bags.SellPriceLine`, never a second tooltip read, #161). Refreshed by the sell and keep sets' `SettingsSync.OnSetChanged`, Junk's
   `onSettingChanged`, `Enable` and `Disable`, `MERCHANT_CLOSED`, `EQUIPMENT_SETS_CHANGED` and
   `ITEM_LOCK_CHANGED` (Blizzard's lock handler never runs `UpdateItems`). Each refresh while on first installs the hooks its `show` needs, once each, so a seller switched on later gets them. Unmeasured until day one.
 - **`Core\AuraAlert.lua`**: what the aura-alert pearls share (#21). `AA.Read(id)`: one player aura by
@@ -875,8 +882,10 @@ order) and before the options window and bootstrap.
   whole stack (link and value included) and its role (`BF.ArmedFor`). Unmeasured until day one: the
   delete and the loot path (probe).
 - **`Data\Landmarks.lua`**: **generated** by `Tools\gen_landmarks.py` (never edit it): dungeon and
-  raid entrances (doors shared by several are one entry), boat, zeppelin and tram stops, zone level
-  ranges, and every zone map ID. Sources: the client's tables (`References\Forever\db`: AreaTrigger,
+  raid entrances (doors shared by several are one entry), boat, zeppelin, skyboat (Zephras Isle's, kind
+  `skyboat`, #180) and tram stops, zone level ranges, and every zone map ID. The five Forever dungeons
+  new since 70532 (#158) have no client trigger near their door: their spots are the pins Wowhead's
+  dungeon guides label "Dungeon Entrance" (`hand`). Sources: the client's tables (`References\Forever\db`: AreaTrigger,
   TaxiPath / TaxiPathNode, TaxiNodes, UiMap*, LFGDungeons) where they have the answer, `Tools\landmarks\*.csv`
   (our verified list, with a confidence per entrance) otherwise. Dungeon and raid levels are the
   client's group finder's (#160): GroupFinderActivity's MinLevel and MaxLevelSuggestion for the

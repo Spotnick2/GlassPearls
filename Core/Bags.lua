@@ -207,6 +207,41 @@ function Bags.ItemFacts(itemID)
              level = type(level) == "number" and level or nil }
 end
 
+-- The sell price an item's tooltip data shows (#161: a damaged item sells for
+-- less than its item-info price; measured 71309, the sale paid the tooltip's;
+-- Blizzard's TooltipDataRules.SellPrice shows `price`), or nil when there is no
+-- such line or any part of it can't be read plainly as a whole number above 0
+-- (a 0 is left to the item-info price: a broken item's sale is unmeasured).
+function Bags.SellPriceLine(data)
+    local kinds = Enum and Enum.TooltipDataLineType
+    local kind = kinds and kinds.SellPrice
+    if type(kind) ~= "number" then return nil end
+    local ok, price = pcall(function()
+        if API.IsSecret(data) or type(data) ~= "table" then return nil end
+        local lines = data.lines
+        if API.IsSecret(lines) or type(lines) ~= "table" then return nil end
+        for _, line in ipairs(lines) do
+            if API.IsSecret(line) or type(line) ~= "table" then return nil end
+            local t = line.type
+            if API.IsSecret(t) then return nil end
+            if t == kind then
+                local p = line.price
+                if API.IsSecret(p) or type(p) ~= "number" or p <= 0 or p ~= math.floor(p) then return nil end
+                return p
+            end
+        end
+    end)
+    if ok then return price end
+end
+
+-- The same, for a bag slot: its bag tooltip's data (C_TooltipInfo.GetBagItem).
+function Bags.TooltipPrice(bag, slot)
+    local TI = rawget(_G, "C_TooltipInfo")
+    if not (TI and type(TI.GetBagItem) == "function") then return nil end
+    local ok, data = pcall(TI.GetBagItem, bag, slot)
+    if ok then return Bags.SellPriceLine(data) end
+end
+
 -- Does the item have a use spell? true, false, or nil when it can't be told.
 local function hasUse(itemID)
     local ok, spellName, spellID = pcall(C_Item.GetItemSpell, itemID)

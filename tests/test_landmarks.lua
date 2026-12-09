@@ -91,6 +91,13 @@ WoW.player.faction = "Horde"
 check(not text(LM.TooltipLines(dock("Orgrimmar", "zeppelin"))):find("only", 1, true), "as Horde: not marked")
 WoW.player.faction = "Alliance"
 check(not text(LM.TooltipLines(dock("Ratchet"))):find("only", 1, true), "a neutral ship isn't marked")
+local sky = text(LM.TooltipLines(dock("Dalaran", "skyboat")))
+check(sky:find("Skyboat", 1, true) and sky:find("Valanaar", 1, true), "a skyboat (#180): its kind and Valanaar")
+check(not sky:find("only", 1, true), "  both sides: not marked")
+-- Every kind the data uses has an icon and a label.
+for _, t in ipairs(D.transports) do
+    check(LM.ICONS[t.kind] and LM.KIND_LABEL[t.kind], t.name .. " (" .. t.kind .. "): an icon and a label")
+end
 check(text(LM.TooltipLines(dock("Ironforge", "tram"))):find("Deeprun Tram", 1, true), "the tram")
 -- On the frame: GameTooltip.
 wcall.icon:GetScript("OnEnter")(wcall.icon)
