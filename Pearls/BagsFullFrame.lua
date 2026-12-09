@@ -19,6 +19,9 @@
 -- Esc closes it (#155, UISpecialFrames), the same as the X: a hide that isn't
 -- ours (Frame.Hide) and leaves it not shown dismisses this loot or make-room
 -- session. A hidden parent (Alt-Z) leaves it shown, so it dismisses nothing.
+-- Blizzard's CloseAllWindows hides it too (Esc's route, and also death, a
+-- loading screen, loss of control, a top-level panel shown): that counts as
+-- closed for this session as well; the next loot window or error brings it back.
 
 GlassPearls = GlassPearls or {}
 local GP = GlassPearls

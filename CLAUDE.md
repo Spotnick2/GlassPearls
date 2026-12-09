@@ -848,11 +848,14 @@ order) and before the options window and bootstrap.
 - **`Pearls\JunkFrame.lua`**: its Configuration Panel (four switches, the two repair choices, the
   sell and keep lists).
 - **`Pearls\BagsFull.lua`**: the bags-full helper (#6, pearl `bagsfull`, on by default). Shows when a
-  loot row really doesn't fit, or after a full-bags error with no loot window ("make room"), except within
-  `SHARD_SECONDS` (16) of the player's own Drain Soul (`UNIT_SPELLCAST_SUCCEEDED` / `_CHANNEL_START` / `_STOP`,
-  a plain ID of its rank group from `Data\SpellRanks.lua`; #154: the shard a kill makes, unmeasured). Loot worth
-  no more than the cheapest offered stack is "not worth it" (#153: a tie gains nothing). Esc closes it as the X
-  does (#155: `UISpecialFrames`; a hide that isn't `Frame.Hide` and leaves it not shown dismisses; Alt-Z doesn't).
+  loot row really doesn't fit, or after a full-bags error with no loot window ("make room"), except while
+  the player channels Drain Soul (`UNIT_SPELLCAST_CHANNEL_START` with a plain ID of its rank group in
+  `Data\SpellRanks.lua` or the client's two other spells of that name; at most `CHANNEL_MAX`, 16 s) and
+  `SHARD_GRACE` (2) s after that channel's stop (#154: the shard a kill makes; when its error comes is
+  unmeasured); a full-bags error then changes nothing, a loot window's dismissal included. Loot worth no more
+  than the cheapest offered stack is "not worth it" (#153: a tie gains nothing). Esc closes it as the X does
+  (#155: `UISpecialFrames`; a hide that isn't `Frame.Hide` and leaves it not shown dismisses, so Blizzard's
+  `CloseAllWindows` on death, a loading screen or loss of control does too; Alt-Z doesn't).
   Offers grey (default) or grey and white items, never quest items, tools, equipment-set items,
   containers, reagents, ammunition, recipes, quivers, keys, fishing poles, white consumables or
   white items with a use, nor the never-suggest list (the sync set `bagsfull.keep`). The action runs

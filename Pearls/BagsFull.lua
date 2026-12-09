@@ -9,9 +9,9 @@
 -- coalesced re-evaluation per frame. Hidden on LOOT_CLOSED (except make-room),
 -- when room appears, and in combat (back afterwards if still relevant). Closed
 -- by the player (the X or Esc, #155), it stays quiet until the next loot window
--- or error. A full-bags error within SHARD_SECONDS of the player's Drain Soul
--- (#154: the shard it makes on a kill) with no loot window is ignored: there is
--- no loot to make room for. Loot worth no more than the cheapest offered stack
+-- or error. A full-bags error while the player channels Drain Soul, or within
+-- SHARD_GRACE seconds of the channel's end (#154: the shard a kill makes),
+-- changes nothing: there is no loot to make room for. Loot worth no more than the cheapest offered stack
 -- is "not worth it" (#153: a tie gains nothing).
 --
 -- The action runs inside our own button's click, a hardware event: the delete
@@ -47,11 +47,16 @@ BF.KEEP = "bagsfull.keep"           -- the never-suggest list, a sync set
 BF.ARM_SECONDS = 3
 BF.PENDING_SECONDS = 2
 BF.MAKE_ROOM_SECONDS = 60
--- Drain Soul (#154): rank 1's ID; its ranks are Data/SpellRanks.lua's group.
--- The window runs from the channel's start, success or stop: its 15 s and 1 more.
+-- Drain Soul (#154): rank 1's ID, whose ranks are Data/SpellRanks.lua's group,
+-- and the client's two other spells of that name, with no class (SpellName,
+-- 71309). The quiet window: the channel (at most CHANNEL_MAX s, its 15 and 1
+-- more, should its stop never come) and SHARD_GRACE s after any channel stop
+-- of the player's while it ran. Unmeasured: when the shard's error comes.
 BF.DRAIN_SOUL = 1120
-BF.SHARD_SECONDS = 16
-BF.CAST_EVENTS = { "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP" }
+BF.DRAIN_SOUL_OTHER = { 1284382, 1326042 }
+BF.CHANNEL_MAX = 16
+BF.SHARD_GRACE = 2
+BF.CAST_EVENTS = { "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP" }
 -- UI error names (GetGameMessageInfo) that mean "no room". Blizzard's own
 -- loot frame compares the text with ERR_INV_FULL (LootFrame.lua:192), the
 -- fallback here; the names actually sent are on the day-one list.
@@ -66,7 +71,8 @@ local state = {
     pending = nil,              -- { bag, slot, id, lootSlot, lootLink }, cleared by LOOT_CLOSED
     armed = nil,                -- { key, at }
     combatWait = false,
-    shardAt = nil,              -- GetTime() of the player's last Drain Soul event (#154)
+    drainAt = nil,              -- GetTime() a Drain Soul channel of the player's started, until it stops (#154)
+    shardAt = nil,              -- GetTime() that channel stopped
     choice = { loot = nil, index = 1, anyway = false, alt = false },   -- alt: the player picked the alternative
 }
 BF.state = state
@@ -443,7 +449,7 @@ events:SetScript("OnEvent", function(_, event, a1, a2)
         lootPending()
         soon()
     elseif event == "UI_ERROR_MESSAGE" then
-        if isFullError(a1, a2) and not (not state.lootOpen and BF.ShardError()) then
+        if isFullError(a1, a2) and not BF.ShardError() then
             if not state.lootOpen then state.makeRoom = { at = clock() } end
             state.dismissed = nil
             soon()
@@ -480,18 +486,26 @@ local function drainSoulIDs()
     local group = r and data.groups and data.groups[r[1]]
     drainSoul = {}
     for _, id in ipairs(group or { BF.DRAIN_SOUL }) do drainSoul[id] = true end
+    for _, id in ipairs(BF.DRAIN_SOUL_OTHER) do drainSoul[id] = true end
     return drainSoul
 end
 
 -- A full-bags error now may be a Drain Soul shard's (#154).
 function BF.ShardError()
-    return state.shardAt ~= nil and clock() - state.shardAt <= BF.SHARD_SECONDS
+    local now = clock()
+    return (state.drainAt ~= nil and now - state.drainAt <= BF.CHANNEL_MAX)
+        or (state.shardAt ~= nil and now - state.shardAt <= BF.SHARD_GRACE)
 end
 
-casts:SetScript("OnEvent", function(_, _, unit, _, spellID)
+-- A start needs a plain Drain Soul ID; any stop of the player's ends a channel
+-- we saw start (its ID isn't needed: one channel at a time).
+casts:SetScript("OnEvent", function(_, event, unit, _, spellID)
     if API.IsSecret(unit) or unit ~= "player" then return end
-    if API.IsSecret(spellID) or type(spellID) ~= "number" then return end
-    if drainSoulIDs()[spellID] then state.shardAt = clock() end
+    if event == "UNIT_SPELLCAST_CHANNEL_STOP" then
+        if state.drainAt then state.drainAt, state.shardAt = nil, clock() end
+    elseif not API.IsSecret(spellID) and type(spellID) == "number" and drainSoulIDs()[spellID] then
+        state.drainAt = clock()
+    end
 end)
 
 local function enable()
@@ -505,7 +519,7 @@ end
 local function disable()
     events:UnregisterAllEvents()
     casts:UnregisterAllEvents()
-    state.pending, state.armed, state.makeRoom, state.shardAt = nil, nil, nil, nil
+    state.pending, state.armed, state.makeRoom, state.drainAt, state.shardAt = nil, nil, nil, nil, nil
     GP.BagsFullFrame.Hide()
 end
 
@@ -557,7 +571,8 @@ GP.Pearls.Register({
 BF._test = {
     events = events, casts = casts, state = state,
     reset = function()
-        state.lootOpen, state.session, state.dismissed, state.makeRoom, state.shardAt = false, 0, nil, nil, nil
+        state.lootOpen, state.session, state.dismissed, state.makeRoom = false, 0, nil, nil
+        state.drainAt, state.shardAt = nil, nil
         state.byHand, state.pending, state.armed, state.combatWait = false, nil, nil, false
         state.choice = { loot = nil, index = 1, anyway = false, alt = false }
         dirty, forbidden = false, false

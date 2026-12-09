@@ -178,37 +178,58 @@ WoW.fire("BAG_UPDATE_DELAYED"); tick()
 check(not Frame.IsShown(), "  and it ends after " .. BF.MAKE_ROOM_SECONDS .. " s")
 
 -- Drain Soul (#154): its shard on a kill raises the same error, with no loot.
-local function drainThenError(unit, spellID, wait)
-    BF.Dismiss(); tick()
-    WoW.fire("UNIT_SPELLCAST_SUCCEEDED", unit, "Cast-1", spellID)
-    WoW.now = WoW.now + (wait or 3)
+-- Quiet while the player channels it and SHARD_GRACE s after the channel stops.
+local function channel(unit, spellID) WoW.fire("UNIT_SPELLCAST_CHANNEL_START", unit, "Cast-1", spellID) end
+local function stop() WoW.fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "Cast-1", nil) end   -- the stop's ID unneeded
+local function errorShows(wait)
+    WoW.now = WoW.now + (wait or 0)
     WoW.fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
     tick()
-    return Frame.IsShown()
+    local shown = Frame.IsShown()
+    BF.Dismiss(); tick()
+    return shown
 end
-check(not drainThenError("player", 1120), "a full-bags error 3 s after Drain Soul: no make-room")
-check(not drainThenError("player", 11675), "  its rank 4 too")
-check(not drainThenError("player", 1120, BF.SHARD_SECONDS), "  still at " .. BF.SHARD_SECONDS .. " s")
-check(drainThenError("player", 1120, BF.SHARD_SECONDS + 4), "  " .. BF.SHARD_SECONDS + 4 .. " s later: make-room again")
-check(drainThenError("player", 689), "  after another spell (Drain Life): make-room")
-check(drainThenError("party1", 1120), "  someone else's Drain Soul: make-room")
-check(drainThenError("player", WoW.Secret("spell")), "  an unreadable spell: make-room")
 BF.Dismiss(); tick()
-WoW.fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "Cast-1", 8289)
-WoW.now = WoW.now + 5
-WoW.fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
-tick()
-check(not Frame.IsShown(), "  the channel's stop counts too")
-WoW.fire("UNIT_SPELLCAST_CHANNEL_START", "player", "Cast-1", 8288)
+channel("player", 1120)
+check(not errorShows(3), "during a Drain Soul channel: no make-room")
+stop()
+check(not errorShows(BF.SHARD_GRACE), "  " .. BF.SHARD_GRACE .. " s after its stop: still none")
+check(errorShows(1), "  a second more: make-room again")
+channel("player", 11675)
+check(not errorShows(1), "  rank 4 too")
+stop()
+WoW.now = WoW.now + 10
+channel("player", 1326042)
+check(not errorShows(1), "  the client's other Drain Soul too")
+stop()
+WoW.now = WoW.now + 10
+channel("player", 689)
+check(errorShows(1), "  another channel (Drain Life): make-room")
+stop()
+check(errorShows(1), "  and its stop opens no grace")
+channel("party1", 1120)
+check(errorShows(1), "  someone else's Drain Soul: make-room")
+channel("player", WoW.Secret("spell"))
+check(errorShows(1), "  an unreadable spell: make-room")
+channel("player", 1120)
+check(not errorShows(BF.CHANNEL_MAX), "  a channel whose stop never comes: quiet up to " .. BF.CHANNEL_MAX .. " s")
+check(errorShows(1), "  then make-room again")
+stop()
+WoW.now = WoW.now + 10
+-- With a loot window open: a shard's error doesn't bring back a dismissed helper.
 WoW.openLoot({ { id = 10, qty = 1 } })
 tick()
-check(Frame.IsShown() and BF.view.mode == "loot", "  loot that doesn't fit still shows, Drain Soul or not")
 BF.Dismiss(); tick()
+channel("player", 1120)
 WoW.fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
 tick()
-check(Frame.IsShown(), "  a full-bags error with the loot window open brings it back, Drain Soul or not")
+check(not Frame.IsShown(), "  a dismissed loot window stays quiet through a shard's error")
+stop()
+WoW.now = WoW.now + BF.SHARD_GRACE + 1
+WoW.fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
+tick()
+check(Frame.IsShown() and BF.view.mode == "loot", "  a full-bags error after it brings it back, as before")
 WoW.closeLoot(); tick()
-WoW.now = WoW.now + BF.SHARD_SECONDS + 1
 
 -- Combat: hidden, and back after it if still relevant.
 WoW.openLoot({ { id = 10, qty = 1 } })
