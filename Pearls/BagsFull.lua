@@ -8,7 +8,11 @@
 -- with no loot window open ("make room": destroy only, then loot again). One
 -- coalesced re-evaluation per frame. Hidden on LOOT_CLOSED (except make-room),
 -- when room appears, and in combat (back afterwards if still relevant). Closed
--- by the player, it stays quiet until the next loot window or error.
+-- by the player (the X or Esc, #155), it stays quiet until the next loot window
+-- or error. A full-bags error within SHARD_SECONDS of the player's Drain Soul
+-- (#154: the shard it makes on a kill) with no loot window is ignored: there is
+-- no loot to make room for. Loot worth no more than the cheapest offered stack
+-- is "not worth it" (#153: a tie gains nothing).
 --
 -- The action runs inside our own button's click, a hardware event: the delete
 -- path is unmeasured until 2026-11-04. DeleteCursorItem is flagged
@@ -43,12 +47,18 @@ BF.KEEP = "bagsfull.keep"           -- the never-suggest list, a sync set
 BF.ARM_SECONDS = 3
 BF.PENDING_SECONDS = 2
 BF.MAKE_ROOM_SECONDS = 60
+-- Drain Soul (#154): rank 1's ID; its ranks are Data/SpellRanks.lua's group.
+-- The window runs from the channel's start, success or stop: its 15 s and 1 more.
+BF.DRAIN_SOUL = 1120
+BF.SHARD_SECONDS = 16
+BF.CAST_EVENTS = { "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP" }
 -- UI error names (GetGameMessageInfo) that mean "no room". Blizzard's own
 -- loot frame compares the text with ERR_INV_FULL (LootFrame.lua:192), the
 -- fallback here; the names actually sent are on the day-one list.
 BF.FULL_ERRORS = { ERR_INV_FULL = true }
 
 local events = CreateFrame("Frame")
+local casts = CreateFrame("Frame")   -- the player's own casts, for Drain Soul (#154)
 local state = {
     lootOpen = false, session = 0, dismissed = nil,
     makeRoom = nil,             -- { at = GetTime() } after a full-bags error with no loot window
@@ -56,6 +66,7 @@ local state = {
     pending = nil,              -- { bag, slot, id, lootSlot, lootLink }, cleared by LOOT_CLOSED
     armed = nil,                -- { key, at }
     combatWait = false,
+    shardAt = nil,              -- GetTime() of the player's last Drain Soul event (#154)
     choice = { loot = nil, index = 1, anyway = false, alt = false },   -- alt: the player picked the alternative
 }
 BF.state = state
@@ -130,7 +141,7 @@ end
 --   { mode = "loot" | "room", rows = rows needing room, target, targetIndex,
 --     candidates, alternative, candidate (the one shown), usingAlt (it is the
 --     alternative), back (while it is: the usual one a toggle returns to),
---     notWorth (loot worth less than every offered stack), byHand }
+--     notWorth (loot worth no more than every offered stack, #153), byHand }
 function BF.Decide()
     if not GP.Pearls.IsLive(BF.KEY) or not GP.Pearls.IsOn(BF.KEY) then return nil end
     if API.InCombat() then
@@ -183,7 +194,7 @@ function BF.Decide()
     local cheapest = alt or first
     local t = view.target
     view.notWorth = t ~= nil and cheapest ~= nil and not t.mustTake and t.value ~= nil
-        and t.value < cheapest.value and not state.choice.anyway
+        and t.value <= cheapest.value and not state.choice.anyway
     if state.choice.index > #view.candidates then state.choice.index = 1 end
     if alt and (first == nil or state.choice.alt) then
         view.candidate, view.usingAlt = alt, true
@@ -432,7 +443,7 @@ events:SetScript("OnEvent", function(_, event, a1, a2)
         lootPending()
         soon()
     elseif event == "UI_ERROR_MESSAGE" then
-        if isFullError(a1, a2) then
+        if isFullError(a1, a2) and not (not state.lootOpen and BF.ShardError()) then
             if not state.lootOpen then state.makeRoom = { at = clock() } end
             state.dismissed = nil
             soon()
@@ -460,13 +471,41 @@ end)
 --------------------------------------------------------------------------------
 -- The pearl.
 
+-- Drain Soul's ranks, from the generated rank data (rank 1 alone without it).
+local drainSoul
+local function drainSoulIDs()
+    if drainSoul then return drainSoul end
+    local data = GP.SpellRankData
+    local r = data and data.ranks and data.ranks[BF.DRAIN_SOUL]
+    local group = r and data.groups and data.groups[r[1]]
+    drainSoul = {}
+    for _, id in ipairs(group or { BF.DRAIN_SOUL }) do drainSoul[id] = true end
+    return drainSoul
+end
+
+-- A full-bags error now may be a Drain Soul shard's (#154).
+function BF.ShardError()
+    return state.shardAt ~= nil and clock() - state.shardAt <= BF.SHARD_SECONDS
+end
+
+casts:SetScript("OnEvent", function(_, _, unit, _, spellID)
+    if API.IsSecret(unit) or unit ~= "player" then return end
+    if API.IsSecret(spellID) or type(spellID) ~= "number" then return end
+    if drainSoulIDs()[spellID] then state.shardAt = clock() end
+end)
+
 local function enable()
     API.RegisterEvents(events, EVENTS)
+    for _, e in ipairs(BF.CAST_EVENTS) do
+        local ok, registered = pcall(casts.RegisterUnitEvent, casts, e, "player")
+        if not ok or registered == false then API.Fail("pearl bagsfull " .. e, ok and "refused" or registered) end
+    end
 end
 
 local function disable()
     events:UnregisterAllEvents()
-    state.pending, state.armed, state.makeRoom = nil, nil, nil
+    casts:UnregisterAllEvents()
+    state.pending, state.armed, state.makeRoom, state.shardAt = nil, nil, nil, nil
     GP.BagsFullFrame.Hide()
 end
 
@@ -516,9 +555,9 @@ GP.Pearls.Register({
 })
 
 BF._test = {
-    events = events, state = state,
+    events = events, casts = casts, state = state,
     reset = function()
-        state.lootOpen, state.session, state.dismissed, state.makeRoom = false, 0, nil, nil
+        state.lootOpen, state.session, state.dismissed, state.makeRoom, state.shardAt = false, 0, nil, nil, nil
         state.byHand, state.pending, state.armed, state.combatWait = false, nil, nil, false
         state.choice = { loot = nil, index = 1, anyway = false, alt = false }
         dirty, forbidden = false, false

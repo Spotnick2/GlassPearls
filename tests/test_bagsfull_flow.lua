@@ -20,6 +20,8 @@ for id, it in pairs({
     [11] = { name = "Wolf Pelt", price = 25, quality = 1, maxStack = 10, classID = 7 },
     [12] = { name = "Quest Tusk", price = 0, quality = 1, maxStack = 1, classID = 12 },
     [13] = { name = "Cheap Tooth", price = 1, quality = 0, maxStack = 1 },
+    [14] = { name = "Even Tooth", price = 30, quality = 0, maxStack = 1 },
+    [15] = { name = "Better Tooth", price = 31, quality = 0, maxStack = 1 },
 }) do WoW.items[id] = it end
 local function fullBags()
     WoW.bags[0] = { size = 4, items = { [1] = { id = 1 }, [2] = { id = 2 }, [3] = { id = 3, count = 20 }, [4] = { id = 1 } } }
@@ -104,6 +106,14 @@ BF.ChooseAnyway()
 check(not BF.view.notWorth, "'Choose anyway' offers the candidates again")
 eq(BF.view.candidate.id, 2, "  the Old Boot")
 WoW.closeLoot(); tick()
+WoW.openLoot({ { id = 14, qty = 1 } })   -- 30c, as much as the cheapest boot
+tick()
+check(BF.view.notWorth, "loot worth exactly the cheapest: not worth it (#153)")
+WoW.closeLoot(); tick()
+WoW.openLoot({ { id = 15, qty = 1 } })   -- 31c
+tick()
+check(not BF.view.notWorth, "  one copper more: worth it")
+WoW.closeLoot(); tick()
 WoW.items[13] = { name = "Quest Tooth", price = 1, quality = 0, maxStack = 1 }
 WoW.openLoot({ { id = 13, qty = 1, isQuest = true } })
 tick()
@@ -122,7 +132,27 @@ WoW.closeLoot(); tick()
 WoW.openLoot({ { id = 10, qty = 1 } })
 tick()
 check(Frame.IsShown(), "  the next loot window prompts again")
+-- Esc (#155): in UISpecialFrames; its hide is the X.
+local win = Frame._test.frame()
+local listed = false
+for _, name in ipairs(UISpecialFrames) do if name == Frame.NAME then listed = true end end
+check(listed, "Esc closes it: listed in UISpecialFrames")
+win:Hide()   -- what Esc does (CloseSpecialWindows)
+eq(BF.state.dismissed, BF.state.session, "  Esc dismisses this loot window")
+WoW.fire("LOOT_SLOT_CHANGED", 1); tick()
+check(not Frame.IsShown(), "  and it stays quiet in it")
 WoW.closeLoot(); tick()
+WoW.openLoot({ { id = 10, qty = 1 } })
+tick()
+check(Frame.IsShown(), "  the next loot window prompts again")
+WoW.fire("LOOT_SLOT_CHANGED", 1); tick()
+check(Frame.IsShown() and BF.state.dismissed ~= BF.state.session, "  our own hides and re-shows dismiss nothing")
+UIParent:Hide()   -- Alt-Z: the window is no longer visible, but still shown
+UIParent:Show()
+check(BF.state.dismissed ~= BF.state.session and win:IsShown(), "  hiding the whole UI dismisses nothing")
+local session = BF.state.session
+WoW.closeLoot(); tick()
+check(BF.state.dismissed ~= session, "  nor does the loot window closing (our own hide)")
 
 -- Make room: a full-bags error with no loot window (a node, a quest object).
 WoW.fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
@@ -146,6 +176,39 @@ tick()
 WoW.now = (WoW.now or 0) + BF.MAKE_ROOM_SECONDS + 1
 WoW.fire("BAG_UPDATE_DELAYED"); tick()
 check(not Frame.IsShown(), "  and it ends after " .. BF.MAKE_ROOM_SECONDS .. " s")
+
+-- Drain Soul (#154): its shard on a kill raises the same error, with no loot.
+local function drainThenError(unit, spellID, wait)
+    BF.Dismiss(); tick()
+    WoW.fire("UNIT_SPELLCAST_SUCCEEDED", unit, "Cast-1", spellID)
+    WoW.now = WoW.now + (wait or 3)
+    WoW.fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
+    tick()
+    return Frame.IsShown()
+end
+check(not drainThenError("player", 1120), "a full-bags error 3 s after Drain Soul: no make-room")
+check(not drainThenError("player", 11675), "  its rank 4 too")
+check(not drainThenError("player", 1120, BF.SHARD_SECONDS), "  still at " .. BF.SHARD_SECONDS .. " s")
+check(drainThenError("player", 1120, BF.SHARD_SECONDS + 4), "  " .. BF.SHARD_SECONDS + 4 .. " s later: make-room again")
+check(drainThenError("player", 689), "  after another spell (Drain Life): make-room")
+check(drainThenError("party1", 1120), "  someone else's Drain Soul: make-room")
+check(drainThenError("player", WoW.Secret("spell")), "  an unreadable spell: make-room")
+BF.Dismiss(); tick()
+WoW.fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "Cast-1", 8289)
+WoW.now = WoW.now + 5
+WoW.fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
+tick()
+check(not Frame.IsShown(), "  the channel's stop counts too")
+WoW.fire("UNIT_SPELLCAST_CHANNEL_START", "player", "Cast-1", 8288)
+WoW.openLoot({ { id = 10, qty = 1 } })
+tick()
+check(Frame.IsShown() and BF.view.mode == "loot", "  loot that doesn't fit still shows, Drain Soul or not")
+BF.Dismiss(); tick()
+WoW.fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
+tick()
+check(Frame.IsShown(), "  a full-bags error with the loot window open brings it back, Drain Soul or not")
+WoW.closeLoot(); tick()
+WoW.now = WoW.now + BF.SHARD_SECONDS + 1
 
 -- Combat: hidden, and back after it if still relevant.
 WoW.openLoot({ { id = 10, qty = 1 } })

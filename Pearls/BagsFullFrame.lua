@@ -15,6 +15,10 @@
 -- Layout from the top (#101): cards 56-142, the row 146-166 when shown, the
 -- net line 6 px under the row or the cards, the button 8 px under that, a
 -- 12 px margin. The height is set, never added to, on every show.
+--
+-- Esc closes it (#155, UISpecialFrames), the same as the X: a hide that isn't
+-- ours (Frame.Hide) and leaves it not shown dismisses this loot or make-room
+-- session. A hidden parent (Alt-Z) leaves it shown, so it dismisses nothing.
 
 GlassPearls = GlassPearls or {}
 local GP = GlassPearls
@@ -41,6 +45,7 @@ local ARROW = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up"
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 
 local f   -- built on first show
+local hiding = false   -- inside Frame.Hide: our own hide, not the player's
 
 local function BF() return GP.BagsFull end
 local function money(v) return C_CurrencyInfo.GetCoinTextureString(v) end
@@ -166,6 +171,10 @@ local function build()
         end
     end)
     f:Hide()
+    f:SetScript("OnHide", function(self)
+        if not hiding and not self:IsShown() then BF().Dismiss() end
+    end)
+    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, Frame.NAME) end
     GP.Theme.Window(f, { header = 44 })
 
     f.alert = f:CreateTexture(nil, "ARTWORK")
@@ -304,7 +313,7 @@ function Frame.Show(view)
     elseif view.mode == "room" then
         f.sub:SetText("Destroy a low-value item, then loot again.")
     elseif view.notWorth then
-        f.sub:SetText("This loot is worth less than anything in your bags.")
+        f.sub:SetText("This loot isn't worth more than anything in your bags.")
     else
         f.sub:SetText("Destroy a low-value item to loot.")
     end
@@ -315,7 +324,7 @@ function Frame.Show(view)
     -- The arrows browse the usual list: the alternative's row goes back instead.
     for _, w in ipairs({ f.prev, f.next }) do w:SetShown(browse and not view.usingAlt) end
     if view.notWorth then
-        showMessage(f.out, "|cffffd27fNot worth picking up.|r Everything in your bags is worth more.")
+        showMessage(f.out, "|cffffd27fNot worth picking up.|r Everything in your bags is worth as much or more.")
     elseif c then
         showItem(f.out, c)
         f.counter:SetText(view.usingAlt and "white" or (bf.state.choice.index .. "/" .. #view.candidates))
@@ -364,7 +373,10 @@ function Frame.Show(view)
 end
 
 function Frame.Hide()
-    if f then f:Hide() end
+    if not f then return end
+    hiding = true
+    f:Hide()
+    hiding = false
 end
 
 function Frame.IsShown() return f ~= nil and f:IsShown() end
@@ -454,4 +466,4 @@ function Frame.Configure(panel, refreshers)
     panel.refreshList = refreshList
 end
 
-Frame._test = { frame = function() return f end, reset = function() if f then f:Hide() end end }
+Frame._test = { frame = function() return f end, reset = function() Frame.Hide() end }
