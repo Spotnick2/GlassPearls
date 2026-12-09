@@ -1,4 +1,4 @@
-gen_gearskills.py, build 1.60.1.70790
+gen_gearskills.py, build 1.60.1.71309
 
 WARRIOR Human (1):
   Swords             starting skill (rows 140): left alone

@@ -358,8 +358,8 @@ pearl's place stays per account.
 
 ## Good to know
 
-- **New art and sounds** (the minimap pearl, the compass, the sparkle's stars, the world buff
-  sounds): restart the game once after installing; `/reload` doesn't load new files.
+- **After installing or updating** while the game runs, `/reload` loads everything, new art and
+  sounds included.
 - **Warchief's Blessing on WoW Forever:** its announcer's yell usually comes without the NPC's ID,
   so there's no "may drop" warning for it. It's still told every time it lands.
 - **Quest loot sparkle** changes the game's own saved settings: switch it off before removing
@@ -386,7 +386,7 @@ spell ranks follow the model of [RankSentinel](https://www.curseforge.com/wow/ad
 ## Development
 
 Lua 5.1 unit tests on [WowTestKit](https://github.com/Spotnick2/WowTestKit): `pwsh tests\run.ps1`.
-`pwsh Tools\deploy.ps1` copies the addon into the game.
+`pwsh Tools\deploy.ps1` copies the addon and its libraries, at their pinned versions, into the game.
 
 ## Licence
 

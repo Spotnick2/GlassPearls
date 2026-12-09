@@ -9,7 +9,7 @@ dofile("tests/harness.lua")
 local GP = loadAddon({ pearls = false })
 local D = GP.SpellRankData
 check(type(D) == "table", "the data loads")
-eq(D.build, "1.60.1.70532", "built from the measured client build's tables")
+eq(D.build, "1.60.1.71309", "built from build 1.60.1.71309's tables (#176)")
 
 local function isNum(v) return type(v) == "number" and v == v end
 

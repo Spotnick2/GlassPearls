@@ -8,7 +8,7 @@ dofile("tests/harness.lua")
 local GP = loadAddon({ pearls = false })
 local D = GP.BookData
 check(type(D) == "table", "the data loads")
-eq(D.build, "1.60.1.70532", "built from the measured client build's tables")
+eq(D.build, "1.60.1.71309", "built from build 1.60.1.71309's tables (#176)")
 
 local function isNum(v) return type(v) == "number" and v == v end
 local CONTINENTS = { [0] = true, [1] = true }

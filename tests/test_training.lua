@@ -127,6 +127,11 @@ WoW.known[399956] = true
 eq(T.Status(classEntry("ROGUE", 1241582), T.Context(50)), "available", "Mutilate 2 with the Mutilate talent: available")
 WoW.known[399956] = nil
 eq(T.Status(classEntry("ROGUE", 1241582), T.Context(50)), "talent", "  without it: waiting for the talent")
+-- Shank (#152): rank 2 known, rank 1 is learned, never waiting (the client's
+-- rank groups join them, and the trainer list's override group since 12.0.0).
+WoW.known[1329549] = true
+eq(T.Status(classEntry("ROGUE", 1329283), T.Context(60)), "known", "Shank 2 known: Shank 1 counts as learned")
+WoW.known[1329549] = nil
 -- A druid: Dire Bear Form replaces Bear Form, and Lacerate has two rank-1 IDs.
 WoW.class = "DRUID"
 WoW.known[9634] = true
@@ -137,6 +142,8 @@ eq(T.Status(classEntry("DRUID", 99), T.Context(40)), "req", "  neither form: a m
 WoW.known[1328617] = true
 eq(T.Status(classEntry("DRUID", 1328616), T.Context(34)), "available", "Lacerate 1 by its other ID: Lacerate 2 available")
 WoW.known[1328617] = nil
+-- 414647 is a rune, not a talent (#176: the generator's NOT_TALENTS), so a
+-- missing one is a requirement, never "waiting for a talent".
 eq(T.Status(classEntry("DRUID", 1328616), T.Context(34)), "req", "  no Lacerate 1: a missing requirement")
 WoW.class = "PALADIN"
 

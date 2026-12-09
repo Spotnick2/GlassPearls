@@ -1,16 +1,27 @@
--- Bootstrap: saved settings, the login build warning, /gpearls and the options page.
+-- Bootstrap: saved settings, no build warning, /gpearls and the options page.
 dofile("tests/wow_stubs.lua")
 dofile("tests/harness.lua")
+
+-- A development copy on a build the tests never saw: the whole login sequence
+-- (ADDON_LOADED, PLAYER_LOGIN, the first PLAYER_ENTERING_WORLD) says nothing
+-- about the build (#148: no addon records or announces the build it was checked on).
+GetBuildInfo = function() return "1.60.1", "99999", "Oct 20 2026", 16001 end
 
 -- Missing SavedVariables still load.
 GlassPearlsDB = nil
 local GP = loadAddon({ pearls = false })   -- the framework alone: "no pearls yet"
+local loginChat = newChat()
+local aboutBuild = 0
+for _, l in ipairs(loginChat) do
+    if l:find("99999", 1, true) or l:lower():find("build", 1, true) then aboutBuild = aboutBuild + 1 end
+end
+eq(GP.IsDev(), true, "the tests' copy is a development copy")
+eq(aboutBuild, 0, "a dev copy on another build says nothing about the build at login")
 eq(type(GlassPearlsDB), "table", "missing saved variables become a table")
 eq(GP.db, GlassPearlsDB, "the addon keeps the saved table")
 eq(type(GlassPearlsDB.pearls), "table", "  with a pearls table")
 eq(type(GlassPearlsCharDB), "table", "missing per-character saved variables become a table")
 eq(type(GlassPearlsSyncDB), "table", "the sync store becomes a table")
-check(not chatHas("differs from"), "no build warning on the measured build")
 check(next(GP.failures) == nil, "nothing failed to load")
 eq(#GP.eventFailures, 0, "every event registered")
 
@@ -44,7 +55,8 @@ lines = newChat()
 check(lines[1] and lines[1]:find("no failures"), "/gpearls failures reports none")
 SlashCmdList.GLASSPEARLS("version")
 lines = newChat()
-check(lines[1] and lines[1]:find("1.60.1.70959", 1, true), "/gpearls version names the measured build")
+check(lines[1] and lines[1]:find("client 1.60.1.99999", 1, true), "/gpearls version names the client build")
+check(lines[1] and not lines[1]:find("measured", 1, true), "  and no build it was measured on")
 check(lines[1] and lines[1]:find("version dev", 1, true), "a deployed copy reports dev")
 check(lines[1] and lines[1]:find("look forever", 1, true), "  and the look in use")
 SlashCmdList.GLASSPEARLS("options")
@@ -62,24 +74,8 @@ lines = newChat()
 check(lines[1] and lines[1]:find("demo: boom", 1, true), "/gpearls failures lists recorded failures")
 GP.failures.demo = nil
 
--- The build warning: at a real login on another build, in a dev build only.
--- Never on /reload.
-local realBuild = GetBuildInfo
-GetBuildInfo = function() return "1.60.1", "99999", "Oct 20 2026", 16001 end
-local function warned()
-    for _, l in ipairs(newChat()) do if l:find("differs from") then return true end end
-    return false
-end
-newChat()
-WoW.fire("PLAYER_ENTERING_WORLD", true, false)
-check(warned(), "a dev build warns at login on another build")
-WoW.fire("PLAYER_ENTERING_WORLD", false, true)
-check(not warned(), "never on /reload")
 WoW.addonVersion = "1.2.0"
-WoW.fire("PLAYER_ENTERING_WORLD", true, false)
-check(not warned(), "a release never warns")
 eq(GP.VersionText(), "1.2.0", "a release shows its version")
 WoW.addonVersion = "dev"
-GetBuildInfo = realBuild
 
 done("test_boot")

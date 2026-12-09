@@ -21,6 +21,12 @@ everywhere in that class (entries, requirements, talents, groups). Each one is
 checked on every run and a stale one stops the script: the old ID must still
 be in the list and gone from SpellName, the new one in SpellName (and, for a
 talent, in TraitDefinition). Drop a fix once the list has it.
+
+NOT_TALENTS drops a requiredTalentId the list gives that isn't one of the
+client's talents (#176: Lacerate's 414647 is a rune, SkillLineAbility
+AcquireMethod 3), where the entry's requirements already ask for it. A stale
+one stops the script: the spell must still be the list's talent somewhere and
+still absent from TraitDefinition.
 Writes Tools/training/report.txt.
 
 Usage (from the repo root):
@@ -46,6 +52,11 @@ FACTIONS = {"Alliance", "Horde"}
 FIXES = {
     ("ROGUE", 1310706): (399956, "Mutilate's talent: the client's TraitDefinition spell since 70862; "
                                  "1310706 is no longer in SpellName"),
+}
+# (class, spell) -> why. See the docstring.
+NOT_TALENTS = {
+    ("DRUID", 414647): "Lacerate: a rune (SkillLineAbility AcquireMethod 3), not in TraitDefinition; "
+                       "rank 1 requires it and each later rank the one before",
 }
 
 
@@ -232,6 +243,40 @@ def apply_fixes(token, entries, groups, names, traits):
             raise ValueError("FIXES %s %d: the list no longer uses it, drop the fix" % (cls, old))
         lines.append("fixed %d -> %d %s (%s): %s" % (old, new, names[str(new)], why,
                      ", ".join("%d %s" % (n, k) for k, n in uses.items() if n)))
+    for (cls, spell), why in sorted(NOT_TALENTS.items()):
+        if cls != token:
+            continue
+        if spell in traits:
+            raise ValueError("NOT_TALENTS %s %d: now in TraitDefinition, drop it" % (cls, spell))
+        reqs = {}
+        for e in entries:
+            reqs.setdefault(e["id"], set()).update(e.get("requiredIds", []))
+
+        def requires(start):
+            # Every requirement must be known, so the spell is required when the
+            # walk through this class's requirement chains reaches it.
+            seen, todo = set(), list(reqs.get(start, ()))
+            while todo:
+                r = todo.pop()
+                if r == spell:
+                    return True
+                if r not in seen:
+                    seen.add(r)
+                    todo.extend(reqs.get(r, ()))
+            return False
+
+        dropped = []
+        for e in entries:
+            if e.get("requiredTalentId") != spell:
+                continue
+            if not requires(e["id"]):
+                raise ValueError("NOT_TALENTS %s %d: %d doesn't require it otherwise" % (cls, spell, e["id"]))
+            del e["requiredTalentId"]
+            dropped.append(e["id"])
+        if not dropped:
+            raise ValueError("NOT_TALENTS %s %d: the list no longer gives it as a talent, drop it" % (cls, spell))
+        lines.append("not a talent: %d %s (%s), dropped from %s" % (spell, names.get(str(spell), "?"), why,
+                     ", ".join(str(i) for i in dropped)))
     return lines
 
 

@@ -1,4 +1,4 @@
-Library books evidence, client build 1.60.1.70532
+Library books evidence, client build 1.60.1.71309
 
 Books (item, quest, status: spots)
   203754 Archmage Antonidas: The Unabridged Autobiography | quest 79091 (name search) | ok

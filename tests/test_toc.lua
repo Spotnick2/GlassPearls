@@ -1,4 +1,4 @@
--- The manifest, the pinned build and the embedded libraries.
+-- The manifest and the embedded libraries.
 dofile("tests/wow_stubs.lua")
 dofile("tests/harness.lua")
 
@@ -88,7 +88,9 @@ check(workflow:find("echo GlassPearls/Bindings.xml", 1, true), "the package chec
 -- Media\*.tga (the quest sparkle's stars, #79): read by path, so the deploy copies and keeps
 -- them, the package check expects them, and .pkgmeta doesn't drop them.
 check(deploy:find('+ $media +', 1, true), "deploy.ps1 copies and keeps Media\\*.tga")
-check(deploy:find("restart the game client", 1, true), "  and says a new texture needs a client restart")
+-- /reload loads new textures and TOC changes (the porting guide's §5, #128): no restart line.
+check(deploy:find('"In game:  /reload', 1, true) and not deploy:lower():find("restart", 1, true),
+    "  and ends with /reload, never a client restart")
 check(workflow:find("ls Media/*.tga | sed 's|^|GlassPearls/|'", 1, true), "the package check expects Media/*.tga")
 check(not io.open(".pkgmeta"):read("*a"):find("Media", 1, true), ".pkgmeta doesn't ignore Media")
 for _, name in ipairs({ "MarkerStar", "MarkerVapor", "SonarGlow" }) do
@@ -159,9 +161,7 @@ check(at["Libs\\CallbackHandler-1.0\\CallbackHandler-1.0.lua"] < at["Libs\\HereB
     "CallbackHandler, then HereBeDragons, then its Pins")
 check(at["Data\\Landmarks.lua"] < at["Pearls\\Landmarks.lua"], "the landmark data before its pearl")
 
--- Two places that must agree, never derived from each other (porting guide section 0).
 loadAddon()
-eq(GlassPearls.MEASURED_ON_BUILD, "1.60.1.70959", "MEASURED_ON_BUILD")
 
 
 -- Without Glass UI there is no glass: the WoW Forever look, and no instance.

@@ -196,7 +196,7 @@ local function configure(panel, refreshers)
         "Twinkling stars on the object the game picks for interaction, within about 15 yards, one at a time. "
             .. "While on, three interact settings are changed and saved; yours come back when the stars go off. "
             .. "One you or another add-on change meanwhile stays yours (with NodeRadar's stars too: whichever "
-            .. "turned it on puts it back, so the other's stars may stop until switched off and on). New art: the first time, restart the game. /gpearls sparkle target says what the game reports "
+            .. "turned it on puts it back, so the other's stars may stop until switched off and on). /gpearls sparkle target says what the game reports "
             .. "about the object you're facing.", "GameFontDisableSmall")
     note:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -10)
     note:SetWidth(380)
