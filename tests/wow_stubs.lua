@@ -380,6 +380,28 @@ function C_Container.GetContainerItemInfo(bag, slot)
              hyperlink = itemLink(s.id), isFiltered = false, hasNoValue = s.noValue == true or (it and it.price == 0) or false,
              itemID = s.id, isBound = false, itemName = it and it.name or "" }
 end
+-- A bag slot's tooltip data (#161), with its sell price line (dump:
+-- C_TooltipInfo.GetBagItem; Enum.TooltipDataLineType.SellPrice = 11,
+-- TooltipInfoSharedDocumentation.lua:45; `price` as TooltipDataRules.SellPrice
+-- reads it). The line holds the item-info price x count, unless the slot says
+-- `tip` = a number (a damaged item), "none" (no line), "secret" (the price),
+-- "secretData" (the whole answer) or "throw".
+Enum.TooltipDataLineType = { None = 0, SellPrice = 11 }
+C_TooltipInfo = C_TooltipInfo or {}
+C_TooltipInfo.GetBagItem = function(bag, slot)
+    local b = WoW.bags[bag]
+    local s = b and b.items[slot]
+    if not s then return nil end
+    if s.tip == "throw" then error("GetBagItem: unreadable") end
+    if s.tip == "secretData" then return WoW.Secret("tooltip") end
+    local it = WoW.items[s.id]
+    local lines = { { type = Enum.TooltipDataLineType.None, leftText = it and it.name or "" } }
+    local price = s.tip
+    if price == nil then price = it and it.price and it.price > 0 and it.price * (s.count or 1) or "none" end
+    if price == "secret" then price = WoW.Secret("price") end
+    if price ~= "none" then lines[#lines + 1] = { type = Enum.TooltipDataLineType.SellPrice, price = price } end
+    return { type = Enum.TooltipDataType and Enum.TooltipDataType.Item or 0, id = s.id, lines = lines }
+end
 function C_Container.GetContainerItemQuestInfo(bag, slot)
     if WoW.questUnreadable then return nil end
     local q = WoW.quest[bag .. ":" .. slot] or {}

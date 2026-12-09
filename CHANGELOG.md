@@ -19,6 +19,8 @@
   of staying on screen (#186).
 - **Low spell ranks**: a macro on your bars that casts a low rank is now listed. The game reports a macro's
   button differently than documented, so until now none was found (#159).
+- **Sell junk & repair**: a damaged item is valued at what the merchant actually pays, its tooltip price, so
+  the "worth" total and the cheapest-first order are right for worn gear (#161).
 - `/gpearls version` names the client build and no longer a build the add-on was "measured on" (#148).
 
 ## v1.5.0 - 2026-12-07

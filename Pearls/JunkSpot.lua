@@ -79,7 +79,9 @@ local function onTooltip(tooltip, data)
     if not okI or API.IsSecret(here) or here ~= id then return end
     local entry, why = J().Judge(Bags.Slot(bag, slot), Bags.SetItems())
     if entry then
-        tooltip:AddLine(JS.TIP_SALE .. ": " .. GP.TrainingFrame.Money(entry.value), 1, 0.82, 0)
+        -- A single item: the price this tooltip's own data shows (#161), never asked again.
+        local value = entry.count == 1 and Bags.SellPriceLine(data) or entry.value
+        tooltip:AddLine(JS.TIP_SALE .. ": " .. GP.TrainingFrame.Money(value), 1, 0.82, 0)
     elseif why == "kept" then
         tooltip:AddLine(JS.TIP_KEPT, 0.6, 0.8, 1)
     end
