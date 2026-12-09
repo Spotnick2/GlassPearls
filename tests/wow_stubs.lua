@@ -1765,24 +1765,31 @@ function StaticPopup_Visible(which)
 end
 -- The summon popup's close (#171): StaticPopup_Hide (StaticPopup.lua:450) and
 -- StaticPopup_ForEachShownDialog (:187, fn(dialog) per shown dialog, `which` its
--- field) are Blizzard's. Only CONFIRM_SUMMON may ever be hidden: any other
--- `which` fails the test with check() before raising, so a pcall that swallows
--- the error still leaves the failure counted.
+-- field) are Blizzard's. Only CONFIRM_SUMMON and PARTY_INVITE (#186) may ever be
+-- hidden: any other `which` fails the test with check() before raising, so a
+-- pcall that swallows the error still leaves the failure counted. PARTY_INVITE's
+-- OnHide runs DeclineGroup() when its own Accept wasn't clicked
+-- (GameDialogDefs.lua:1325); after the join that keeps the group (measured 71309).
 --   WoW.popupHides = { which, ... }; WoW.popupHideThrows
+--   WoW.joinDelay: AcceptGroup joins the group (WoW.group.party) that many seconds
+--     later (default 0.2: measured 0.07-0.27 s), false never; WoW.joinGen, bumped by
+--     a test's reset, keeps an earlier test's join from landing in a later one
 --   WoW.shownDialogs = { which | WoW.Secret(...), ... }: the enumeration, apart
 --     from StaticPopup_Visible (default: every true entry of WoW.popups);
 --     WoW.shownDialogsThrow
 --   WoW.onConfirmSummon: run inside ConfirmSummon (state changed during the call)
 WoW.popupHides = {}
 function StaticPopup_Hide(which)
-    if which ~= "CONFIRM_SUMMON" then
-        check(false, "StaticPopup_Hide(" .. tostring(which) .. "): only the summon popup may be hidden")
+    if which ~= "CONFIRM_SUMMON" and which ~= "PARTY_INVITE" then
+        check(false, "StaticPopup_Hide(" .. tostring(which) .. "): only the summon and invite popups may be hidden")
         error("forbidden hide")
     end
     table.insert(WoW.popupHides, which)
-    social("HideSummonPopup")
+    social(which == "CONFIRM_SUMMON" and "HideSummonPopup" or "HideInvitePopup")
     if WoW.popupHideThrows then error("hide refused") end
+    local was = WoW.popups[which]
     WoW.popups[which] = nil
+    if which == "PARTY_INVITE" and was then social("DeclineGroup") end   -- its OnHide
 end
 function StaticPopup_ForEachShownDialog(fn)
     if WoW.shownDialogsThrow then error("popup list refused") end
@@ -1833,7 +1840,15 @@ function IsGuildMember(guid)
     return v
 end
 function CancelDuel() social("CancelDuel") end
-function AcceptGroup() social("AcceptGroup") end
+WoW.joinGen = 0
+function AcceptGroup()
+    social("AcceptGroup")
+    if WoW.joinDelay == false then return end
+    local gen = WoW.joinGen
+    C_Timer.After(WoW.joinDelay or 0.2, function()
+        if WoW.joinGen == gen then WoW.group.party = true end
+    end)
+end
 function WillAcceptInviteRemoveQueues()
     if WoW.queueRemoval == nil then return false end
     return WoW.queueRemoval

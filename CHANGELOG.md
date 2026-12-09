@@ -12,6 +12,8 @@
 - **Map landmarks**: a dungeon's or raid's levels are now the game's own group finder ranges, so several
   moved (Wailing Caverns 15-24, Dire Maul East 54-60 and West and North 56-60, Stratholme 58-60, ...), and the
   four new dungeons show a maximum too (Hall of Thanes 13-20) (#160).
+- **Social automation**: after it accepts a group invite, the invite window closes once you've joined, instead
+  of staying on screen (#186).
 - `/gpearls version` names the client build and no longer a build the add-on was "measured on" (#148).
 
 ## v1.5.0 - 2026-12-07

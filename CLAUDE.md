@@ -509,12 +509,15 @@ order) and before the options window and bootstrap.
   kind `petcare`.
 - **`Pearls\Social.lua`**: social automation (#37, pearl `social`, Automation > Players, **off** by default; its
   panel inside). Answers four popups through the API their own button calls (`C_SummonInfo.ConfirmSummon`,
-  `AcceptResurrect`, `CancelDuel`, `AcceptGroup`), never showing, clicking or writing a popup (the
-  invite's is left to Blizzard), and hiding one only: the ordinary summon popup right after our accept
-  (#171, measured: nothing else closes it, it stays blank after arrival), `StaticPopup_Hide("CONFIRM_SUMMON")`
-  as Blizzard's Accept button does, only when it reads shown again after the confirm (closed meanwhile: a
-  silent no-op), is the one dialog shown (`StaticPopup_ForEachShownDialog`, its `which`; the hide then empties
-  Blizzard's shown list, which it reallocates securely) and the gamepad UI reads plainly off; else left, noted. A token per kind, replaced by every new event before any filtering; each
+  `AcceptResurrect`, `CancelDuel`, `AcceptGroup`), never showing, clicking or writing a popup, and hiding two
+  after our accept, which nothing else closes (`popupClose`): the ordinary summon popup at once (#171, measured:
+  it stays blank after arrival), and the invite popup once `IsInGroup()` reads plainly true, polled every 0.1 s
+  for 3 s under the offer's token (#186, measured 71309: joined 0.07-0.27 s after the accept, the popup still
+  up; its `OnHide` then runs `DeclineGroup()` since its `inviteAccepted` is Blizzard's and never written here,
+  and the group is kept). `StaticPopup_Hide(which)` as Blizzard's Accept button does, only when it reads shown
+  (closed meanwhile: a silent no-op), is the one dialog shown (`StaticPopup_ForEachShownDialog`, its `which`;
+  the hide then empties Blizzard's shown list, which it reallocates securely) and the gamepad UI reads plainly
+  off; else left, noted. A token per kind, replaced by every new event before any filtering; each
   deferred step checks the token, the switch, Shift and `StaticPopup_Visible` for that popup. Summons: only
   Blizzard's ordinary `CONFIRM_SUMMON` popup, 2 s, out of combat, `PlayerCanTeleport`. Resurrections: polled
   each second within Blizzard's window, the same offerer, no sickness, the corpse delay over, you and your group
