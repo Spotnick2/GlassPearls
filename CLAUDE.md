@@ -511,10 +511,14 @@ order) and before the options window and bootstrap.
   panel inside). Answers four popups through the API their own button calls (`C_SummonInfo.ConfirmSummon`,
   `AcceptResurrect`, `CancelDuel`, `AcceptGroup`), never showing, clicking or writing a popup, and hiding two
   after our accept, which nothing else closes (`popupClose`): the ordinary summon popup at once (#171, measured:
-  it stays blank after arrival), and the invite popup once `IsInGroup()` reads plainly true, polled every 0.1 s
-  for 3 s under the offer's token (#186, measured 71309: joined 0.07-0.27 s after the accept, the popup still
-  up; its `OnHide` then runs `DeclineGroup()` since its `inviteAccepted` is Blizzard's and never written here,
-  and the group is kept). `StaticPopup_Hide(which)` as Blizzard's Accept button does, only when it reads shown
+  it stays blank after arrival), and the invite popup once `IsInGroup()` reads plainly true and `IsInRaid()`
+  plainly false, polled every 0.1 s until 3 s of `GetTime()` have passed, under the offer's token, the switch and
+  Shift (#186, measured 71309 for a same-shard party invite only: joined 0.07-0.27 s after the accept, the popup
+  still up; its `OnHide` then runs `DeclineGroup()` from our call, since its `inviteAccepted` is Blizzard's and
+  never written here, and the group is kept). An invite whose `isCrossShard` isn't plainly false, or a raid join,
+  keeps its popup (unmeasured: the join may still be settling); measure before widening it. No instance group can
+  form during the wait: the accept needs `WillAcceptInviteRemoveQueues` plainly false. `StaticPopup_Hide(which)`
+  as Blizzard's Accept button does, only when it reads shown
   (closed meanwhile: a silent no-op), is the one dialog shown (`StaticPopup_ForEachShownDialog`, its `which`;
   the hide then empties Blizzard's shown list, which it reallocates securely) and the gamepad UI reads plainly
   off; else left, noted. A token per kind, replaced by every new event before any filtering; each

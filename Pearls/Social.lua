@@ -353,26 +353,37 @@ end
 -- 4. Group invites
 
 -- After our accept, close the invite popup once the group reads joined
--- (IsInGroup plainly true), polled every JOIN_POLL s for JOIN_WAIT s: its
--- OnHide's DeclineGroup() before the join could refuse the invite. A new
--- invite, its cancel, a loading screen or Disable (the token) stop the wait
--- and leave the popup; so does it closing meanwhile (answered by hand).
-local function inviteClose(token, polls)
-    if not current("invite", token) then return note("invite", "accepted; popup left: no longer current") end
+-- (IsInGroup plainly true), polled every JOIN_POLL s until JOIN_WAIT s have
+-- passed: its OnHide's DeclineGroup() before the join could refuse the invite.
+-- Only the measured case (#186, 71309): an invite from this shard into a party.
+-- A cross-shard invite or a raid join keeps the popup (unmeasured: the join may
+-- still be settling when IsInGroup turns true). A new invite, its cancel, a
+-- loading screen or Disable (the token), the switch or Shift stop the wait and
+-- leave the popup, as every deferred step here; so does it closing meanwhile
+-- (answered by hand). No instance group can form during the wait: the accept
+-- needed WillAcceptInviteRemoveQueues plainly false (not queued).
+local function inviteClose(token, deadline, sameShard)
+    local function left(why) return note("invite", "accepted; popup left: " .. why) end
+    if not current("invite", token) then return left("no longer current") end
+    if not sameShard then return left("not plainly from this shard (unmeasured)") end
+    if not setting(S.SWITCH.invite) then return left("switched off") end
+    if flag(IsShiftKeyDown) ~= false then return left("Shift held") end
     local joined = flag(IsInGroup)
     if joined ~= true then
-        if polls * S.JOIN_POLL >= S.JOIN_WAIT - 1e-6 then
-            return note("invite", joined == false and "accepted; popup left: not joined yet"
-                or "accepted; popup left: the group can't be read")
+        if GetTime() >= deadline then
+            return left(joined == false and "not joined yet" or "the group can't be read")
         end
-        C_Timer.After(S.JOIN_POLL, function() inviteClose(token, polls + 1) end)
+        C_Timer.After(S.JOIN_POLL, function() inviteClose(token, deadline, sameShard) end)
         return
     end
-    local left = popupClose(S.INVITE_POPUP, "invite")
-    note("invite", left and ("accepted; popup left: " .. left) or "accepted")
+    local raid = flag(IsInRaid)
+    if raid ~= false then return left(raid and "a raid (unmeasured)" or "the group can't be read") end
+    local why = popupClose(S.INVITE_POPUP, "invite")
+    if why then return left(why) end
+    note("invite", "accepted")
 end
 
-local function inviteTry(token, guid, name)
+local function inviteTry(token, guid, name, sameShard)
     local ok, why = common("invite", token, { S.INVITE_POPUP })
     if not ok then return note("invite", why) end
     if flag(IsInGroup) ~= false then return note("invite", "already in a group: left to you") end
@@ -386,7 +397,7 @@ local function inviteTry(token, guid, name)
         return note("invite", "the accept failed")
     end
     say(name and ("Accepting %s's group invite."):format(name) or "Accepting the group invite.")
-    inviteClose(token, 0)
+    inviteClose(token, GetTime() + S.JOIN_WAIT, sameShard)
 end
 
 --------------------------------------------------------------------------------
@@ -434,13 +445,14 @@ events:SetScript("OnEvent", function(_, event, ...)
         if not setting("invites") then return end
         -- name, isTank, isHealer, isDamage, isNativeRealm, isCrossShard, allowMultipleRoles, inviterGUID,
         -- questSessionActive: isCrossShard came in 70888 as the 6th value (#133).
-        local name, tank, healer, damage, _, _, _, guid, quest = ...
+        local name, tank, healer, damage, _, crossShard, _, guid, quest = ...
         if not (plainFalse(tank) and plainFalse(healer) and plainFalse(damage)) then
             return note("invite", "a group finder invite: left to you")
         end
         if not plainFalse(quest) then return note("invite", "a quest session: left to you") end
         name = text(name)
-        C_Timer.After(0, function() inviteTry(token, guid, name) end)
+        local sameShard = plainFalse(crossShard)
+        C_Timer.After(0, function() inviteTry(token, guid, name, sameShard) end)
     elseif event == "PARTY_INVITE_CANCEL" then
         bump("invite")
     elseif event == "PLAYER_REGEN_ENABLED" then

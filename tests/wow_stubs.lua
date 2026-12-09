@@ -1769,7 +1769,8 @@ end
 -- hidden: any other `which` fails the test with check() before raising, so a
 -- pcall that swallows the error still leaves the failure counted. PARTY_INVITE's
 -- OnHide runs DeclineGroup() when its own Accept wasn't clicked
--- (GameDialogDefs.lua:1325); after the join that keeps the group (measured 71309).
+-- (GameDialogDefs.lua:1325); after the join that keeps the group (measured 71309),
+-- before it the stub refuses the invite (the pending join dropped).
 --   WoW.popupHides = { which, ... }; WoW.popupHideThrows
 --   WoW.joinDelay: AcceptGroup joins the group (WoW.group.party) that many seconds
 --     later (default 0.2: measured 0.07-0.27 s), false never; WoW.joinGen, bumped by
@@ -1789,7 +1790,11 @@ function StaticPopup_Hide(which)
     if WoW.popupHideThrows then error("hide refused") end
     local was = WoW.popups[which]
     WoW.popups[which] = nil
-    if which == "PARTY_INVITE" and was then social("DeclineGroup") end   -- its OnHide
+    if which == "PARTY_INVITE" and was then                  -- its OnHide's DeclineGroup()
+        social("DeclineGroup")
+        -- Before the join it refuses the invite: the pending join never lands.
+        if WoW.group.party ~= true then WoW.joinGen = WoW.joinGen + 1 end
+    end
 end
 function StaticPopup_ForEachShownDialog(fn)
     if WoW.shownDialogsThrow then error("popup list refused") end

@@ -23,7 +23,7 @@ local function reset()
     WoW.hardcore, WoW.queueRemoval, WoW.popupThrows = nil, nil, nil
     WoW.popupHides, WoW.shownDialogs, WoW.shownDialogsThrow, WoW.popupHideThrows = {}, nil, nil, nil
     WoW.onConfirmSummon, WoW.gamepad = nil, nil
-    WoW.group.party = false
+    WoW.group.party, WoW.group.raid = false, false
     WoW.joinDelay, WoW.joinGen = nil, WoW.joinGen + 1
     newChat()
 end
@@ -550,9 +550,34 @@ inviteLeft("the gamepad UI on", nil, "invite: accepted; popup left: the gamepad 
     function() WoW.gamepad = true end)
 inviteLeft("cancelled before the join", nil, "invite: accepted; popup left: no longer current",
     function() WoW.fire("PARTY_INVITE_CANCEL") end)
-inviteLeft("switched off before the join", nil, "invite: accepted; popup left: no longer current",
+inviteLeft("the pearl off before the join", nil, "invite: accepted; popup left: no longer current",
     function() P.Set("social", false) end)
 P.Set("social", true)
+inviteLeft("invites switched off before the join", nil, "invite: accepted; popup left: switched off",
+    function() P.SetSetting("social", "invites", false) end)
+P.SetSetting("social", "invites", true)
+inviteLeft("Shift held before the join", nil, "invite: accepted; popup left: Shift held",
+    function() WoW.shift = true end)
+inviteLeft("joined a raid", nil, "invite: accepted; popup left: a raid (unmeasured)",
+    function() WoW.group.raid = true end)
+-- Only the measured case: an invite from this shard. Another shard's, or one whose
+-- shard reads secret, is accepted and its popup left.
+for _, c in ipairs({ { "from another shard", true }, { "its shard secret", WoW.Secret("shard") } }) do
+    reset()
+    invite("Player-1-G", { crossShard = c[2] })
+    frame()
+    WoW.advance(1)
+    eq(calls("AcceptGroup"), 1, "invite close: " .. c[1] .. ": accepted")
+    eq(#WoW.popupHides, 0, "  not closed")
+    eq(lastNote(), "invite: accepted; popup left: not plainly from this shard (unmeasured)", "  noted")
+end
+-- Slow frames: the wait is 3 s of game time, not a count of polls.
+reset()
+WoW.joinDelay = false
+invite("Player-1-G")
+frame()
+for _ = 1, 10 do WoW.advance(0.35) end
+eq(lastNote(), "invite: accepted; popup left: not joined yet", "invite close: at 0.35 s frames, given up by 3.5 s")
 -- A stranger's invite replacing it before the join: that popup is the stranger's, never closed.
 reset()
 invite("Player-1-G")
