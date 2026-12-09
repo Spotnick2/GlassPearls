@@ -112,7 +112,7 @@ WoW.closeLoot(); tick()
 WoW.bags[0].items = { [1] = { id = 2 }, [2] = { id = 2 } }
 WoW.openLoot({ { id = 13, qty = 1 } })
 tick()
-eq(f.sub:GetText(), "This loot is worth less than anything in your bags.", "not worth it: said")
+eq(f.sub:GetText(), "This loot isn't worth more than anything in your bags.", "not worth it: said")
 check(f.anyway:IsShown() and not f.button:IsShown(), "  'Choose anyway' instead of the button")
 check(not f.never:IsShown() and not f.prev:IsShown(), "  no browsing")
 eq(f.net:GetText(), "", "  no net line")
