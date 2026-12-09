@@ -369,10 +369,13 @@ local function inviteClose(token, deadline, sameShard)
     if not setting(S.SWITCH.invite) then return left("switched off") end
     if flag(IsShiftKeyDown) ~= false then return left("Shift held") end
     local joined = flag(IsInGroup)
+    -- The cutoff comes first: a poll that runs late (a slow frame) never closes
+    -- the popup past it, even when the join landed meanwhile (Codex on #187).
+    if GetTime() >= deadline then
+        return left(joined == true and "joined after the wait" or joined == false and "not joined yet"
+            or "the group can't be read")
+    end
     if joined ~= true then
-        if GetTime() >= deadline then
-            return left(joined == false and "not joined yet" or "the group can't be read")
-        end
         C_Timer.After(S.JOIN_POLL, function() inviteClose(token, deadline, sameShard) end)
         return
     end

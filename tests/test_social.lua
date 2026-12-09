@@ -578,6 +578,30 @@ invite("Player-1-G")
 frame()
 for _ = 1, 10 do WoW.advance(0.35) end
 eq(lastNote(), "invite: accepted; popup left: not joined yet", "invite close: at 0.35 s frames, given up by 3.5 s")
+-- A hitch past the cutoff (Codex on #187): the poll due at 2.9 s runs at 3.45 s, the
+-- join having landed meanwhile. The cutoff comes first: the popup is left.
+reset()
+WoW.joinDelay = false
+invite("Player-1-G")
+frame()
+WoW.advance(2.85)
+eq(#WoW.popupHides, 0, "invite close: a late poll: nothing closed before the hitch")
+WoW.group.party = true
+WoW.now = WoW.now + 0.6          -- a slow frame: the clock moves, no timer fires
+WoW.advance(0)
+eq(#WoW.popupHides, 0, "  the late poll closes nothing")
+eq(lastNote(), "invite: accepted; popup left: joined after the wait", "  noted")
+check(WoW.popups.PARTY_INVITE == true, "  the popup left to you")
+-- The same poll on time (before the cutoff) closes it.
+reset()
+WoW.joinDelay = false
+invite("Player-1-G")
+frame()
+WoW.advance(2.85)
+WoW.group.party = true
+WoW.advance(0.1)
+eq(#WoW.popupHides, 1, "invite close: the poll on time, joined: closed")
+eq(lastNote(), "invite: accepted", "  noted")
 -- A stranger's invite replacing it before the join: that popup is the stranger's, never closed.
 reset()
 invite("Player-1-G")
