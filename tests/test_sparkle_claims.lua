@@ -395,11 +395,49 @@ P.SetSetting("fishing", "interact", false)
 eq(all(), "1,30,0", "  off mid-cast: put back at once")
 P.SetSetting("fishing", "interact", true)
 fish(false)
-WoW.inputStyle = Enum.InputDeviceInterfaceType.Gamepad
+-- The input style: the engine's mask, never the want (Codex on #199).
+local function style(gamepad)
+    WoW.inputStyle = gamepad and Enum.InputDeviceInterfaceType.Gamepad or Enum.InputDeviceInterfaceType.Mkb
+    WoW.fire("INPUT_DEVICE_INTERFACE_TRANSITION", gamepad and 1 or 0, gamepad and 0 or 1)
+    WoW.advance(0.05)
+    pass()
+end
+style(true)
+local n2 = #WoW.cvarSets
 fish(true)
-check(not ST.WantedBy("fishing"), "gamepad style: not wanted")
+check(ST.WantedBy("fishing"), "a cast in gamepad style: still wanted")
+pass()
+eq(#WoW.cvarSets, n2, "  masked: nothing written")
 fish(false)
-WoW.inputStyle = Enum.InputDeviceInterfaceType.Mkb
+pass()
+eq(#WoW.cvarSets, n2, "  its end: nothing written")
+style(false)
+eq(all(), "1,30,0", "  nor back in Mkb")
+-- A change of the player's, then gamepad and back within the same cast: theirs stays.
+fish(true)
+eq(saved(RANGE), "60", "Mkb cast: claimed")
+WoW.cvarValues[RANGE] = "40"
+pass()
+eq(st(RANGE), "cancelled", "  changed during it: cancelled")
+style(true)
+check(ST.WantedBy("fishing"), "  to gamepad mid-cast: still wanted")
+eq(st(RANGE), "cancelled", "  the cancellation kept")
+style(false)
+eq(saved(RANGE), "40", "  back to Mkb: theirs stays")
+eq(st(RANGE), "cancelled", "  still cancelled")
+fish(false)
+eq(saved(RANGE), "40", "  the cast over: theirs")
+eq(saved(IA) .. saved(ICON), "10", "  the others put back")
+WoW.cvarValues[RANGE] = "30"
+-- Ours, then gamepad until after the cast: put back once unmasked.
+fish(true)
+style(true)
+fish(false)
+pass()
+eq(all(), "3,60,1", "a cast ending in gamepad style: masked, kept")
+eq(st(RANGE), "release", "  waiting to be put back")
+style(false)
+eq(all(), "1,30,0", "  back to Mkb: put back")
 fish(true)
 P.Set("fishing", false)
 eq(all(), "1,30,0", "the pearl switched off mid-cast: put back")

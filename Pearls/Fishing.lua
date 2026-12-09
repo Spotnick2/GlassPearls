@@ -225,10 +225,12 @@ local function remove(name)
     return true
 end
 
--- Does fishing want the shared claims now (#198)? A session (only while on),
--- the interact setting, and plainly mouse-and-keyboard style (as the temps).
+-- Does fishing want the shared claims now (#198)? A session (only while on) and
+-- the interact setting. Not the input style: the engine's own gamepad mask holds
+-- the names untouched, so a switch mid-cast keeps the cast's records (a change of
+-- the player's stays theirs; Codex on #199), as it does for the stars.
 function F.WantsClaims()
-    return state.session ~= nil and setting("interact") == true and F.Style() == "mkb"
+    return state.session ~= nil and setting("interact") == true
 end
 
 local function claims()

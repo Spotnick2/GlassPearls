@@ -758,7 +758,8 @@ order) and before the options window and bootstrap.
   while open renews it (one watchdog). **The Interact Key itself, its range 60 and the object icon are claims,
   not temps** (#198): `GetCVarInfo` reads the first two secure (measured 2026-11-06), so a temp never set them.
   They are the sparkle stars' claims (`ST.CVARS`, the same values): fishing wants them (`ST.Want("fishing",
-  F.WantsClaims())` from every `F.Reconcile`: a session, `interact` on, style plainly Mkb), `SetCVar` with the
+  F.WantsClaims())` from every `F.Reconcile`: a session and `interact` on, never the style: the gamepad mask keeps a
+  cast's records through a switch, Codex on #199), `SetCVar` with the
   player's value recorded and put back, if still ours, when the last wanter leaves (out of combat, after the
   login settles); a change of the player's during a cast stands until the next real activation. Documented
   limitations (Codex, four rounds; our review): a `/reload` mid-cast puts them back at its loading screen and
