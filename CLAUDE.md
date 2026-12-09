@@ -874,8 +874,10 @@ order) and before the options window and bootstrap.
   whole stack (link and value included) and its role (`BF.ArmedFor`). Unmeasured until day one: the
   delete and the loot path (probe).
 - **`Data\Landmarks.lua`**: **generated** by `Tools\gen_landmarks.py` (never edit it): dungeon and
-  raid entrances (doors shared by several are one entry), boat, zeppelin and tram stops, zone level
-  ranges, and every zone map ID. Sources: the client's tables (`References\Forever\db`: AreaTrigger,
+  raid entrances (doors shared by several are one entry), boat, zeppelin, skyboat (Zephras Isle's, kind
+  `skyboat`, #180) and tram stops, zone level ranges, and every zone map ID. The five Forever dungeons
+  new since 70532 (#158) have no client trigger near their door: their spots are the pins Wowhead's
+  dungeon guides label "Dungeon Entrance" (`hand`). Sources: the client's tables (`References\Forever\db`: AreaTrigger,
   TaxiPath / TaxiPathNode, TaxiNodes, UiMap*, LFGDungeons) where they have the answer, `Tools\landmarks\*.csv`
   (our verified list, with a confidence per entrance) otherwise. Dungeon and raid levels are the
   client's group finder's (#160): GroupFinderActivity's MinLevel and MaxLevelSuggestion for the
