@@ -84,6 +84,21 @@ GlassPearls.LandmarkData = {
         { key = "lfg3274", kind = "dungeon", c = 0, x = -3695.8, y = -2365.9, zone = 1437, confidence = "hand", list = {
             { lfg = 3274, name = "Excavation Site: Wetlands", min = 26, max = 33, raid = false },
         } },
+        { key = "lfg3267", kind = "dungeon", c = 1, x = -6139.3, y = -1427.7, zone = 1449, confidence = "hand", list = {
+            { lfg = 3267, name = "The Shaper's Terrace", min = 58, max = 60, raid = false },
+        } },
+        { key = "lfg3268", kind = "dungeon", c = 1, x = 4225.9, y = -5254.7, zone = 1447, confidence = "hand", list = {
+            { lfg = 3268, name = "Blackmaw Hold", min = 55, max = 60, raid = false },
+        } },
+        { key = "lfg3269", kind = "dungeon", c = 1, x = -2558.3, y = -4912.5, zone = 1445, confidence = "hand", list = {
+            { lfg = 3269, name = "Alcaz Prison", min = 48, max = 55, raid = false },
+        } },
+        { key = "lfg3270", kind = "dungeon", c = 0, x = -12359.9, y = 880.8, zone = 1434, confidence = "hand", list = {
+            { lfg = 3270, name = "The Drowned City", min = 35, max = 42, raid = false },
+        } },
+        { key = "lfg3275", kind = "dungeon", c = 0, x = -7727.7, y = -3783.2, zone = 2548, confidence = "hand", list = {
+            { lfg = 3275, name = "Krol'dok Stronghold", min = 40, max = 47, raid = false },
+        } },
     },
     transports = {
         { kind = "ship", c = 1, x = -1005.6, y = -3841.6, name = "Ratchet", sides = "AH", routes = { "Booty Bay" } },
@@ -105,6 +120,10 @@ GlassPearls.LandmarkData = {
         { kind = "ship", c = 0, x = -1102.6, y = -554.7, name = "Southshore", sides = "A", routes = { "Menethil Harbor", "Auberdine" } },
         { kind = "ship", c = 1, x = -6932.6, y = -4950.8, name = "Tanaris", sides = "AH", routes = { "Riverglades" } },
         { kind = "ship", c = 0, x = -8232.3, y = -5800.8, name = "Riverglades", sides = "AH", routes = { "Tanaris" } },
+        { kind = "skyboat", c = 0, x = 544.8, y = 424.2, name = "Dalaran", sides = "AH", routes = { "Valanaar" } },
+        { kind = "skyboat", c = 2991, x = 1848.3, y = 569.1, name = "Valanaar", sides = "AH", routes = { "Dalaran" } },
+        { kind = "skyboat", c = 1, x = -802.0, y = 366.5, name = "Thunder Bluff", sides = "AH", routes = { "Valanaar" } },
+        { kind = "skyboat", c = 2991, x = 1952.1, y = 1017.1, name = "Valanaar", sides = "AH", routes = { "Thunder Bluff" } },
         { kind = "ship", c = 1, x = 6548.3, y = 942.2, name = "Auberdine", sides = "A", routes = { "Stormwind Harbor" } },
         { kind = "ship", c = 0, x = -8654.5, y = 1344.4, name = "Stormwind Harbor", sides = "A", routes = { "Auberdine" } },
         { kind = "tram", c = 0, x = -8346.5, y = 514.0, name = "Stormwind City", sides = "AH", routes = { "Ironforge" } },

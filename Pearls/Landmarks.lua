@@ -1,5 +1,5 @@
 -- Pearls/Landmarks.lua: map landmarks (#10). Dungeon and raid entrances,
--- boats, zeppelins and the Deeprun Tram, and flight points on the world map
+-- boats, zeppelins, skyboats and the Deeprun Tram, and flight points on the world map
 -- (zone and continent) and the minimap, with tooltips; and the zone's level
 -- range on hover where Blizzard's own label has none.
 --
@@ -43,11 +43,14 @@ LM.ICONS = {
     raid = { atlas = { "Raid" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.95, 0.45, 0.3 } },
     ship = { atlas = { "TransportShip", "Vehicle-Temporary-Zone-Boat" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.5, 0.75, 1 } },
     zeppelin = { atlas = { "TransportZeppelin", "TransportShip" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.9, 0.5, 0.4 } },
+    -- Zephras Isle's airships (#180): a zeppelin's art (so a zeppelin's look on the map; the tint is
+    -- the file fallback's, as for every kind), their own name in the tooltip.
+    skyboat = { atlas = { "TransportZeppelin", "TransportShip" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.6, 0.6, 1 } },
     tram = { atlas = { "TransportTram", "TransportShip" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green", tint = { 0.8, 0.8, 0.8 } },
     flight = { atlas = { "TaxiNode_Neutral" }, file = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green" },
 }
 LM.KIND_LABEL = { dungeon = "Dungeon entrance", raid = "Raid entrance", ship = "Ship", zeppelin = "Zeppelin",
-                  tram = "Deeprun Tram", flight = "Flight master" }
+                  skyboat = "Skyboat", tram = "Deeprun Tram", flight = "Flight master" }
 LM.SIDE_NAME = { A = "Alliance", H = "Horde" }
 local FACTION = { Neutral = 0, Horde = 1, Alliance = 2 }   -- Enum.FlightPathFaction (TaxiMapDocumentation.lua:95)
 
@@ -479,10 +482,10 @@ end
 GP.Pearls.Register({
     key = LM.KEY,
     name = "Map landmarks",
-    desc = "Dungeon and raid entrances, boats, zeppelins, the tram and flight points on the world map and minimap, "
+    desc = "Dungeon and raid entrances, boats, zeppelins, skyboats, the tram and flight points on the world map and minimap, "
         .. "and each zone's level range.",
     help = "Icons on the world map (zone and continent) and the minimap. Hover one for its tooltip: a dungeon's name "
-        .. "and suggested levels, a boat's or zeppelin's destinations (the other faction's are marked), a flight "
+        .. "and suggested levels, a boat's, zeppelin's or skyboat's destinations (the other faction's are marked), a flight "
         .. "master's name. Clicks go through to the map. Hovering a zone on a continent map shows its level range "
         .. "under its name, when the game shows none.",
     default = true,
@@ -514,13 +517,13 @@ GP.Pearls.Register({
         local head = GP.UI.Header(panel, "World map")
         head:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
         local a = check(head, "Dungeon and raid entrances", "entrancesWorld", -4, -6)
-        a = check(a, "Boats, zeppelins and the tram", "transportsWorld")
+        a = check(a, "Boats, zeppelins, skyboats and the tram", "transportsWorld")
         a = check(a, "Flight points (where the game shows none)", "flightsWorld")
         a = check(a, "Zone level range on hover", "zoneLevels")
         local mini = GP.UI.Header(panel, "Minimap")
         mini:SetPoint("TOPLEFT", a, "BOTTOMLEFT", 4, -14)
         a = check(mini, "Dungeon and raid entrances", "entrancesMinimap", -4, -6)
-        a = check(a, "Boats, zeppelins and the tram", "transportsMinimap")
+        a = check(a, "Boats, zeppelins, skyboats and the tram", "transportsMinimap")
         a = check(a, "Flight points", "flightsMinimap")
         local sizeHead = GP.UI.Header(panel, "Icon size")
         sizeHead:SetPoint("TOPLEFT", a, "BOTTOMLEFT", 4, -14)

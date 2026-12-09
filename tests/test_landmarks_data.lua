@@ -56,9 +56,26 @@ eq(levels("lfg1"), "15-24", "Wailing Caverns: activity 796")
 eq(levels("lfg17"), "30-46", "Scarlet Monastery: its four wings' widest range")
 eq(levels("dm", 1) .. " " .. levels("dm", 2), "54-60 56-60", "Dire Maul: each wing its own")
 eq(levels("lfg3273"), "13-20", "Hall of Thanes: a maximum now")
+-- The five Forever dungeons new since 70532 (#158): their zone, Wowhead's guides' spot, the finder's levels.
+for _, t in ipairs({
+    { "lfg3267", 1449, 1, -6139.3, -1427.7, "58-60" },   -- The Shaper's Terrace, Un'Goro Crater 53, 7
+    { "lfg3268", 1447, 1, 4225.9, -5254.7, "55-60" },    -- Blackmaw Hold, Azshara 39, 33
+    { "lfg3269", 1445, 1, -2558.3, -4912.5, "48-55" },   -- Alcaz Prison, Dustwallow Marsh 75, 15
+    { "lfg3270", 1434, 0, -12359.9, 880.8, "35-42" },    -- The Drowned City, Stranglethorn Vale 21, 28
+    { "lfg3275", 2548, 0, -7727.7, -3783.2, "40-47" },   -- Krol'dok Stronghold, Riverglades 39, 39
+}) do
+    local e = doors[t[1]]
+    check(e ~= nil, t[1] .. ": placed")
+    if e then
+        eq(e.zone, t[2], t[1] .. ": its zone")
+        check(e.c == t[3] and math.abs(e.x - t[4]) < 0.1 and math.abs(e.y - t[5]) < 0.1, t[1] .. ": its spot")
+        eq(levels(t[1]), t[6], t[1] .. ": its levels")
+        eq(e.confidence, "hand", t[1] .. ": no client trigger near it")
+    end
+end
 
 -- Transports: kinds, sides, destinations, and Auberdine's three piers.
-local KINDS, SIDES = { ship = true, zeppelin = true, tram = true }, { A = true, H = true, AH = true }
+local KINDS, SIDES = { ship = true, zeppelin = true, skyboat = true, tram = true }, { A = true, H = true, AH = true }
 local names, auberdine = {}, 0
 for _, t in ipairs(D.transports) do
     check(KINDS[t.kind], t.name .. ": kind")
@@ -77,6 +94,14 @@ for _, z in ipairs({ "Orgrimmar", "Undercity", "Grom'gol Base Camp" }) do
     for _, t in ipairs(D.transports) do if t.name == z and t.kind == "zeppelin" and t.sides == "H" then found = true end end
     check(found, z .. ": a Horde zeppelin tower")
 end
+-- Zephras Isle's skyboats (#180): two routes, each Valanaar dock on the isle's own continent (2991), both sides.
+local skyboats = {}
+for _, t in ipairs(D.transports) do
+    if t.kind == "skyboat" then skyboats[#skyboats + 1] = t.name .. "/" .. t.c .. "/" .. t.sides .. ">" .. table.concat(t.routes, ",") end
+end
+table.sort(skyboats)
+eq(table.concat(skyboats, " "), "Dalaran/0/AH>Valanaar Thunder Bluff/1/AH>Valanaar Valanaar/2991/AH>Dalaran "
+    .. "Valanaar/2991/AH>Thunder Bluff", "the skyboats: Dalaran and Thunder Bluff to Valanaar and back")
 
 -- Zone levels and zone maps.
 for uiMap, r in pairs(D.zones) do

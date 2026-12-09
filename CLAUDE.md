@@ -856,7 +856,15 @@ order) and before the options window and bootstrap.
 - **`Pearls\JunkFrame.lua`**: its Configuration Panel (four switches, the two repair choices, the
   sell and keep lists).
 - **`Pearls\BagsFull.lua`**: the bags-full helper (#6, pearl `bagsfull`, on by default). Shows when a
-  loot row really doesn't fit, or after a full-bags error with no loot window ("make room").
+  loot row really doesn't fit, or after a full-bags error with no loot window ("make room"), except while
+  the player channels Drain Soul (`UNIT_SPELLCAST_CHANNEL_START` with a plain ID of its rank group in
+  `Data\SpellRanks.lua` or the client's two other spells of that name; at most `CHANNEL_MAX`, 16 s) and
+  `SHARD_GRACE` (2) s after that channel's stop (#154: the shard a kill makes; when its error comes is
+  unmeasured); a full-bags error then changes nothing, **only with no loot window open**: with one open it
+  brings a dismissed helper back as before, since it may be the player's own loot attempt (Codex on #191). Loot worth no more
+  than the cheapest offered stack is "not worth it" (#153: a tie gains nothing). Esc closes it as the X does
+  (#155: `UISpecialFrames`; a hide that isn't `Frame.Hide` and leaves it not shown dismisses, so Blizzard's
+  `CloseAllWindows` on death, a loading screen or loss of control does too; Alt-Z doesn't).
   Offers grey (default) or grey and white items, never quest items, tools, equipment-set items,
   containers, reagents, ammunition, recipes, quivers, keys, fishing poles, white consumables or
   white items with a use, nor the never-suggest list (the sync set `bagsfull.keep`). The action runs
@@ -875,8 +883,10 @@ order) and before the options window and bootstrap.
   whole stack (link and value included) and its role (`BF.ArmedFor`). Unmeasured until day one: the
   delete and the loot path (probe).
 - **`Data\Landmarks.lua`**: **generated** by `Tools\gen_landmarks.py` (never edit it): dungeon and
-  raid entrances (doors shared by several are one entry), boat, zeppelin and tram stops, zone level
-  ranges, and every zone map ID. Sources: the client's tables (`References\Forever\db`: AreaTrigger,
+  raid entrances (doors shared by several are one entry), boat, zeppelin, skyboat (Zephras Isle's, kind
+  `skyboat`, #180) and tram stops, zone level ranges, and every zone map ID. The five Forever dungeons
+  new since 70532 (#158) have no client trigger near their door: their spots are the pins Wowhead's
+  dungeon guides label "Dungeon Entrance" (`hand`). Sources: the client's tables (`References\Forever\db`: AreaTrigger,
   TaxiPath / TaxiPathNode, TaxiNodes, UiMap*, LFGDungeons) where they have the answer, `Tools\landmarks\*.csv`
   (our verified list, with a confidence per entrance) otherwise. Dungeon and raid levels are the
   client's group finder's (#160): GroupFinderActivity's MinLevel and MaxLevelSuggestion for the
