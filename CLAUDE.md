@@ -886,8 +886,9 @@ order) and before the options window and bootstrap.
   coordinates, to every class, `isUndiscovered` false for all: so a node goes on each zone's world map
   it lies inside (0-1), the first pin placed also to the continent (a zone where Blizzard draws them
   places none; one placed on no zone: the continent once, from a zone where ours are drawn), and on
-  the minimap once at its world position (HereBeDragons' conversion; else the zone's map
-  coordinates); one without a plain ID only on the zones it lies in, never the continent or minimap. `LandmarkData.taxiHidden` (generated from
+  the minimap once at its world position (HereBeDragons' conversion); a node counts as placed only
+  once HereBeDragons took the pin (it refuses a zone it can't convert, Codex on #189), else the next
+  copy is tried; one without a plain ID only on the zones it lies in, never the continent or minimap. `LandmarkData.taxiHidden` (generated from
   TaxiNodes) hides the nodes nobody learns (a faction flag, `CharacterBitNumber` 0: the Eastern
   Plaguelands towers) and the retired `zzOLD` ones, and Nighthaven (62, 63) shows to druids only.
   The zone level line sits under Blizzard's area label (read for its position, never

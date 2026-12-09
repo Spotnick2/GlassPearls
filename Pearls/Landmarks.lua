@@ -247,30 +247,47 @@ local function flightEntry(n, uiMapID, mine, druid, hidden)
              map = uiMapID, mx = x, my = y, id = id, atlas = atlas and atlasFor({ atlas }) or nil }
 end
 
+-- A refused pin gives its frame back (the pool's last one, just taken).
+local function release(display, f)
+    if frames[display][used[display]] == f then
+        f.entry = nil
+        f.tex:SetDesaturated(false)
+        used[display] = used[display] - 1
+    end
+end
+
+-- True when placed. HereBeDragons refuses (false, nothing stored) a zone it
+-- can't convert; a refusal is recorded and the caller tries another copy.
 local function flightOnWorld(P, entry, flag)
     local f = acquire("world", "flight", entry.atlas)
     f.entry = entry
     if entry.undiscovered then f.tex:SetDesaturated(true) end
-    record("world", entry, P:AddWorldMapIconMap(LM, f, entry.map, entry.mx, entry.my, flag))
+    local ok = P:AddWorldMapIconMap(LM, f, entry.map, entry.mx, entry.my, flag)
+    record("world", entry, ok)
+    if ok == false then release("world", f) end
+    return ok ~= false
 end
 
--- The minimap: once per node, at its world position (shown from any zone it is
--- near); the zone's map coordinates when HereBeDragons can't convert them.
+-- The minimap: at the node's world position (shown from any zone it is near),
+-- true when placed. A position that can't be converted places nothing
+-- (HereBeDragons' AddMinimapIconMap would repeat the same conversion).
 local function flightOnMinimap(P, entry)
-    local f = acquire("mini", "flight", entry.atlas)
-    f.entry = entry
     local stub = rawget(_G, "LibStub")
     local HBD = stub and stub("HereBeDragons-2.0", true)
     local ok, wx, wy, instance
     if HBD and HBD.GetWorldCoordinatesFromZone then
         ok, wx, wy, instance = pcall(HBD.GetWorldCoordinatesFromZone, HBD, entry.mx, entry.my, entry.map)
     end
-    if ok and not (API.IsSecret(wx) or API.IsSecret(wy) or API.IsSecret(instance))
-        and type(wx) == "number" and type(wy) == "number" and type(instance) == "number" then
-        record("mini", entry, P:AddMinimapIconWorld(LM, f, instance, wx, wy, false))
-    else
-        record("mini", entry, P:AddMinimapIconMap(LM, f, entry.map, entry.mx, entry.my, true, false))
+    if not (ok and not (API.IsSecret(wx) or API.IsSecret(wy) or API.IsSecret(instance))
+        and type(wx) == "number" and type(wy) == "number" and type(instance) == "number") then
+        return false
     end
+    local f = acquire("mini", "flight", entry.atlas)
+    f.entry = entry
+    local placed = P:AddMinimapIconWorld(LM, f, instance, wx, wy, false)
+    record("mini", entry, placed)
+    if placed == false then release("mini", f) end
+    return placed ~= false
 end
 
 -- Flight points, from the client at runtime. Measured on 71309 (#181): each zone
@@ -279,7 +296,8 @@ end
 -- on the world map of each zone it lies in (0-1), the first pin placed also
 -- carrying it to the continent (a zone where Blizzard draws them places none);
 -- one placed on no zone goes to the continent once, from a zone where ours are
--- drawn. The minimap gets each node once. A node without a plain ID can't be
+-- drawn. The minimap gets each node once. A node counts as placed only once
+-- HereBeDragons took its pin; else the next copy is tried. A node without a plain ID can't be
 -- told apart: only on the world map of a zone it lies in, never the continent
 -- or the minimap.
 local function addFlights(P, zonemaps, worldOn, miniOn, hidden)
@@ -298,28 +316,29 @@ local function addFlights(P, zonemaps, worldOn, miniOn, hidden)
                 if e then
                     local id = e.id
                     if e.mx >= 0 and e.mx <= 1 and e.my >= 0 and e.my <= 1 then
-                        if onWorld then
-                            flightOnWorld(P, e, id and not wide[id] and LM.SHOW_CONTINENT or 0)
-                            if id then wide[id] = true end
+                        if onWorld and flightOnWorld(P, e, id and not wide[id] and LM.SHOW_CONTINENT or 0) and id then
+                            wide[id] = true
                         end
-                        if miniOn and id and not mini[id] then
-                            mini[id] = true
-                            flightOnMinimap(P, e)
-                        end
+                        if miniOn and id and not mini[id] and flightOnMinimap(P, e) then mini[id] = true end
                     elseif id then
                         e.onWorld = onWorld
-                        local o = outside[id]
-                        if not o then order[#order + 1] = id end
-                        if not o or (onWorld and not o.onWorld) then outside[id] = e end
+                        if not outside[id] then
+                            outside[id] = {}
+                            order[#order + 1] = id
+                        end
+                        table.insert(outside[id], e)
                     end
                 end
             end
         end
     end
+    -- Nodes not yet on the continent or the minimap: each copy seen outside, in
+    -- order, until one is placed.
     for _, id in ipairs(order) do
-        local e = outside[id]
-        if e.onWorld and not wide[id] then flightOnWorld(P, e, LM.SHOW_CONTINENT) end
-        if miniOn and not mini[id] then flightOnMinimap(P, e) end
+        for _, e in ipairs(outside[id]) do
+            if e.onWorld and not wide[id] and flightOnWorld(P, e, LM.SHOW_CONTINENT) then wide[id] = true end
+            if miniOn and not mini[id] and flightOnMinimap(P, e) then mini[id] = true end
+        end
     end
 end
 

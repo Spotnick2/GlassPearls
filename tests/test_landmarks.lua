@@ -102,6 +102,7 @@ WoW.taxi[1411] = {
     { nodeID = 2, position = { x = 0.6, y = 0.4 }, name = "Alliance Post", faction = 2 },
     { nodeID = 3, position = { x = 0.7, y = 0.7 }, name = "Neutral Roost", faction = 0, isUndiscovered = true },
 }
+WoW.zoneRects[1411] = { 100, 100, 1000, 2000, 1 }
 LM.Build()
 local flights = { world = 0, mini = 0 }
 local undisc
@@ -110,7 +111,7 @@ for display in pairs(flights) do
         if icon.entry and icon.entry.kind == "flight" then
             flights[display] = flights[display] + 1
             check(icon.entry.name ~= "Razor Hill", "as Alliance, no Horde flight master")
-            eq(r.kind, "Map", "  placed from map coordinates")
+            eq(r.kind, display == "world" and "Map" or "World", "  the world map from map coordinates, the minimap from world ones")
             if icon.entry.undiscovered then undisc = icon end
         end
     end
@@ -129,7 +130,7 @@ end
 eq(flights.world, 0, "Blizzard draws them on that map: none of ours on the world map")
 eq(flights.mini, 2, "  still on the minimap (Blizzard has none there)")
 eq(WoW.hbdCount("world", LM), nE + nT, "a rebuild never doubles a pin")
-WoW.taxiShown[1411], WoW.taxi[1411] = nil, nil
+WoW.taxiShown[1411], WoW.taxi[1411], WoW.zoneRects[1411] = nil, nil, nil
 LM.Build()
 
 -- #181, measured on 71309: every zone map gives its whole continent's nodes, in
@@ -213,10 +214,32 @@ local su
 for icon in pairs(WoW.hbd.world) do if icon.entry and icon.entry.name == "Secret undiscovered" then su = icon end end
 eq(su and su.entry.undiscovered, false, "  as discovered")
 table.remove(WoW.taxi[1411]); table.remove(WoW.taxi[1411]); table.remove(WoW.taxi[1413])
+-- A copy HereBeDragons can't place reserves nothing: the next copy is tried
+-- (Codex on #189). Its map adds refuse a zone it can't convert, and its
+-- AddMinimapIconMap would convert the same way, so a minimap pin needs a
+-- position that converts.
 WoW.zoneRects[1411] = { secret = WoW.Secret("west") }
 LM.Build()
 m = flightPins("mini")
-eq(m["Inside Durotar"] and m["Inside Durotar"][1].kind, "Map", "a position that can't be read: the zone's map coordinates")
+eq(count(m, "Inside Durotar"), 0, "no zone's position converts: no minimap pin")
+WoW.zoneRects[1413] = { 100, 100, 3000, 4000, 1 }
+LM.Build()
+m = flightPins("mini")
+eq(count(m, "Inside Durotar"), 1, "the first copy can't convert: the next one's")
+eq(m["Inside Durotar"] and m["Inside Durotar"][1].args[2], 3000 - 100 * 1.5, "  from the Barrens' copy")
+eq(count(m, "On the border"), 1, "  a node inside both zones: from the second")
+WoW.zoneRects[1411] = { 100, 100, 1000, 2000, 1 }
+LM.Build()
+eq(count(flightPins("mini"), "On the border"), 1, "both zones convert: one minimap pin all the same")
+WoW.zoneRects[1413] = nil
+WoW.hbdNoMap[1411] = true
+LM.Build()
+w = flightPins("world")
+eq(count(w, "On the border"), 1, "Durotar refuses its pins: only the Barrens'")
+eq(w["On the border"] and w["On the border"][1].args[4], LM.SHOW_CONTINENT, "  which carries it to the continent")
+eq(count(w, "In no zone"), 1, "a node in no zone, Durotar's copy refused: once")
+eq(w["In no zone"] and w["In no zone"][1].args[1], 1413, "  from the Barrens' copy")
+WoW.hbdNoMap[1411] = nil
 WoW.class = "DRUID"
 LM.Build()
 w, m = flightPins("world"), flightPins("mini")

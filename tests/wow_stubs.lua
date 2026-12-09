@@ -631,8 +631,12 @@ function WoW.installFakeHBD()
     end
     local P = stub:NewLibrary("HereBeDragons-Pins-2.0", 17)
     WoW.hbd = { calls = {}, world = {}, mini = {} }
+    -- WoW.hbdNoMap[uiMapID]: a zone HereBeDragons can't convert; its Map adds return false and store
+    -- nothing, as the vendored copy's do (HereBeDragons-Pins-2.0.lua:613-614, :748-749).
+    WoW.hbdNoMap = {}
     local function add(display, kind)
         return function(self, ref, icon, ...)
+            if kind == "Map" and WoW.hbdNoMap[(...)] then return false end
             table.insert(WoW.hbd.calls, { display = display, kind = kind, ref = ref, icon = icon, args = { ... } })
             WoW.hbd[display][icon] = { ref = ref, kind = kind, args = { ... } }
             return not WoW.hbdFail
