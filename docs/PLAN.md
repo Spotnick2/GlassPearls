@@ -44,6 +44,7 @@ until PearlsProbe's steps 1-3 pass** and the code is adjusted to what they show.
 | #79 | Quest loot sparkle's stars (experimental option `stars`): NodeRadar's twinkling stars on the soft-interact quest object | built; the stars measured 2026-11-06 (with NodeRadar's values); the quest test waits |
 | #90 | The stars' three interact CVars claimed like NodeRadar's marker (two are secure: temps never reached them) | built; the claim at the defaults, the put-back and a full exit wait for a check in game |
 | #45 | Trade summary (pearl `trades`, off by default): the money and items of each completed trade, in chat and a local log | built; the completion message and the event order wait for day one |
+| #200 | Mute noisy sounds (pearl `mute`, off by default): the wolves' sounds and the crafting sounds muted while a mailbox, merchant or auction house is open (or always) | built; the files and the mute's behaviour measured (MuteProbe); the window events and a mute across a logout wait for a check in game |
 | #177 | Bags for trades (pearl `tradebags`): the bags open with a trade you start (by option one you receive) and close with it | built; who started the trade, the partner's GUID and taint from opening the bags wait for a check in game |
 | #39 | Train all (pearl `trainall`, off by default): a Train all button at the class trainer | built; `BuyTrainerService` from addon code and the trainer tooltip's identity wait for day one |
 | #41 | Junk spotlight (pearl `junkspot`, off by default): what the junk seller may sell, marked in the bags and tooltips | built; the marks beside pet care's and the tooltip owner wait for day one |
@@ -496,6 +497,19 @@ Yojamba Isle for Zandalar; `/gpearls worldbuffs` right after each)
 - [ ] After a trade that opened the bags, use a potion from the bags in combat: no blocked action in Bugsy.
 - [ ] A bag replacement add-on (none installed today): its window opens with the trade and stays open after;
       `/gpearls tradebags` says "Blizzard's bags didn't open".
+
+**Mute noisy sounds (#200)** (the pearl on, at Orgrimmar's auction house and a mailbox)
+- [ ] The auction house open: the wolves group (idle, alert, aggro) silences the Ghost Wolves (the probe muted
+      the form's too); closed, they come back. Are the idle sounds alone enough?
+- [ ] Someone crafting at the mailbox: Alchemy, bandages and sharpening stones quiet while it's open (the
+      stones' finish, 568424, is from the tables, never listened to).
+- [ ] Walking away from an open auction house, mailbox and merchant: each close event comes (or the interaction
+      manager's HIDE), and `/gpearls mute` says no window is open and nothing is muted.
+- [ ] Two mutes of one file, then one unmute: heard again (do mutes stack? the first pass unmutes a held file
+      before re-muting it either way).
+- [ ] `always`, then a logout and login: the files muted again (the first pass re-mutes; whether the client
+      kept them across the logout is unmeasured).
+- [ ] Switched on at an open mailbox (`IsInteractingWithNpcOfType`): muted at once.
 
 **Train all (#39)** (a character with spells waiting at its class trainer)
 - [ ] `BuyTrainerService` from addon code, repeated outside the click: if it needs a hardware event,

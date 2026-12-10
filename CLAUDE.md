@@ -19,7 +19,7 @@ day-one checklist are [docs/PLAN.md](docs/PLAN.md).
 **Status: v1.5.0** (2026-12-07; v1.4.0 2026-11-28; v1.3.0 2026-11-22; v1.2.0 2026-11-19; v1.1.0 2026-11-18; v1.0.2 2026-11-17; v1.0.1 2026-11-16; v1.0.0, the first release, 2026-11-15); M1 (docs/PLAN.md): the options window and the look (#3) and settings sync
 (#4) and the first pearl, the bags-full helper (#6), are built, the second, map landmarks (#10), and the
 third, low spell ranks (#12), the fourth, junk selling and repair (#15), the fifth, the fixate alert (#17), and the sixth,
-uncrushable (#19), the seventh, buff alerts (#21), the eighth, the paladin tank reminders (#22), the ninth, the training reminder (#27), the tenth, restock (#14), the eleventh, the raid mark wheel (#34), the twelfth, auto gossip (#47), the thirteenth, faster loot (#36), the fourteenth, low-rank buffs (#42), the fifteenth, instance gear reminders (#43), and the sixteenth, hunter pet care (#38), and social automation (#37), easy delete (#40), quest loot sparkle (#44), trade summary (#45), train all (#39), the junk spotlight (#41), easy fishing (#64), library books (#72), invite from whispers (#77), untrained gear (#86), the world buff announcer (#104), gathering tracking (#110), waypoint routes (#139), the equipment set guard (#142), camp timers (#149), group finder locations (#165), bags for trades (#177); the day-one
+uncrushable (#19), the seventh, buff alerts (#21), the eighth, the paladin tank reminders (#22), the ninth, the training reminder (#27), the tenth, restock (#14), the eleventh, the raid mark wheel (#34), the twelfth, auto gossip (#47), the thirteenth, faster loot (#36), the fourteenth, low-rank buffs (#42), the fifteenth, instance gear reminders (#43), and the sixteenth, hunter pet care (#38), and social automation (#37), easy delete (#40), quest loot sparkle (#44), trade summary (#45), train all (#39), the junk spotlight (#41), easy fishing (#64), library books (#72), invite from whispers (#77), untrained gear (#86), the world buff announcer (#104), gathering tracking (#110), waypoint routes (#139), the equipment set guard (#142), camp timers (#149), group finder locations (#165), bags for trades (#177), mute noisy sounds (#200); the day-one
 probe (#5) follows. The pearls that sell, buy, pick or destroy were audited offline (#61,
 [docs/AUDIT.md](docs/AUDIT.md): the property, the trace matrix, 15 findings with witness tests, the
 declared exceptions). Nothing
@@ -41,7 +41,7 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` → `Libs\LibAccountSync-1.
 `Pearls\MarkWheel.lua` → `Pearls\AutoGossipFrame.lua` → `Pearls\AutoGossip.lua` → `Pearls\FastLootFrame.lua` →
 `Pearls\FastLoot.lua` → `Pearls\LowBuffs.lua` → `Pearls\InstanceGearFrame.lua` → `Pearls\InstanceGear.lua` →
 `Pearls\PetCareFrame.lua` → `Pearls\PetCare.lua` → ... → `Pearls\Fishing.lua` → `Pearls\BooksFrame.lua` →
-`Pearls\Books.lua` → ... → `Pearls\WayFrame.lua` → `Pearls\Way.lua` → `Pearls\SetGuard.lua` → `Pearls\CampFrame.lua` → `Pearls\Camp.lua` → `Pearls\LFGWho.lua` → `Pearls\LFGLocations.lua` → `Pearls\TradeBags.lua`)* →
+`Pearls\Books.lua` → ... → `Pearls\WayFrame.lua` → `Pearls\Way.lua` → `Pearls\SetGuard.lua` → `Pearls\CampFrame.lua` → `Pearls\Camp.lua` → `Pearls\LFGWho.lua` → `Pearls\LFGLocations.lua` → `Pearls\TradeBags.lua` → `Pearls\Mute.lua`)* →
 `Options.lua` → `Minimap.lua` → `GlassPearls.lua`. Pearls load after
 everything they may use (they register sets with settings sync at file scope; test_toc checks the
 order) and before the options window and bootstrap.
@@ -748,6 +748,28 @@ order) and before the options window and bootstrap.
   is (Codex on #178). A loading screen or Disable ends the session closing nothing.
   `/gpearls tradebags`: the last decision. Unmeasured until checked in game: who gets `TRADE_REQUEST`, the GUID,
   taint from bags opened by addon code.
+- **`Pearls\Mute.lua`**: mute noisy sounds (#200, pearl `mute`, System > Sound, **off** by default; its panel inside;
+  `wolves`, `alchemy`, `crafting` on, `when` = `windows` | `always`; Codex three rounds). `M.GROUPS`: sound file IDs
+  the owner picked by ear with MuteProbe (docs/FOREVER-PROBE.md), each with its soundkit: the wolf model's idle
+  sounds plus its alert and aggro (every wolf's, hunter pets too; the probe's auction-house check muted them with
+  the form's, never the idle ones alone), Alchemy's soundkit 1105, the crafting loop most professions share plus First
+  Aid's and the sharpening stones' finish (568424, from the tables only). `MuteSoundFile` / `UnmuteSoundFile`
+  (undocumented, return nothing; a mute stops a playing sound and **survives `/reload`**, a logout unmeasured; no
+  read, no owner: an unmute undoes another add-on's mute of the file, the help says so). **Windows**: `MAIL_`,
+  `MERCHANT_`, `AUCTION_HOUSE_` show and close, and `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` / `_HIDE` with a plain
+  type of the three (Blizzard's frames close on that HIDE), set and clear `open[kind]`; `PLAYER_LEAVING_WORLD` (a
+  guard frame kept from the first Enable, or from a `Start` that leaves files held, also while off, so a failed
+  unmute is retried; Codex on #201) and Disable clear it;
+  Enable adopts one already open (`C_PlayerInteractionManager.IsInteractingWithNpcOfType` of MailInfo, Merchant,
+  Auctioneer, plainly true). **One reconciler**: wanted = the groups on, while `state.on` (set inside Enable and
+  Disable: the registry marks a pearl live only after them) and a window is open or `always`. `held`
+  (`GlassPearlsDB.mute.held`, saved, whole positive IDs only) is the cleanup evidence, `applied` (memory) what was
+  muted this session: every wanted file not applied is muted (so the first pass re-mutes a held one, as an unmute
+  then a mute: whether mutes stack is unmeasured), every held or applied one not wanted unmuted; a record goes only after a successful call, a throw is recorded once per file
+  and session (`mute mute <id>`, `mute unmute <id>`) and retried by the next pass. The registry's `Start` runs a pass
+  on or off, so a reload, crash or logout leaves nothing muted. Limit: `held` is per WoW account, a mute the
+  client's: switching accounts without exiting can leave files muted. `/gpearls mute` (muted now, and what a
+  failed call left to put right). Unmeasured: the window events in game, a mute across a logout, stacking.
 - **`Pearls\Fishing.lua`**: easy fishing (#64, pearl `fishing`, Professions > Fishing, on by default; its panel
   inside; `interact` on, `sounds` and `names` off, `volume` 10-100). Never click the bobber. **A session** is a
   Fishing channel of the player's, from anywhere: `UNIT_SPELLCAST_CHANNEL_START` / `_STOP` with a plain ID of

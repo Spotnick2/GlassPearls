@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: MuteProbe
+## Notes: Throwaway probe for Glass Pearls #200: which sound files are the noise, and how MuteSoundFile behaves. A ForeverProbe module: /fp mute
+## Author: Spotnick
+## Version: dev
+## Dependencies: ForeverProbe
+## OptionalDeps: GlassPearls
+## SavedVariables: MuteProbeDB
+
+MuteProbe.lua
