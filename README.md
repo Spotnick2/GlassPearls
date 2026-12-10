@@ -2,10 +2,10 @@
 
 <img src="https://raw.githubusercontent.com/Spotnick2/GlassPearls/main/docs/screenshots/pearl.png" alt="" width="96" align="right">
 
-**Thirty-three small things World of Warcraft: Forever should have done for you all along, in one
+**Thirty-four small things World of Warcraft: Forever should have done for you all along, in one
 addon.** Junk sold and gear repaired the moment you open a merchant. Bags that never block your
 loot. A trainer that tells you what's new when you level. Library books, dungeon doors and boats on
-your map, and a compass along any `/way` route you paste. Bars that tell you when your sleeping bag and campfire are done with you. Fishing without hunting for the bobber. A raid mark wheel at your cursor. And many more.
+your map, and a compass along any `/way` route you paste. Bars that tell you when your sleeping bag and campfire are done with you. Fishing without hunting for the bobber. A raid mark wheel at your cursor. Quiet at the auction house. And many more.
 
 Each one is a **pearl**: a small, independent feature with its own switch. Keep the ones you love,
 turn off the rest. Your choices follow you to every one of your own WoW accounts.
@@ -39,14 +39,18 @@ bags and loot in one click, right beside the loot window (on its left when "Loot
 puts it near the right edge of the screen).
 - It only shows when an item really doesn't fit: a partial stack or a matching herb or mining bag
   counts as room. After "Inventory is full" at a node or quest object, it helps you make room.
-- It offers grey items (or grey and white, in its options), cheapest first by vendor value times
-  stack. Quest items, tools, equipment-set items, consumables, containers, reagents, ammunition,
-  recipes, keys and items with a use are never offered. White items need a second click.
-- When a white stack is cheaper than the suggestion (a few pieces of bread against a grey worth
-  more), it shows under it too, so you can pick it instead.
-- `<` `>` browse the suggestions; the X never suggests an item again, on all your characters and
-  accounts; quest loot is picked first. When the loot is worth less than anything in your bags it
-  says so, and "Choose anyway" is there.
+- One list, cheapest first by the whole stack's value: grey items (or grey and white, in its
+  options), plus white food, drink and items with a use (on by default), so a stack of cheap bread
+  comes first when it's worth the least. Quest items, tools, equipment-set items, containers,
+  reagents, ammunition, recipes, keys, companions and mounts are never offered. White items need a
+  second click.
+- With [Glass House](https://github.com/Spotnick2/GlassHouse) installed, an item that can be sold is
+  worth the higher of its vendor price and a recent auction price, marked "(AH)", so something that
+  sells well isn't suggested as junk.
+- `<` `>` browse the suggestions; the X on the item never suggests it again, on all your characters
+  and accounts; quest loot is picked first; Esc closes the window. When the loot is worth no more than
+  anything in your bags it says so, and "Choose anyway" is there. A warlock's Drain Soul with full
+  bags doesn't open it.
 
 **Faster loot** (on). With auto loot on, everything that will fit in your bags is taken the moment
 the loot window opens.
@@ -56,7 +60,8 @@ the loot window opens.
 
 **Sell junk & repair** (on). At a merchant, it sells your junk, then repairs, guild funds first
 when your guild allows it.
-- Grey items with a price, and anything you list with `/gpearls sell` (shift-click the item).
+- Grey items with a price (your reagent bag's too), and anything you list with `/gpearls sell`
+  (shift-click the item). A damaged item is valued at what the merchant pays for it.
   Never what you list with `/gpearls keep`, quest items, tools, equipment-set items or refundable
   purchases; not unbound grey gear or greys with a use unless listed.
 - Cheapest first, one at a time, each checked just before it goes, so the ones you can still buy
@@ -107,10 +112,13 @@ settings come back (the game may need a restart to show them).
 
 ### Interface
 
-**Map landmarks** (on). Dungeon and raid entrances, boats, zeppelins, the Deeprun Tram and flight
-points on the world map (zone and continent) and the minimap.
-- Hover an icon: a dungeon's name and suggested levels, a boat's or zeppelin's destinations (the
-  other faction's are marked), a flight master's name. Clicks go through to the map.
+**Map landmarks** (on). Dungeon and raid entrances, boats, zeppelins, skyboats, the Deeprun Tram and
+flight points on the world map (zone and continent) and the minimap.
+- Hover an icon: a dungeon's name and levels (the game's own group finder ranges), a boat's or
+  zeppelin's destinations (the other faction's are marked), a flight master's name. Clicks go
+  through to the map.
+- Every dungeon has its entrance, WoW Forever's five newest included. Each flight point is drawn
+  once; those nobody can learn are left out, and Nighthaven's shows to druids only.
 - Hover a zone on a continent map to see its level range, when the game shows none.
 - Its gear switches each kind on the world map and minimap, and sets the icon size.
 
@@ -176,8 +184,11 @@ spell at a time from its row.
 - Or check whenever you like: the **Update ranks** button at the bottom left of your spellbook
   updates your bars in one click and lists what it can't change (macros). The pearl's options can
   hide it.
-- Keep a rank you use low on purpose: it isn't listed again, on any of your accounts. Spells in
-  macros are listed, never edited.
+- Keep a rank you use low on purpose: it isn't listed again, on any of your accounts.
+- A macro on your bars is listed when its text casts a low rank (`/cast Flamestrike(Rank 3)`); one
+  that names no rank casts your highest. Macros are never edited.
+- Spells bound in Click Casting are checked too, and Update raises them to your highest rank (close
+  Click Casting's own window first).
 
 **Training reminder** (on). When you level, a toast lists what your class trainer now teaches you,
 what was already waiting, your talent points to spend and the cost. Spell tooltips say when the
@@ -218,7 +229,9 @@ Righteous Fury is off, and a heads-up a minute before it ends.
   splash to reel in. While you fish, the game's own Interact Key is on and reaches the bobber.
 - Optionally, while you fish: the splash louder (other sounds down, a volume setting) and NPC names
   hidden.
-- Everything is put back when you stop; none of your own settings is saved or rewritten.
+- Everything is put back when you stop. The Interact Key's settings are the game's saved ones: they
+  are changed for the cast and put back when it ends, unless you changed them meanwhile. The rest is
+  never saved.
 
 **Gathering tracking** (on). Find Herbs and Find Minerals come back on by themselves at login and
 when you come back to life, on characters that know them. It costs a global cooldown, so it never
@@ -280,9 +293,22 @@ hearthstone binding or the spirit healer, by default; a setting chooses).
 
 **Social automation** (off). Answers Blizzard's popups for you, each with its own switch: accepts a
 summon after 2 seconds (hold Shift to stay; the summon window then closes, unless another popup is open), a resurrection once you and your group are out of
-combat, and a group invite from a friend, a guild mate or your group; optionally declines duels from
+combat, and a group invite from a friend, a guild mate or your group (its window closes once you've
+joined); optionally declines duels from
 anyone you don't know. Never a group finder invite, a scenario summon or a resurrection with
 sickness.
+
+### System
+
+**Mute noisy sounds** (off). While a mailbox, a merchant or the auction house is open (or always, a
+setting), mutes the sounds you tick:
+- the wolves' idle, alert and aggro sounds: the shamans' Ghost Wolves crowding the auction house
+  (every wolf, hunter pets too);
+- Alchemy's crafting sound;
+- the crafting loop most professions share: First Aid, Tailoring, Cooking, sharpening stones.
+
+A mute is per sound file, so your own crafting goes quiet too. The game doesn't say who muted a
+sound: when this unmutes one, another add-on's mute of the same sound goes too (choose Always then).
 
 ## Two looks, or Glass UI's
 
@@ -346,6 +372,7 @@ you can place it:
 | Invite from whispers | `/gpearls whisperinvite`: the last requests and what was done |
 | Auto gossip | `/gpearls gossip`: the NPC's options; `gossip always <id>`, `gossip forget <id>` |
 | Social automation | `/gpearls social`: what it answered or left to you |
+| Mute noisy sounds | `/gpearls mute`: what it has muted |
 
 ## Your settings on all your accounts
 
@@ -363,7 +390,8 @@ pearl's place stays per account.
 - **Warchief's Blessing on WoW Forever:** its announcer's yell usually comes without the NPC's ID,
   so there's no "may drop" warning for it. It's still told every time it lands.
 - **Quest loot sparkle** changes the game's own saved settings: switch it off before removing
-  Glass Pearls.
+  Glass Pearls. **Easy fishing** changes the Interact Key's for each cast only, and puts them back
+  when it ends.
 - **What the game protects happens out of combat only:** feeding your pet, setting marks, Train
   all, updating action bars, selling and buying.
 - Something odd? Open an [issue](https://github.com/Spotnick2/GlassPearls/issues) with what you
