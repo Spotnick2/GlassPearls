@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## v1.6.0 - 2026-12-10
+
+A new pearl, mute noisy sounds. The bags full helper now weighs auction prices, and low spell ranks checks macros
+and Click Casting.
 
 - **Mute noisy sounds** (new, off by default): while a mailbox, a merchant or the auction house is open, or
   always, mutes the wolves' idle, alert and aggro sounds (the shamans' Ghost Wolves around the auction house;
