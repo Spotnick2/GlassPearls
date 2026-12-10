@@ -758,7 +758,8 @@ order) and before the options window and bootstrap.
   read, no owner: an unmute undoes another add-on's mute of the file, the help says so). **Windows**: `MAIL_`,
   `MERCHANT_`, `AUCTION_HOUSE_` show and close, and `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` / `_HIDE` with a plain
   type of the three (Blizzard's frames close on that HIDE), set and clear `open[kind]`; `PLAYER_LEAVING_WORLD` (a
-  guard frame kept from the first Enable, also while off, so a failed unmute is retried) and Disable clear it;
+  guard frame kept from the first Enable, or from a `Start` that leaves files held, also while off, so a failed
+  unmute is retried; Codex on #201) and Disable clear it;
   Enable adopts one already open (`C_PlayerInteractionManager.IsInteractingWithNpcOfType` of MailInfo, Merchant,
   Auctioneer, plainly true). **One reconciler**: wanted = the groups on, while `state.on` (set inside Enable and
   Disable: the registry marks a pearl live only after them) and a window is open or `always`. `held`

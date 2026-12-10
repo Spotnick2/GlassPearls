@@ -61,7 +61,7 @@ M.WINDOWS = {
 }
 
 local events = CreateFrame("Frame")
-local guard = CreateFrame("Frame")   -- PLAYER_LEAVING_WORLD from the first Enable, also while off
+local guard = CreateFrame("Frame")   -- PLAYER_LEAVING_WORLD from the first Enable (or a Start with files still held), also while off
 local byEvent = {}
 M.EVENTS = { "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" }
 for kind, w in pairs(M.WINDOWS) do
@@ -268,7 +268,12 @@ GP.Pearls.Register({
     choices = { when = M.WHEN },
     Enable = enable,
     Disable = disable,
-    Start = function() M.Reconcile() end,
+    -- Off at login, a held file whose unmute failed is retried at the next loading
+    -- screen: the guard is armed here, since no Enable will (Codex on #201).
+    Start = function()
+        M.Reconcile()
+        if next(held()) then API.RegisterEvents(guard, { "PLAYER_LEAVING_WORLD" }) end
+    end,
     configure = configure,
     onSettingChanged = function() M.Reconcile() end,
     commands = { mute = { help = "- what mute noisy sounds has muted", run = function() M.Report() end } },
