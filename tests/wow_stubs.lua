@@ -1042,6 +1042,8 @@ end
 --   WoW.auras[spellID] = { expirationTime, duration, icon } (or a WoW.Secret)
 --   WoW.spellAuraSecret[spellID] = true | WoW.Secret(...)  (default plain false)
 --   WoW.aurasRestricted: ShouldAurasBeSecret() is true
+--   WoW.auraSoundBlocked: AddAuraSound calls made under an addon restriction
+--   (WoW.restrictions, below; the client raises ADDON_ACTION_BLOCKED)
 --   WoW.auraSoundRefused: AddAuraSound returns nothing; WoW.auraSounds lists
 --   the registered ones { trigger, info }; WoW.soundsPlayed what PlaySound got
 -- GetAuraDataBySpellName throws: a name lookup is never what these pearls use.
@@ -1066,6 +1068,11 @@ C_UnitAuras = {
     GetPlayerAuraBySpellID = function(id) return WoW.auras[id] end,
     GetAuraDataBySpellName = function() error("looked up by name", 2) end,
     AddAuraSound = function(trigger, info)
+        -- HasRestrictions (#203): blocked while an addon restriction is on, as
+        -- measured at a reload inside a dungeon (71346): counted, nothing back.
+        for _, s in pairs(WoW.restrictions) do
+            if s ~= 0 then WoW.auraSoundBlocked = WoW.auraSoundBlocked + 1; return nil end
+        end
         if WoW.auraSoundRefused then return nil end
         auraSoundID = auraSoundID + 1
         WoW.auraSounds[auraSoundID] = { trigger = trigger, info = info }
@@ -1082,6 +1089,25 @@ C_Secrets = {
     end,
     GetSpellAuraSecrecy = function(id) return WoW.spellAuraSecret[id] == true and 2 or 0 end,
 }
+-- The client's addon restrictions (#203), read through the
+-- C_RestrictedActions stub of low-rank buffs' block (below), with the
+-- ADDON_RESTRICTION_STATE_CHANGED event (the 71346 dump).
+--   WoW.restrictions[type] = a state (default 0, Inactive), WoW.Secret(...),
+--   or "throw" for a read that raises.
+--   WoW.setRestriction(type, state): sets it and fires the event, as the client
+--   does: before a restriction becomes active (it reads Activating inside the
+--   event), after it is deactivated (it reads Inactive inside it).
+WoW.restrictions, WoW.auraSoundBlocked = {}, 0
+function WoW.setRestriction(t, s)
+    if s == 2 then
+        WoW.restrictions[t] = 1
+        WoW.fire("ADDON_RESTRICTION_STATE_CHANGED", t, 1)
+        WoW.restrictions[t] = 2
+    else
+        WoW.restrictions[t] = s
+        WoW.fire("ADDON_RESTRICTION_STATE_CHANGED", t, s)
+    end
+end
 function Methods.RegisterUnitEvent(w, e, ...)
     if not WoW.KNOWN_EVENTS[e] then error("Attempt to register unknown event \"" .. e .. "\"", 2) end
     w._events[e] = true
@@ -1625,7 +1651,11 @@ C_ChatInfo.InChatMessagingLockdown = function()
     if WoW.chatLockdown == nil then return false end
     return WoW.chatLockdown
 end
+-- Also any type's state from WoW.restrictions (#203, the aura sounds' block).
 C_RestrictedActions = { GetAddOnRestrictionState = function(kind)
+    local s = WoW.restrictions[kind]
+    if s == "throw" then error("restriction state unreadable", 2) end
+    if s ~= nil then return s end
     if kind ~= Enum.AddOnRestrictionType.Chat then return Enum.AddOnRestrictionState.Inactive end
     if WoW.chatRestriction == nil then return Enum.AddOnRestrictionState.Inactive end
     return WoW.chatRestriction

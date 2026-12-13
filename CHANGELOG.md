@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Fixate alert** and **buff alerts**: logging in or reloading inside a dungeon no longer raises a burst of
+  "action blocked" errors, and their sounds are no longer left off for the rest of the session. The game
+  doesn't let add-ons set up those sounds while its add-on restrictions are on (inside instances, during
+  encounters), so they now wait and are set up as soon as the restriction lifts. `/gpearls fixate` and
+  `/gpearls buffs` say a sound is "held" and by what (#203).
+
 ## v1.6.0 - 2026-12-10
 
 A new pearl, mute noisy sounds. The bags full helper now weighs auction prices, and low spell ranks checks macros

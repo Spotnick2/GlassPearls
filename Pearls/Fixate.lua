@@ -11,9 +11,10 @@
 -- dark for the WHOLE GROUP"). Two paths, each used only as far as the client
 -- allows, and /gpearls fixate says which did:
 -- 1. The client's own sound: C_UnitAuras.AddAuraSound(Added, { unitToken =
---    "player", spellID, ... }) per ID, registered out of combat, removed when
---    switched off. No secret reaches Lua. Flagged HasRestrictions: whether an
---    addon may register it, and whether it plays in combat, is day one's.
+--    "player", spellID, ... }) per ID, registered out of combat and out of any
+--    addon restriction (flagged HasRestrictions: blocked at a reload inside a
+--    dungeon, #203; held and registered once it lifts), removed when switched
+--    off. No secret reaches Lua. Whether it plays in combat is day one's.
 -- 2. The alert, when the aura can be read: UNIT_AURA registered for the
 --    player only, its payload never touched (it can be secret, the unit token
 --    included); a read of C_UnitAuras.GetPlayerAuraBySpellID inside one pcall
@@ -42,7 +43,7 @@ local events = CreateFrame("Frame")
 local sounds = AA.Sounds.New("pearl fixate sound")   -- the client's sounds (Core/AuraAlert.lua)
 local state = {
     sounds = sounds.sounds,         -- [spellID] = the client's sound ID
-    soundStatus = sounds.status,    -- [spellID] = "registered" | "refused" | "off"
+    soundStatus = sounds.status,    -- [spellID] = "registered" | "held" | "refused" | "off"
     lastRead = {},      -- [spellID] = "present" | "absent" | "unknown"
     alert = nil,        -- { id, expiration (0: none), duration, test }
     pendingSounds = false,
@@ -143,8 +144,6 @@ end
 --------------------------------------------------------------------------------
 -- Commands
 
-local LABEL = { registered = "the client plays it", refused = "refused by the client", off = "off" }
-
 function F.Report()
     say("Fixate alert: what the client allowed (detection by spell ID, any language).")
     for _, id in ipairs(F.SPELLS) do
@@ -156,7 +155,7 @@ function F.Report()
             if okS and not API.IsSecret(v) then secrecy = v and "secret now" or "readable now" end
         end
         say(("  %s (%d): sound %s; aura %s; last read %s"):format(name, id,
-            LABEL[state.soundStatus[id]] or "not registered", secrecy, state.lastRead[id] or "none yet"))
+            sounds:Label(id), secrecy, state.lastRead[id] or "none yet"))
     end
 end
 
@@ -184,6 +183,10 @@ events:SetScript("OnEvent", function(_, event)
     elseif event == "PLAYER_REGEN_ENABLED" then
         if state.pendingSounds then registerSounds() end
         queue()   -- combat over: a fresh read re-evaluates the alert
+    elseif event == "ADDON_RESTRICTION_STATE_CHANGED" then
+        -- A restriction lifted (or is about to start: Register reads the state
+        -- and keeps holding); the payload is never read (#203).
+        if state.pendingSounds then registerSounds() end
     end
 end)
 
@@ -193,7 +196,7 @@ local function enable()
     local ok, registered = pcall(events.RegisterUnitEvent, events, "UNIT_AURA", "player")
     if not ok then API.Fail("pearl fixate UNIT_AURA", registered)
     elseif registered == false then API.Fail("pearl fixate UNIT_AURA", "refused") end
-    API.RegisterEvents(events, { "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" })
+    API.RegisterEvents(events, { "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ADDON_RESTRICTION_STATE_CHANGED" })
     registerSounds()
     F.Evaluate()
 end
