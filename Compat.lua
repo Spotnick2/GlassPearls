@@ -38,10 +38,12 @@ function API.InCombat() return combat or InCombatLockdown() end
 -- out of combat too: every aura sound registered at a reload inside a party
 -- dungeon raised ADDON_ACTION_BLOCKED (71346). True while any type reads a
 -- state other than Inactive (Activating included: it is enforced once its
--- ADDON_RESTRICTION_STATE_CHANGED dispatch ends), and the types' names, sorted,
--- "?" after one that can't be read (a throw, a secret, not a number). No
+-- ADDON_RESTRICTION_STATE_CHANGED dispatch ends), and the types' names, sorted.
+-- A type that can't be read (a throw, a secret, not a number) doesn't count:
+-- recorded once (`restriction <name>`), since one that never reads would
+-- otherwise hold everywhere, all session, with no event to end it. No
 -- C_RestrictedActions at all: never restricted. Which type blocks what is
--- unmeasured, so every type counts.
+-- unmeasured, so every readable type counts.
 local RESTRICTION_NAMES = { [0] = "Combat", "Encounter", "ChallengeMode", "PvPMatch", "Map", "Chat" }
 function API.Restricted()
     local get = C_RestrictedActions and C_RestrictedActions.GetAddOnRestrictionState
@@ -50,7 +52,9 @@ function API.Restricted()
     local held = {}
     local function check(name, value)
         local ok, s = pcall(get, value)
-        if not ok or API.IsSecret(s) or type(s) ~= "number" then held[#held + 1] = name .. "?"
+        if not ok then API.Fail("restriction " .. name, s)
+        elseif API.IsSecret(s) then API.Fail("restriction " .. name, "secret")
+        elseif type(s) ~= "number" then API.Fail("restriction " .. name, "not a number")
         elseif s ~= inactive then held[#held + 1] = name end
     end
     local types = Enum.AddOnRestrictionType

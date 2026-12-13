@@ -66,12 +66,16 @@ WoW.restrictions[1] = 1
 restricted, what = API.Restricted()
 check(restricted and what == "Encounter, Map", "  Activating counts too; names sorted")
 WoW.restrictions[1], WoW.restrictions[4] = nil, WoW.Secret("state")
-restricted, what = API.Restricted()
-check(restricted and what == "Map?", "  a secret state: restricted, marked unread")
+check(API.Restricted() == false, "  a secret state: not counted (it could hold all session)")
+eq(GP.failures["restriction Map"], "secret", "  and recorded")
+GP.failures["restriction Map"] = nil
 WoW.restrictions[4] = "throw"
+check(API.Restricted() == false, "  a throwing read: not counted")
+check(GP.failures["restriction Map"] ~= nil, "  and recorded")
+WoW.restrictions[4], WoW.restrictions[5] = "throw", 2
 restricted, what = API.Restricted()
-check(restricted and what == "Map?", "  a throwing read: restricted, marked unread")
-WoW.restrictions[4] = nil
+check(restricted and what == "Chat", "  another type readable and on: still restricted, by that one")
+WoW.restrictions[4], WoW.restrictions[5] = nil, nil
 local saved = C_RestrictedActions
 C_RestrictedActions = {}      -- (strict globals: the table can't read nil here)
 WoW.restrictions[4] = 2

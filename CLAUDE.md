@@ -53,8 +53,9 @@ order) and before the options window and bootstrap.
   checks the versions, the notices and that nothing is both.
 - **`Compat.lua`**: `GlassPearls.API`, the only route to client APIs that moved or may be absent:
   `IsSecret`, `RegisterEvents` (reports failures), `NoteCombat` / `InCombat`, `Restricted` (#203: any
-  `C_RestrictedActions` addon restriction type not Inactive, Activating and unreadable included, and their
-  names; a `HasRestrictions` function is blocked under one, out of combat too), `Fail(key, err)` (the
+  `C_RestrictedActions` addon restriction type not Inactive, Activating included, and their names; an
+  unreadable one recorded, not counted; a `HasRestrictions` function is blocked under one, out of combat
+  too), `Fail(key, err)` (the
   **one** failure recorder, read by `/gpearls failures`), `AddOnVersion`, `ClientBuild`,
   `SafeFrame` (a template and whether it applied, read raw), `AutoHideScrollBar` (GlassChat's). No
   build constant or per-build warning (#148: the root rule, a new build is a diff). A subset of
