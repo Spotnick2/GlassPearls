@@ -39,6 +39,7 @@ Data\Training.lua
 Data\Restock.lua
 Data\Books.lua
 Data\GearSkills.lua
+Data\Reals.lua
 Pearls\BagsFullFrame.lua
 Pearls\BagsFull.lua
 Pearls\Landmarks.lua
@@ -91,6 +92,7 @@ Pearls\LFGWho.lua
 Pearls\LFGLocations.lua
 Pearls\TradeBags.lua
 Pearls\Mute.lua
+Pearls\Reals.lua
 Options.lua
 Minimap.lua
 GlassPearls.lua

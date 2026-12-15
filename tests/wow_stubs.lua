@@ -543,8 +543,8 @@ function GetLootSlotInfo(i)
     if quality == nil then quality = it.quality or 1 end
     local locked = r.locked
     if locked == nil then locked = false end
-    return it.icon or 134400, it.name or "", r.qty or 1, nil, quality, locked, r.isQuest == true, r.questID, false,
-        r.kind == Enum.LootSlotType.Money
+    return it.icon or 134400, it.name or "", r.qty or 1, r.currencyID, quality, locked, r.isQuest == true, r.questID,
+        false, r.kind == Enum.LootSlotType.Money
 end
 function GetLootSlotLink(i)
     local r = WoW.lootOpen and WoW.loot[i]
@@ -2970,6 +2970,34 @@ C_PlayerInteractionManager = {
         return WoW.interacting[t] == true
     end,
 }
+
+--------------------------------------------------------------------------------
+-- Loot the boss's Real (#26). In the 70959 dump: GetLootSourceInfo (measured by
+-- LootBossProbe on 71346: GUID, count pairs), C_CurrencyInfo.GetCurrencyInfo
+-- (a CurrencyInfo, CurrencyInfoDocumentation.lua:681), GetQuestResetTime,
+-- C_DateAndTime.GetSecondsUntilDailyReset (DateAndTimeDocumentation.lua:99).
+--   a loot row's currencyID (GetLootSlotInfo's 4th value) and sources
+--     = { guid, count, ... } (any may be a WoW.Secret; WoW.sourcesThrow)
+--   WoW.currencies[id] = { quantity, maxQuantity, name } (or a WoW.Secret)
+--   WoW.dailyReset, WoW.questReset: seconds until the reset (nil: 0)
+--   WoW.serverNow: GetServerTime() (nil: the wall clock)
+--------------------------------------------------------------------------------
+
+WoW.currencies = {}
+function GetLootSourceInfo(i)
+    if WoW.sourcesThrow then error("no") end
+    local r = WoW.lootOpen and WoW.loot[i]
+    if not r or not r.sources then return end
+    return unpack(r.sources)
+end
+function C_CurrencyInfo.GetCurrencyInfo(id)
+    local c = WoW.currencies[id]
+    if type(c) ~= "table" then return c end
+    return { name = c.name, currencyID = id, quantity = c.quantity, maxQuantity = c.maxQuantity, isHeader = false }
+end
+C_DateAndTime = { GetSecondsUntilDailyReset = function() return WoW.dailyReset or 0 end }
+function GetQuestResetTime() return WoW.questReset or 0 end
+function GetServerTime() return WoW.serverNow or time() end
 
 -- Strict globals: any read of an undefined global is an error, except the
 -- addon's own globals that are legitimately nil before first assignment.

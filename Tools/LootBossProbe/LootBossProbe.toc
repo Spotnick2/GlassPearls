@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: LootBossProbe
+## Notes: Throwaway probe for Glass Pearls #26: boss kills, what a boss corpse's loot holds, and how Tarnished Undermine Reals arrive. A ForeverProbe module: /fp lootboss
+## Author: Spotnick
+## Version: dev
+## Dependencies: ForeverProbe
+## OptionalDeps: GlassPearls
+## SavedVariables: LootBossProbeDB
+
+LootBossProbe.lua
