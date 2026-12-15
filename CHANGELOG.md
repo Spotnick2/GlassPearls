@@ -9,6 +9,11 @@
   the kill (or when the fight ends), then one after each later fight, three at most; leaving the dungeon names the
   ones still waiting. Taking the Real from the loot window counts the boss as done until the daily reset. Nothing at
   the cap. `/gpearls reals` lists what's done today and what's waiting (#26).
+- **Fixate alert** and **buff alerts**: logging in or reloading inside a dungeon no longer raises a burst of
+  "action blocked" errors, and their sounds are no longer left off for the rest of the session. The game
+  doesn't let add-ons set up those sounds while its add-on restrictions are on (inside instances, during
+  encounters), so they now wait and are set up as soon as the restriction lifts. `/gpearls fixate` and
+  `/gpearls buffs` say a sound is "held" and by what (#203).
 
 ## v1.6.0 - 2026-12-10
 

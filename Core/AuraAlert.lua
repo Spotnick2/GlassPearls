@@ -9,9 +9,9 @@
 --   or unknown (anything else). Never a name. When present, also the stack
 --   count and the aura instance ID, each plain or nil, read apart (#149).
 -- AA.Sounds.New(failKey): the client's own aura sounds
---   (C_UnitAuras.AddAuraSound), registered out of combat (held otherwise),
---   removed when switched off, a refusal recorded under failKey. Unverified
---   for addons until 2026-11-04.
+--   (C_UnitAuras.AddAuraSound), registered out of combat and out of any addon
+--   restriction (held otherwise, #203: blocked at a reload in a dungeon),
+--   removed when switched off, a refusal recorded under failKey.
 -- AA.Source(unit): "from <name>" material: the source unit's name, or nil
 --   whenever anything is secret, missing or not a non-empty string.
 -- AA.Entry.New(ids): the evidence of one alert made of several IDs (Buff
@@ -88,11 +88,27 @@ function AA.Sounds.New(failKey)
     return setmetatable({ failKey = failKey, sounds = {}, status = {}, pending = false }, SoundsMT)
 end
 
--- Register a sound per ID (opts: fileID, throttle, trigger). In combat it is
--- held: Register again at PLAYER_REGEN_ENABLED when `pending`.
+-- Register a sound per ID (opts: fileID, throttle, trigger). In combat or under
+-- an addon restriction (AddAuraSound is HasRestrictions, #203) it is held: the
+-- IDs without a sound read "held", `heldBy` says why ("combat", or the
+-- restriction types' names), and the caller registers again when `pending`, at
+-- PLAYER_REGEN_ENABLED and ADDON_RESTRICTION_STATE_CHANGED.
 function SoundsMT.__index:Register(ids, opts)
-    if API.InCombat() then self.pending = true; return end
-    self.pending = false
+    local missing = {}
+    for _, id in ipairs(ids) do if not self.sounds[id] then missing[#missing + 1] = id end end
+    if #missing == 0 then self.pending, self.heldBy = false, nil; return end
+    local heldBy
+    if API.InCombat() then heldBy = "combat"
+    else
+        local restricted, what = API.Restricted()
+        if restricted then heldBy = what end
+    end
+    if heldBy then
+        self.pending, self.heldBy = true, heldBy
+        for _, id in ipairs(missing) do self.status[id] = "held" end
+        return
+    end
+    self.pending, self.heldBy = false, nil
     local trigger = opts.trigger
         or (Enum and Enum.UnitAuraSoundTrigger and Enum.UnitAuraSoundTrigger.Added) or 0
     for _, id in ipairs(ids) do
@@ -111,6 +127,14 @@ function SoundsMT.__index:Register(ids, opts)
     end
 end
 
+-- What the reports say of one ID's sound.
+local LABEL = { registered = "the client plays it", refused = "refused by the client", off = "off" }
+function SoundsMT.__index:Label(id)
+    local s = self.status[id]
+    if s == "held" then return "held (" .. tostring(self.heldBy or "?") .. ")" end
+    return LABEL[s] or "not registered"
+end
+
 -- Remove the sounds of these IDs (all when nil), marking them `status`.
 function SoundsMT.__index:Remove(ids, status)
     for id, soundID in pairs(self.sounds) do
@@ -123,7 +147,7 @@ function SoundsMT.__index:Remove(ids, status)
     end
     for _, id in ipairs(ids or {}) do self.status[id] = status end
     if ids == nil then for id in pairs(self.status) do self.status[id] = status end end
-    self.pending = false
+    self.pending, self.heldBy = false, nil
 end
 
 --------------------------------------------------------------------------------

@@ -52,7 +52,10 @@ order) and before the options window and bootstrap.
   by copying the new release over it whole (`References\Addons\Libraries\HereBeDragons`); test_toc
   checks the versions, the notices and that nothing is both.
 - **`Compat.lua`**: `GlassPearls.API`, the only route to client APIs that moved or may be absent:
-  `IsSecret`, `RegisterEvents` (reports failures), `NoteCombat` / `InCombat`, `Fail(key, err)` (the
+  `IsSecret`, `RegisterEvents` (reports failures), `NoteCombat` / `InCombat`, `Restricted` (#203: any
+  `C_RestrictedActions` addon restriction type not Inactive, Activating included, and their names; an
+  unreadable one recorded, not counted; a `HasRestrictions` function is blocked under one, out of combat
+  too), `Fail(key, err)` (the
   **one** failure recorder, read by `/gpearls failures`), `AddOnVersion`, `ClientBuild`,
   `SafeFrame` (a template and whether it applied, read raw), `AutoHideScrollBar` (GlassChat's). No
   build constant or per-build warning (#148: the root rule, a new build is a diff). A subset of
@@ -308,7 +311,10 @@ order) and before the options window and bootstrap.
   ID inside one pcall, answering present (plain table and fields, with its source unit), absent (nil
   AND `C_Secrets.ShouldSpellAuraBeSecret(id)` plainly false) or unknown; when present also the stack count
   and the aura instance ID (#149), each plain whole number or nil, read in its own pcall. `AA.Sounds.New(failKey)`:
-  the client's aura sounds (register out of combat or held, remove some or all, refusals recorded).
+  the client's aura sounds (register out of combat and out of any addon restriction, else the missing IDs
+  read "held" and `heldBy` names why, #203: `AddAuraSound` is `HasRestrictions`, blocked at a reload inside
+  a dungeon on 71346; the pearls retry at `PLAYER_REGEN_ENABLED` and `ADDON_RESTRICTION_STATE_CHANGED`,
+  payload unread; remove some or all; refusals recorded; `Label(id)` for the reports).
   `AA.Source(unit)`: a plain, non-empty name or nil. `AA.Entry.New(ids)`: one alert's evidence,
   per ID an aura answer and an overlay answer kept apart; an ID is present (aura present or overlay
   shown), gone, or unknown; the entry shows while any ID is present and clears once every ID that
@@ -921,7 +927,8 @@ order) and before the options window and bootstrap.
   (`C_Spell.GetSpellName` / `GetSpellTexture`). The IDs are the client's four spells named
   "Fixate" (`F.SPELLS`; add one found under another name by ID). Auras are secret in combat, so
   two paths: the **client's own sound** (`C_UnitAuras.AddAuraSound(Added, { unitToken = "player",
-  spellID, ... })`, registered out of combat, removed when off; refused is recorded), and the
+  spellID, ... })`, registered out of combat and out of any addon restriction (held until it lifts,
+  #203), removed when off; refused is recorded), and the
   **alert when the aura can be read**: `RegisterUnitEvent("UNIT_AURA", "player")` with its payload
   never touched, then `GetPlayerAuraBySpellID` inside one pcall answering **present** (a plain
   table), **absent** (nil AND `C_Secrets.ShouldSpellAuraBeSecret(id)` plainly false; a spell can be

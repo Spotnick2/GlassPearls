@@ -1,5 +1,6 @@
 -- Core/AuraAlert.lua (#21): AA.Read's three answers and source unit, AA.Source,
--- AA.Sounds (register, hold in combat, refusal, remove some or all), and
+-- AA.Sounds (register, hold in combat or under an addon restriction with
+-- API.Restricted's reads, #203, refusal, remove some or all), and
 -- AA.Entry's evidence rules in every order the review named: an overlay alone,
 -- SHOW then aura absent, aura present then HIDE, a HIDE without an ID, two IDs
 -- disagreeing, unknown then HIDE (a proc consumed in combat), expiry while an
@@ -54,6 +55,64 @@ GP.failures["test sound"] = nil
 s:Register({ 3 }, { fileID = 9, throttle = 1 })
 check(s.status[3] == "refused" and GP.failures["test sound"], "refused: recorded")
 WoW.auraSoundRefused = false
+
+-- Held under an addon restriction, out of combat too (#203).
+local API = GP.API
+check(API.Restricted() == false, "Restricted: nothing on, false")
+WoW.restrictions[4] = 2
+local restricted, what = API.Restricted()
+check(restricted == true and what == "Map", "Restricted: an active type, by name")
+WoW.restrictions[1] = 1
+restricted, what = API.Restricted()
+check(restricted and what == "Encounter, Map", "  Activating counts too; names sorted")
+WoW.restrictions[1], WoW.restrictions[4] = nil, WoW.Secret("state")
+check(API.Restricted() == false, "  a secret state: not counted (it could hold all session)")
+eq(GP.failures["restriction Map"], "secret", "  and recorded")
+GP.failures["restriction Map"] = nil
+WoW.restrictions[4] = "throw"
+check(API.Restricted() == false, "  a throwing read: not counted")
+check(GP.failures["restriction Map"] ~= nil, "  and recorded")
+WoW.restrictions[4], WoW.restrictions[5] = "throw", 2
+restricted, what = API.Restricted()
+check(restricted and what == "Chat", "  another type readable and on: still restricted, by that one")
+WoW.restrictions[4], WoW.restrictions[5] = nil, nil
+local saved = C_RestrictedActions
+C_RestrictedActions = {}      -- (strict globals: the table can't read nil here)
+WoW.restrictions[4] = 2
+check(API.Restricted() == false, "  no GetAddOnRestrictionState: never restricted")
+WoW.restrictions[4] = nil
+C_RestrictedActions = saved
+
+s = AA.Sounds.New("held sound")
+s:Register({ 5 }, { fileID = 9, throttle = 1 })
+WoW.restrictions[5] = 2
+WoW.auraSoundBlocked = 0
+s:Register({ 5, 6, 7 }, { fileID = 9, throttle = 1 })
+eq(WoW.auraSoundBlocked, 0, "restricted: AddAuraSound not called")
+check(s.pending and s.sounds[6] == nil and s.sounds[7] == nil, "  held, pending")
+check(s.status[6] == "held" and s.status[7] == "held", "  the missing IDs read held")
+eq(s.status[5], "registered", "  one already registered stays registered")
+eq(s:Label(6), "held (Chat)", "  the label names what holds it")
+eq(s:Label(5), "the client plays it", "  and the registered one's says it plays")
+WoW.combat = true
+WoW.fire("PLAYER_REGEN_DISABLED")
+s:Register({ 5, 6, 7 }, { fileID = 9, throttle = 1 })
+eq(s:Label(6), "held (combat)", "in combat too: combat named first")
+WoW.combat = false
+WoW.fire("PLAYER_REGEN_ENABLED")
+WoW.restrictions[5] = nil
+s:Register({ 5, 6, 7 }, { fileID = 9, throttle = 1 })
+check(not s.pending and s.heldBy == nil and s.status[6] == "registered" and s.status[7] == "registered",
+    "lifted: registered, nothing held")
+s:Register({ 5, 6, 7 }, { fileID = 9, throttle = 1 })
+check(not s.pending, "  all registered: a Register is a no-op")
+WoW.restrictions[4] = 2
+s:Register({ 5, 6, 7 }, { fileID = 9, throttle = 1 })
+check(not s.pending, "  even restricted: nothing missing, nothing held")
+WoW.restrictions[4] = nil
+s:Remove(nil, "off")
+eq(s:Label(6), "off", "removed: off")
+eq(s:Label(99), "not registered", "an ID never seen: not registered")
 
 -- Entry: the evidence rules.
 local function entry() return AA.Entry.New({ 10, 11, 12 }) end

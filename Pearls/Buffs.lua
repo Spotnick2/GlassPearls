@@ -175,7 +175,8 @@ local function allIDs()
 end
 
 -- Sounds no longer wanted go at once, in combat too; only new registrations
--- wait for the end of combat (Codex review of #23).
+-- wait for the end of combat (Codex review of #23) or of an addon restriction
+-- (#203), which Register itself holds for.
 local function resetSounds()
     if not B.enabled then return end
     local wanted, unwanted = {}, {}
@@ -185,14 +186,12 @@ local function resetSounds()
         if not wanted[id] and not sounds.sounds[id] then sounds.status[id] = "off" end
     end
     if #unwanted > 0 then sounds:Remove(unwanted, "off") end
-    if API.InCombat() then sounds.pending = true; return end
     sounds:Register(soundIDs(), { fileID = B.SOUND_FILE, throttle = B.THROTTLE })
 end
 
 --------------------------------------------------------------------------------
 -- Commands
 
-local LABEL = { registered = "the client plays it", refused = "refused by the client", off = "off" }
 
 function B.Report()
     API.Print("Buff alerts: what the client allowed (by spell ID, any language).")
@@ -211,7 +210,7 @@ function B.Report()
                 if okO and not API.IsSecret(o) then overlay = o and "overlay" or "no overlay" end
             end
             parts[#parts + 1] = ("%d: aura %s, %s, last read %s, sound %s"):format(id, secrecy, overlay,
-                state.lastRead[id] or "none", LABEL[sounds.status[id]] or "not registered")
+                state.lastRead[id] or "none", sounds:Label(id))
         end
         API.Print("  " .. name .. (on(e) and "" or " (off)") .. ": " .. table.concat(parts, "; "))
     end
@@ -257,6 +256,9 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PLAYER_REGEN_ENABLED" then
         if sounds.pending then resetSounds() end
         queue()
+    elseif event == "ADDON_RESTRICTION_STATE_CHANGED" then
+        -- Payload unread; Register reads the state itself (#203).
+        if sounds.pending then resetSounds() end
     end
 end)
 
@@ -266,7 +268,8 @@ local function enable()
     if not ok then API.Fail("pearl buffs UNIT_AURA", registered)
     elseif registered == false then API.Fail("pearl buffs UNIT_AURA", "refused") end
     API.RegisterEvents(events, { "SPELL_ACTIVATION_OVERLAY_SHOW", "SPELL_ACTIVATION_OVERLAY_HIDE",
-                                 "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" })
+                                 "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
+                                 "ADDON_RESTRICTION_STATE_CHANGED" })
     resetSounds()
     B.Evaluate()
 end
