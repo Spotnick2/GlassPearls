@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Loot the boss's Real** (new, on by default): in the dungeons whose bosses each give a Tarnished Undermine Real
+  once a day (Blackrock Depths and Spire, Dire Maul, Scholomance, Stratholme, Sunken Temple, Blackmaw Hold, the
+  Shaper's Terrace), from level 52, after you kill a boss whose Real you haven't taken today: "Check <boss> for your
+  Tarnished Undermine Real" in the middle of the screen and in chat, with a sound. The first comes 8 seconds after
+  the kill (or when the fight ends), then one after each later fight, three at most; leaving the dungeon names the
+  ones still waiting. Taking the Real from the loot window counts the boss as done until the daily reset. Nothing at
+  the cap. `/gpearls reals` lists what's done today and what's waiting (#26).
+
 ## v1.6.0 - 2026-12-10
 
 A new pearl, mute noisy sounds. The bags full helper now weighs auction prices, and low spell ranks checks macros
