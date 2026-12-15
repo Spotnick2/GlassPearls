@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.7.0 - 2026-12-15
+
+A new pearl, loot the boss's Real. The fixate and buff alerts' sounds survive a reload inside a dungeon.
 
 - **Loot the boss's Real** (new, on by default): in the dungeons whose bosses each give a Tarnished Undermine Real
   once a day (Blackrock Depths and Spire, Dire Maul, Scholomance, Stratholme, Sunken Temple, Blackmaw Hold, the
