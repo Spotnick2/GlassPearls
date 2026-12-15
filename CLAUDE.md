@@ -788,10 +788,12 @@ order) and before the options window and bootstrap.
   Pending = `{ key, name (the payload's, memory only), at, server, map, alerts }`. **Credit, never a fallback**: the
   loot window's evidence (from the first `LOOT_READY` / `LOOT_OPENED` that reads rows to `LOOT_CLOSED`; later reads add,
   never erase: per slot `real`, `realKey` when every `GetLootSourceInfo` GUID is a plain Creature or Vehicle whose NPC
-  names one key, `handled`; `corpseKeys`; `complete` when every type and currency ID read plainly); a Real slot's first
-  `LOOT_SLOT_CLEARED` (the client sends two) queues `{ key, at }` (`CLEARED_KEEP` 15 s, survives a new window), a gain
+  names one key, `handled`; `corpseKeys`; `complete` when every type and currency ID read plainly, and no row reads type
+  0 the first time it's seen (another handler looted it first); a slot whose plain source GUIDs share none with the
+  ones it was first read with starts a new window: a close that never came); a Real slot's first
+  `LOOT_SLOT_CLEARED` (the client sends two; within `GAIN_KEEP` of `LOOT_CLOSED` it still uses the closed window) queues `{ key, at }` (`CLEARED_KEEP` 15 s, survives a new window), a gain
   (`CURRENCY_DISPLAY_UPDATE` 3469 with a plain positive change, else the plain quantity above the last) queues `{ at }`
-  (`GAIN_KEEP` 2 s), oldest pairs with oldest and credits that key: done today (`GlassPearlsCharDB.reals.done[key]` =
+  (`GAIN_KEEP` 2 s; a new window reads the quantity as the baseline), oldest pairs with oldest and credits that key: done today (`GlassPearlsCharDB.reals.done[key]` =
   server time + `GetSecondsUntilDailyReset`, else `GetQuestResetTime`, each plain in (0, 86400]; neither: no stamp),
   `recent`, pending cleared. A loading screen empties both queues. **Retired, not done**: a complete window with no
   Real whose `corpseKeys` hold a pending key that isn't `shared`. **Reminders**, at most `ALERTS` (3): the first `WAIT`
@@ -801,7 +803,7 @@ order) and before the options window and bootstrap.
   "Master")` (a refusal recorded, `reals sound`). **Leaving**: a `PLAYER_ENTERING_WORLD` whose instance (0 outdoors)
   reads plainly other than the pending map: one line per entry with alerts under 3 unless at the cap, then all cleared;
   dead, a ghost or unreadable keeps them. **A /reload**: `reals.pending` saves `{ key, map, server, alerts }` (never the
-  name); the first PEW after Enable restores those in the same instance, under 30 min, not done, due at the next fight's
+  name); the first PEW after Enable whose instance and server time read plainly (until then the list waits) restores those in the same instance, under 30 min, not done, due at the next fight's
   end, named from the data. `reals.log`: the last 20 Real rows from an unlisted NPC in a listed dungeon (NPC, the
   `ENCOUNTER_END` within 60 s, instance), once a window each. Switched off: everything pending dropped. `/gpearls reals
   [test]`. Measured only in Lower Blackrock Spire (71346); Dreamscythe and Weaver's corpses are the first live check.

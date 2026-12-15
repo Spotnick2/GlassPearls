@@ -340,16 +340,18 @@ local function logUnlisted(npc)
     while #r.log > R.LOG_MAX do table.remove(r.log, 1) end
 end
 
--- One row's source NPCs' keys, and whether every source resolved.
+-- One row's source NPCs' keys, whether every source resolved, and its plain GUIDs.
 local function sources(slot, rec)
     local ok, s = pcall(function() return pack(GetLootSourceInfo(slot)) end)
-    if not ok then return {}, false end
-    local keys, all, any = {}, true, false
+    if not ok then return {}, false, {} end
+    local keys, all, any, guids = {}, true, false, {}
     for i = 1, s.n, 2 do
         local guid = s[i]
         if guid ~= nil then
             any = true
-            local npc = not API.IsSecret(guid) and R.NpcID(guid) or nil
+            local isPlain = not API.IsSecret(guid) and type(guid) == "string"
+            if isPlain then guids[guid] = true end
+            local npc = isPlain and R.NpcID(guid) or nil
             local key = npc and D.byNpc[npc]
             if key then
                 keys[key] = true
@@ -363,7 +365,18 @@ local function sources(slot, rec)
             end
         end
     end
-    return keys, all and any
+    return keys, all and any, guids
+end
+
+local function overlap(a, b)
+    for g in pairs(a) do if b[g] then return true end end
+    return false
+end
+
+local function newWindow()
+    state.window = { slots = {}, corpseKeys = {}, complete = true }
+    local q = R.Currency()                         -- the baseline for a gain whose change can't be read
+    if q then state.lastQty = q end
 end
 
 -- Read the open window's rows into its evidence; later reads add, never erase.
@@ -381,6 +394,9 @@ function R.ReadLoot()
         local typ = plain(ask(GetLootSlotType, slot), "number")
         if not typ then
             w.complete = false
+        elseif typ == 0 then
+            -- Cleared before this window first saw it (another handler looted first): unknown.
+            if not rec.typed then w.complete = false end
         elseif typ == CURRENCY_TYPE then
             local ok, info = pcall(function() return pack(GetLootSlotInfo(slot)) end)
             local cid = ok and plain(info[4], "number")
@@ -391,7 +407,16 @@ function R.ReadLoot()
                 w.hasReal = true
             end
         end
-        local keys, resolved = sources(slot, rec)
+        if typ and typ ~= 0 then rec.typed = true end
+        local keys, resolved, guids = sources(slot, rec)
+        if next(guids) then
+            -- Another corpse's row in a slot this window saw: its close never came. A new window.
+            if rec.guids and not overlap(rec.guids, guids) then
+                newWindow()
+                return R.ReadLoot()
+            end
+            rec.guids = rec.guids or guids
+        end
         for key in pairs(keys) do w.corpseKeys[key] = true end
         if rec.real and rec.realKey == nil then
             local only, count = nil, 0
@@ -413,13 +438,14 @@ function R.ReadLoot()
 end
 
 local function lootOpened()
-    if not state.window then state.window = { slots = {}, corpseKeys = {}, complete = true } end
+    if not state.window then newWindow() end
     R.ReadLoot()
 end
 
 local function slotCleared(slot)
     local s = plain(slot, "number")
     local w = state.window
+    if not w and state.closed and now() - state.closed.at <= R.GAIN_KEEP then w = state.closed.w end
     local rec = s and w and w.slots[s]
     if not rec or not rec.real or not rec.realKey or rec.handled then return end
     rec.handled = true                            -- the client clears a slot twice
@@ -430,12 +456,11 @@ end
 --------------------------------------------------------------------------------
 -- Entering the world: restore after a /reload, or leave
 
-local function restore(where)
+local function restore(where, t)
     local r = db()
     if not r then return end
-    local t = server()
     for _, e in ipairs(r.pending) do
-        if where and e.map == where and t and t - e.server >= 0 and t - e.server < R.RESTORE_AGE
+        if e.map == where and t - e.server >= 0 and t - e.server < R.RESTORE_AGE
             and not R.IsDone(e.key) and not state.pending[e.key] then
             state.seq = state.seq + 1
             -- Due at the next fight's end: its kill is at least WAIT s ago.
@@ -448,11 +473,12 @@ local function restore(where)
 end
 
 local function entering()
-    state.cleared, state.gains, state.window = {}, {}, nil
-    local where = R.Where()
-    if not state.restored then
+    state.cleared, state.gains, state.window, state.closed = {}, {}, nil, nil
+    local where, t = R.Where(), server()
+    -- Restored once the place and the time read plainly: until then the saved list waits.
+    if not state.restored and where ~= nil and t ~= nil then
         state.restored = true
-        restore(where)
+        restore(where, t)
     end
     if not anyPending() or where == nil or where == state.map then return end
     -- Dead or a ghost (released after a wipe: the corpses wait inside), or unreadable: kept.
@@ -481,6 +507,8 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "LOOT_SLOT_CLEARED" then
         slotCleared(...)
     elseif event == "LOOT_CLOSED" then
+        -- A clear just after the close still belongs to it (the client sends LOOT_CLOSED twice).
+        if state.window then state.closed = { w = state.window, at = now() } end
         state.window = nil
     elseif event == "CURRENCY_DISPLAY_UPDATE" then
         R.Gain(...)
@@ -581,7 +609,7 @@ end
 local function disable()
     R.enabled = false
     events:UnregisterAllEvents()
-    state.cleared, state.gains, state.window, state.recent = {}, {}, nil, {}
+    state.cleared, state.gains, state.window, state.closed, state.recent = {}, {}, nil, nil, {}
     dropAll()
 end
 
