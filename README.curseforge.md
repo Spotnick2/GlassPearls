@@ -2,7 +2,7 @@
 
 # Glass Pearls
 
-**Thirty-four small things World of Warcraft: Forever should have done for you all along, in one addon.**
+**Thirty-five small things World of Warcraft: Forever should have done for you all along, in one addon.**
 
 Each one is a **pearl**: a small feature with its own switch. Keep the ones you love, turn off the rest, and your choices follow you to every one of your own WoW accounts.
 
@@ -10,7 +10,7 @@ Each one is a **pearl**: a small feature with its own switch. Keep the ones you 
 
 ## Loot and bags that stay out of your way
 
-Open a merchant and your **junk is sold and your gear repaired**, guild funds first when your guild allows it. Your **food, water, ammunition and class reagents are topped up**, with the best the merchant has that you can use. With auto loot on, **everything that fits is taken the moment the loot window opens**, and when something doesn't fit, a small window offers to destroy your cheapest item and loot in one click (with Glass House installed, auction prices count too).
+Open a merchant and your **junk is sold and your gear repaired**, guild funds first when your guild allows it. Your **food, water, ammunition and class reagents are topped up**, with the best the merchant has that you can use. With auto loot on, **everything that fits is taken the moment the loot window opens**, and when something doesn't fit, a small window offers to destroy your cheapest item and loot in one click (with Glass House installed, auction prices count too). In the dungeons whose bosses give a **Tarnished Undermine Real**, you're reminded to loot it from each boss you kill.
 
 Nothing is sold, bought or destroyed on a guess: every item is checked again just before it goes, quest items, tools and your Equipment Set items are never touched, and a keep list is yours to fill.
 
@@ -37,13 +37,10 @@ A sound and an alert when **a mob fixates on you**. Alerts when **Clearcasting, 
 - **Your bags open for a trade**, and the **group finder shows where players are**.
 - **Quiet at the auction house**: the crowd of Ghost Wolves and the crafting sounds muted while a mailbox, a merchant or the auction house is open.
 
-## New in 1.6.0
+## New in 1.7.0
 
-- **Mute noisy sounds** (off until you switch it on): the wolves' sounds (the shamans' Ghost Wolves), Alchemy's crafting, and the crafting loop of First Aid, Tailoring, Cooking and sharpening stones, muted while a mailbox, a merchant or the auction house is open, or always. Each group has its own switch.
-- **Bags full helper:** one list, cheapest first, with white food and drink beside the greys. With Glass House installed, an item that sells well at the auction house is no longer suggested as junk.
-- **Low spell ranks:** a macro that casts a low rank is listed, and spells bound in Click Casting are raised to your highest rank.
-- **Map landmarks:** the five newest dungeons' entrances, the Zephras Isle skyboats, the game's own dungeon level ranges, and each flight point drawn once.
-- **Easy fishing:** the key now really reels in, even if you never turned the game's Interact Key on yourself.
+- **Loot the boss's Real** (new): in Blackrock Depths and Spire, Dire Maul, Scholomance, Stratholme, Sunken Temple, Blackmaw Hold and the Shaper's Terrace, from level 52, a reminder in the middle of the screen and in chat after you kill a boss whose Tarnished Undermine Real you haven't taken today. Taking the Real counts the boss as done until the daily reset.
+- **Fixate and buff alerts:** reloading inside a dungeon no longer raises a burst of errors or leaves their sounds off; they come back as soon as the game allows.
 
 ## Two looks, or Glass UI's
 

@@ -2,10 +2,10 @@
 
 <img src="https://raw.githubusercontent.com/Spotnick2/GlassPearls/main/docs/screenshots/pearl.png" alt="" width="96" align="right">
 
-**Thirty-four small things World of Warcraft: Forever should have done for you all along, in one
+**Thirty-five small things World of Warcraft: Forever should have done for you all along, in one
 addon.** Junk sold and gear repaired the moment you open a merchant. Bags that never block your
 loot. A trainer that tells you what's new when you level. Library books, dungeon doors and boats on
-your map, and a compass along any `/way` route you paste. Bars that tell you when your sleeping bag and campfire are done with you. Fishing without hunting for the bobber. A raid mark wheel at your cursor. Quiet at the auction house. And many more.
+your map, and a compass along any `/way` route you paste. Bars that tell you when your sleeping bag and campfire are done with you. Fishing without hunting for the bobber. A raid mark wheel at your cursor. Quiet at the auction house. A nudge to loot each boss's Undermine Real. And many more.
 
 Each one is a **pearl**: a small, independent feature with its own switch. Keep the ones you love,
 turn off the rest. Your choices follow you to every one of your own WoW accounts.
@@ -57,6 +57,17 @@ the loot window opens.
 - Bind-on-pickup still asks you; a group's rolls and master loot, and anything that may not fit,
   are left to the game.
 - When a corpse has only money, the amount floats up where you clicked (a setting).
+
+**Loot the boss's Real** (on). From level 52, in the dungeons whose bosses each give a Tarnished
+Undermine Real once a day (Blackrock Depths and Spire, Dire Maul, Scholomance, Stratholme, Sunken
+Temple, Blackmaw Hold, the Shaper's Terrace), a reminder after you kill a boss whose Real you haven't
+taken today: "Check <boss> for your Tarnished Undermine Real", in the middle of the screen and in
+chat, with a sound (a setting).
+- The first comes 8 seconds after the kill, or when the fight ends; then one after each later fight,
+  three at most. Leaving the dungeon names the ones still waiting.
+- Taking the Real from the loot window counts that boss as done until the daily reset; opening his
+  corpse when it has no Real ends the reminders too. Nothing once you're at the cap.
+- A `/reload` in the dungeon keeps the reminders.
 
 **Sell junk & repair** (on). At a merchant, it sells your junk, then repairs, guild funds first
 when your guild allows it.
@@ -345,6 +356,7 @@ you can place it:
 |---|---|
 | Bags full helper | `/gpearls cheapest`: the item it would suggest now |
 | Faster loot | `/gpearls fastloot`: its last pass, and what was left to the game |
+| Loot the boss's Real | `/gpearls reals`: what's done today and what's waiting; `reals test` |
 | Sell junk & repair | `/gpearls sell`: what would be sold; `sell <item>`, `keep <item>`, `forget <item>` manage the lists |
 | Restock | `/gpearls restock`: at a merchant, what it would buy there and why not |
 | Easy delete | `/gpearls easydelete`: what it last filled in or skipped |
