@@ -806,8 +806,9 @@ order) and before the options window and bootstrap.
   "Master")` (a refusal recorded, `reals sound`). **Leaving**: a `PLAYER_ENTERING_WORLD` whose instance (0 outdoors)
   reads plainly other than the pending map: one line per entry with alerts under 3 unless at the cap, then all cleared;
   dead, a ghost or unreadable keeps them. **A /reload**: `reals.pending` saves `{ key, map, server, alerts }` (never the
-  name); `R.TryRestore`, at each PEW and each kill until one finds the instance and server time plain (until then
-  `savePending` keeps the saved list beside new entries; switched off drops it), restores those in the same instance, under 30 min, not done, due at the next fight's
+  name); `R.TryRestore`, at each PEW, kill and loot window until one finds the instance and server time plain (until then
+  `savePending` keeps the saved list beside new entries, and a credit or retirement removes that boss's saved entry
+  too; switched off drops it), restores those in the same instance, under 30 min, not done, due at the next fight's
   end, named from the data. `reals.log`: the last 20 Real rows from an unlisted NPC in a listed dungeon (NPC, the
   `ENCOUNTER_END` within 60 s, instance), once a window each. Switched off: everything pending dropped. `/gpearls reals
   [test]`. Measured only in Lower Blackrock Spire (71346); Dreamscythe and Weaver's corpses are the first live check.

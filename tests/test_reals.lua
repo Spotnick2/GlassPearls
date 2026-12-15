@@ -678,6 +678,41 @@ WoW.closeLoot()
 eq(GlassPearlsCharDB.reals and #GlassPearlsCharDB.reals.log or 0, 0,
     "a stale Real slot, then unlisted trash's item in it: nothing logged")
 
+-- Codex's follow-up on #206: loot while a restore waits.
+reset()
+kill(E_OMOKK, "Highlord Omokk")
+kill(E_VOSH, "Shadow Hunter Vosh'gajin")
+WoW.instance = { name = "Blackrock Spire", type = "party", id = WoW.Secret("id") }
+reload()
+WoW.instance = LBRS
+WoW.openLoot({ itemRow(OMOKK) })
+WoW.closeLoot()
+check(not pending("omokk"), "the instance reads again, then his corpse with no Real: retired")
+check(pending("voshgajin"), "  the restore ran first: the other boss is back")
+eq(#GlassPearlsCharDB.reals.pending, 1, "  only the other boss saved")
+reset()
+kill(E_OMOKK, "Highlord Omokk")
+WoW.serverNow = WoW.Secret("time")
+reload()
+WoW.openLoot({ itemRow(OMOKK) })
+WoW.closeLoot()
+eq(#GlassPearlsCharDB.reals.pending, 0, "the time still unreadable, his corpse with no Real: the waiting entry goes")
+WoW.serverNow = T0
+kill(E_VOSH, "Shadow Hunter Vosh'gajin")
+check(not pending("omokk") and pending("voshgajin"), "  the restore, when it runs, can't bring him back")
+reset()
+kill(E_OMOKK, "Highlord Omokk")
+WoW.serverNow = WoW.Secret("time")
+reload()
+WoW.openLoot({ realRow(OMOKK) })
+take(1)
+WoW.closeLoot()
+eq(#GlassPearlsCharDB.reals.pending, 0, "the time unreadable (no stamp), his Real taken: the waiting entry goes")
+WoW.serverNow = T0
+WoW.advance(61)
+WoW.fire("PLAYER_ENTERING_WORLD", false, false)
+check(not pending("omokk"), "  not restored later")
+
 -- Switched off.
 reset()
 kill(E_OMOKK, "Highlord Omokk")

@@ -250,15 +250,36 @@ local function dropAll()
     savePending()
 end
 
+-- A boss settled while a restore still waits: its saved entry goes too, so the
+-- restore can't bring it back (Codex on #206).
+local function forgetWaiting(key)
+    local r = db()
+    if state.restored or not r then return false end
+    local keep, gone = {}, false
+    for _, e in ipairs(r.pending) do
+        if type(e) == "table" and e.key == key then gone = true else keep[#keep + 1] = e end
+    end
+    r.pending = keep
+    return gone
+end
+
+-- The boss is no longer pending, here or in a restore still waiting.
+local function settle(key)
+    local waiting = forgetWaiting(key)
+    if state.pending[key] then
+        state.pending[key] = nil
+        savePending()
+        return true
+    end
+    return waiting
+end
+
 function R.Credit(key)
     local at = R.ResetAt()
     local r = db()
     if at and r then r.done[key] = at end
     state.recent[key] = now()
-    if state.pending[key] then
-        state.pending[key] = nil
-        savePending()
-    end
+    settle(key)
 end
 
 -- Remind for every pending boss `due` says is due: one centre text, one chat
@@ -465,18 +486,14 @@ function R.ReadLoot()
     end
     -- Its own corpse opened, read whole, with no Real: that boss is retired, not done.
     if w.read and w.complete and not w.hasReal then
-        local changed = false
         for key in pairs(w.corpseKeys) do
-            if state.pending[key] and not D.shared[key] then
-                state.pending[key] = nil
-                changed = true
-            end
+            if not D.shared[key] then settle(key) end
         end
-        if changed then savePending() end
     end
 end
 
 local function lootOpened()
+    R.TryRestore()                                -- a restore still waiting goes first
     if not state.window then newWindow() end
     R.ReadLoot()
 end
