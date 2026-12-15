@@ -639,12 +639,58 @@ clear(1)
 WoW.closeLoot()
 check(R.IsDone("omokk"), "no quantity known before: the window's own read is the baseline")
 
+-- Codex on #206.
+reset()
+kill(E_OMOKK, "Highlord Omokk")
+local lootSlot = LootSlot
+LootSlot = function(i)                             -- the Real clears inside faster loot's call
+    lootSlot(i)
+    if WoW.loot[i] and WoW.loot[i].currencyID == REAL then take(i) end
+end
+WoW.openLoot({ realRow(OMOKK) }, { autoloot = true })
+LootSlot = lootSlot
+WoW.closeLoot()
+check(R.IsDone("omokk") and not pending("omokk"), "faster loot takes the Real inside its LootSlot: credited")
+reset()
+kill(E_OMOKK, "Highlord Omokk")
+WoW.instance = { name = "Blackrock Spire", type = "party", id = WoW.Secret("id") }
+reload()
+WoW.instance = LBRS
+kill(E_VOSH, "Shadow Hunter Vosh'gajin")
+check(pending("omokk") and pending("voshgajin"), "a kill before the next loading screen: the waiting restore first")
+eq(#GlassPearlsCharDB.reals.pending, 2, "  both saved")
+reset()
+kill(E_OMOKK, "Highlord Omokk")
+WoW.serverNow = WoW.Secret("time")
+reload()
+kill(E_VOSH, "Shadow Hunter Vosh'gajin")
+check(pending("voshgajin") and not pending("omokk"), "the server time unreadable: the restore still waits")
+local keys = {}
+for _, e in ipairs(GlassPearlsCharDB.reals.pending) do keys[e.key] = true end
+check(keys.omokk and keys.voshgajin, "  the waiting entry saved beside the new one")
+WoW.serverNow = T0
+WoW.fire("PLAYER_ENTERING_WORLD", false, false)
+check(pending("omokk") and pending("voshgajin"), "  restored once it reads")
+reset()
+WoW.openLoot({ realRow(OMOKK) })                   -- never closed
+WoW.openLoot({ itemRow(100) })                     -- unlisted trash
+WoW.closeLoot()
+eq(GlassPearlsCharDB.reals and #GlassPearlsCharDB.reals.log or 0, 0,
+    "a stale Real slot, then unlisted trash's item in it: nothing logged")
+
 -- Switched off.
 reset()
 kill(E_OMOKK, "Highlord Omokk")
 P.Set("reals", false)
 check(next(S.pending) == nil, "switched off: nothing pending")
 eq(#GlassPearlsCharDB.reals.pending, 0, "  nothing saved")
+reset()
+P.Set("reals", true)
+kill(E_OMOKK, "Highlord Omokk")
+WoW.instance = { name = "Blackrock Spire", type = "party", id = WoW.Secret("id") }
+reload()
+P.Set("reals", false)
+eq(#GlassPearlsCharDB.reals.pending, 0, "  switched off while a restore waits: nothing saved either")
 WoW.advance(10)
 eq(#notices, 0, "  no reminder")
 kill(E_OMOKK, "Highlord Omokk")

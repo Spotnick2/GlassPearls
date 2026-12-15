@@ -427,7 +427,8 @@ order) and before the options window and bootstrap.
   `GetCVarBool("autoLootDefault") ~= IsModifiedClick("AUTOLOOTTOGGLE")`, both plain), consumed
   before its first `LootSlot` (a `LOOT_READY` with no slots yet leaves it to `LOOT_OPENED`), never
   repeated or retried, never while the bags-full helper's own loot is pending
-  (`GP.BagsFull.state.pending`, read only). Slot 1 up, each in one `pcall`; left to the client:
+  (`GP.BagsFull.state.pending`, read only). Just before its first `LootSlot` it calls `GP.Reals.BeforeLoot` (in a
+  pcall, recorded as `pearl fastloot reals`) so the Real pearl reads the window first (#26). Slot 1 up, each in one `pcall`; left to the client:
   cleared, locked (must read plainly false), a type not positively Money / Currency / Item, an item
   a group's method may send to a roll or a list (`C_PartyInfo.GetLootMethod`: Group,
   Needbeforegreed, Masterlooter at or above `GetLootThreshold()`; Freeforall, Roundrobin, Personal
@@ -790,7 +791,9 @@ order) and before the options window and bootstrap.
   never erase: per slot `real`, `realKey` when every `GetLootSourceInfo` GUID is a plain Creature or Vehicle whose NPC
   names one key, `handled`; `corpseKeys`; `complete` when every type and currency ID read plainly, and no row reads type
   0 the first time it's seen (another handler looted it first); a slot whose plain source GUIDs share none with the
-  ones it was first read with starts a new window: a close that never came); a Real slot's first
+  ones it was first read with starts a new window, before anything of that read is kept or logged: a close that never
+  came); faster loot calls `R.BeforeLoot` just before its first `LootSlot` (a row may clear inside the call, and the
+  handlers' order isn't promised; Codex on #206); a Real slot's first
   `LOOT_SLOT_CLEARED` (the client sends two; within `GAIN_KEEP` of `LOOT_CLOSED` it still uses the closed window) queues `{ key, at }` (`CLEARED_KEEP` 15 s, survives a new window), a gain
   (`CURRENCY_DISPLAY_UPDATE` 3469 with a plain positive change, else the plain quantity above the last) queues `{ at }`
   (`GAIN_KEEP` 2 s; a new window reads the quantity as the baseline), oldest pairs with oldest and credits that key: done today (`GlassPearlsCharDB.reals.done[key]` =
@@ -803,7 +806,8 @@ order) and before the options window and bootstrap.
   "Master")` (a refusal recorded, `reals sound`). **Leaving**: a `PLAYER_ENTERING_WORLD` whose instance (0 outdoors)
   reads plainly other than the pending map: one line per entry with alerts under 3 unless at the cap, then all cleared;
   dead, a ghost or unreadable keeps them. **A /reload**: `reals.pending` saves `{ key, map, server, alerts }` (never the
-  name); the first PEW after Enable whose instance and server time read plainly (until then the list waits) restores those in the same instance, under 30 min, not done, due at the next fight's
+  name); `R.TryRestore`, at each PEW and each kill until one finds the instance and server time plain (until then
+  `savePending` keeps the saved list beside new entries; switched off drops it), restores those in the same instance, under 30 min, not done, due at the next fight's
   end, named from the data. `reals.log`: the last 20 Real rows from an unlisted NPC in a listed dungeon (NPC, the
   `ENCOUNTER_END` within 60 s, instance), once a window each. Switched off: everything pending dropped. `/gpearls reals
   [test]`. Measured only in Lower Blackrock Spire (71346); Dreamscythe and Weaver's corpses are the first live check.

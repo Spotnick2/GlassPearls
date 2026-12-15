@@ -177,6 +177,12 @@ local function pass(kind, payload)
         coinStart()
         if state.coin then state.coin.provisional = true end
     end
+    -- The Real pearl reads the window first: a row this pass takes may clear inside LootSlot (#206).
+    local RE = GP.Reals
+    if RE and RE.BeforeLoot then
+        local okRead, err = pcall(RE.BeforeLoot)
+        if not okRead then API.Fail("pearl fastloot reals", err) end
+    end
     local snap = GP.Bags.Snapshot(true)
     local result = { calls = 0, skipped = {}, slots = n }
     local onlyMoney, read = n > 0, 0

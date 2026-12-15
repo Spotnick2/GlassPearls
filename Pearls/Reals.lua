@@ -62,8 +62,9 @@ R.state = state
 
 local function setting(name) return GP.Pearls.Setting(R.KEY, name) end
 
+-- v when it is a plain value of type t, else nil. Secrecy first: a secret is never compared.
 local function plain(v, t)
-    if v == nil or API.IsSecret(v) or type(v) ~= t then return nil end
+    if API.IsSecret(v) or type(v) ~= t then return nil end
     return v
 end
 
@@ -207,7 +208,36 @@ local function savePending()
         local e = state.pending[key]
         if e then list[#list + 1] = { key = key, map = e.map, server = e.server, alerts = e.alerts } end
     end
+    -- A restore still waiting for a readable place and time keeps what it will judge.
+    if not state.restored then
+        for _, e in ipairs(r.pending) do
+            if type(e) == "table" and not state.pending[e.key] then list[#list + 1] = e end
+        end
+    end
     r.pending = list
+end
+
+-- After a /reload: once the place and the server time read plainly, what was saved comes
+-- back (the same instance, under RESTORE_AGE, not done), due at the next fight's end. Until
+-- then the saved list waits: savePending keeps it. Tried at each loading screen and kill.
+function R.TryRestore()
+    if state.restored then return end
+    local where, t = R.Where(), server()
+    if where == nil or t == nil then return end
+    state.restored = true
+    local r = db()
+    if not r then return end
+    for _, e in ipairs(r.pending) do
+        if type(e) == "table" and type(e.key) == "string" and type(e.map) == "number" and type(e.server) == "number"
+            and type(e.alerts) == "number" and D.mapByKey[e.key] and e.map == where and t - e.server >= 0
+            and t - e.server < R.RESTORE_AGE and not R.IsDone(e.key) and not state.pending[e.key] then
+            state.seq = state.seq + 1
+            state.pending[e.key] = { key = e.key, at = now() - R.WAIT, server = e.server, map = e.map,
+                alerts = math.min(e.alerts, R.ALERTS), id = state.seq }
+            state.map = where
+        end
+    end
+    savePending()
 end
 
 local function nameOf(e) return e.name or D.names[e.key] or "a boss" end
@@ -272,6 +302,7 @@ local function firstDue(key, id)
 end
 
 function R.Kill(encounterID, name, success)
+    R.TryRestore()                                -- a restore still waiting goes first
     local id = plain(encounterID, "number")
     if not id then return end
     state.lastEnd = { id = id, at = now() }
@@ -340,16 +371,18 @@ local function logUnlisted(npc)
     while #r.log > R.LOG_MAX do table.remove(r.log, 1) end
 end
 
--- One row's source NPCs' keys, whether every source resolved, and its plain GUIDs.
-local function sources(slot, rec)
+-- One row's source NPCs' keys, whether every source resolved, its plain GUIDs and
+-- the NPCs no key names.
+local function sources(slot)
     local ok, s = pcall(function() return pack(GetLootSourceInfo(slot)) end)
-    if not ok then return {}, false, {} end
-    local keys, all, any, guids = {}, true, false, {}
+    if not ok then return {}, false, {}, {} end
+    local keys, all, any, guids, unlisted = {}, true, false, {}, {}
     for i = 1, s.n, 2 do
         local guid = s[i]
-        if guid ~= nil then
+        local secret = API.IsSecret(guid)              -- before any comparison
+        if secret or guid ~= nil then
             any = true
-            local isPlain = not API.IsSecret(guid) and type(guid) == "string"
+            local isPlain = not secret and type(guid) == "string"
             if isPlain then guids[guid] = true end
             local npc = isPlain and R.NpcID(guid) or nil
             local key = npc and D.byNpc[npc]
@@ -357,15 +390,11 @@ local function sources(slot, rec)
                 keys[key] = true
             else
                 all = false
-                if npc and rec and rec.real and not (rec.logged and rec.logged[npc]) then
-                    rec.logged = rec.logged or {}
-                    rec.logged[npc] = true
-                    logUnlisted(npc)
-                end
+                if npc then unlisted[#unlisted + 1] = npc end
             end
         end
     end
-    return keys, all and any, guids
+    return keys, all and any, guids, unlisted
 end
 
 local function overlap(a, b)
@@ -408,14 +437,24 @@ function R.ReadLoot()
             end
         end
         if typ and typ ~= 0 then rec.typed = true end
-        local keys, resolved, guids = sources(slot, rec)
+        local keys, resolved, guids, unlisted = sources(slot)
         if next(guids) then
-            -- Another corpse's row in a slot this window saw: its close never came. A new window.
+            -- Another corpse's row in a slot this window saw: its close never came. A new window,
+            -- before anything of this read is kept or logged.
             if rec.guids and not overlap(rec.guids, guids) then
                 newWindow()
                 return R.ReadLoot()
             end
             rec.guids = rec.guids or guids
+        end
+        if rec.real then
+            for _, npc in ipairs(unlisted) do
+                if not (rec.logged and rec.logged[npc]) then
+                    rec.logged = rec.logged or {}
+                    rec.logged[npc] = true
+                    logUnlisted(npc)
+                end
+            end
         end
         for key in pairs(keys) do w.corpseKeys[key] = true end
         if rec.real and rec.realKey == nil then
@@ -442,6 +481,12 @@ local function lootOpened()
     R.ReadLoot()
 end
 
+-- Faster loot calls this just before its first LootSlot: a row it takes may clear inside the
+-- call, and its handler may run before ours (#206).
+function R.BeforeLoot()
+    if R.enabled then lootOpened() end
+end
+
 local function slotCleared(slot)
     local s = plain(slot, "number")
     local w = state.window
@@ -456,30 +501,10 @@ end
 --------------------------------------------------------------------------------
 -- Entering the world: restore after a /reload, or leave
 
-local function restore(where, t)
-    local r = db()
-    if not r then return end
-    for _, e in ipairs(r.pending) do
-        if e.map == where and t - e.server >= 0 and t - e.server < R.RESTORE_AGE
-            and not R.IsDone(e.key) and not state.pending[e.key] then
-            state.seq = state.seq + 1
-            -- Due at the next fight's end: its kill is at least WAIT s ago.
-            state.pending[e.key] = { key = e.key, at = now() - R.WAIT, server = e.server, map = e.map,
-                alerts = math.min(e.alerts, R.ALERTS), id = state.seq }
-            state.map = where
-        end
-    end
-    savePending()
-end
-
 local function entering()
     state.cleared, state.gains, state.window, state.closed = {}, {}, nil, nil
-    local where, t = R.Where(), server()
-    -- Restored once the place and the time read plainly: until then the saved list waits.
-    if not state.restored and where ~= nil and t ~= nil then
-        state.restored = true
-        restore(where, t)
-    end
+    R.TryRestore()
+    local where = R.Where()
     if not anyPending() or where == nil or where == state.map then return end
     -- Dead or a ghost (released after a wipe: the corpses wait inside), or unreadable: kept.
     if ask(UnitIsDeadOrGhost, "player") ~= false then return end
@@ -610,6 +635,7 @@ local function disable()
     R.enabled = false
     events:UnregisterAllEvents()
     state.cleared, state.gains, state.window, state.closed, state.recent = {}, {}, nil, nil, {}
+    state.restored = true                         -- switched off: nothing saved waits
     dropAll()
 end
 
