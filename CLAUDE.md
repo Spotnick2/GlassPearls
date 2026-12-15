@@ -19,7 +19,7 @@ day-one checklist are [docs/PLAN.md](docs/PLAN.md).
 **Status: v1.6.0** (2026-12-10; v1.5.0 2026-12-07; v1.4.0 2026-11-28; v1.3.0 2026-11-22; v1.2.0 2026-11-19; v1.1.0 2026-11-18; v1.0.2 2026-11-17; v1.0.1 2026-11-16; v1.0.0, the first release, 2026-11-15); M1 (docs/PLAN.md): the options window and the look (#3) and settings sync
 (#4) and the first pearl, the bags-full helper (#6), are built, the second, map landmarks (#10), and the
 third, low spell ranks (#12), the fourth, junk selling and repair (#15), the fifth, the fixate alert (#17), and the sixth,
-uncrushable (#19), the seventh, buff alerts (#21), the eighth, the paladin tank reminders (#22), the ninth, the training reminder (#27), the tenth, restock (#14), the eleventh, the raid mark wheel (#34), the twelfth, auto gossip (#47), the thirteenth, faster loot (#36), the fourteenth, low-rank buffs (#42), the fifteenth, instance gear reminders (#43), and the sixteenth, hunter pet care (#38), and social automation (#37), easy delete (#40), quest loot sparkle (#44), trade summary (#45), train all (#39), the junk spotlight (#41), easy fishing (#64), library books (#72), invite from whispers (#77), untrained gear (#86), the world buff announcer (#104), gathering tracking (#110), waypoint routes (#139), the equipment set guard (#142), camp timers (#149), group finder locations (#165), bags for trades (#177), mute noisy sounds (#200); the day-one
+uncrushable (#19), the seventh, buff alerts (#21), the eighth, the paladin tank reminders (#22), the ninth, the training reminder (#27), the tenth, restock (#14), the eleventh, the raid mark wheel (#34), the twelfth, auto gossip (#47), the thirteenth, faster loot (#36), the fourteenth, low-rank buffs (#42), the fifteenth, instance gear reminders (#43), and the sixteenth, hunter pet care (#38), and social automation (#37), easy delete (#40), quest loot sparkle (#44), trade summary (#45), train all (#39), the junk spotlight (#41), easy fishing (#64), library books (#72), invite from whispers (#77), untrained gear (#86), the world buff announcer (#104), gathering tracking (#110), waypoint routes (#139), the equipment set guard (#142), camp timers (#149), group finder locations (#165), bags for trades (#177), mute noisy sounds (#200), loot the boss's Real (#26); the day-one
 probe (#5) follows. The pearls that sell, buy, pick or destroy were audited offline (#61,
 [docs/AUDIT.md](docs/AUDIT.md): the property, the trace matrix, 15 findings with witness tests, the
 declared exceptions). Nothing
@@ -33,7 +33,7 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` → `Libs\LibAccountSync-1.
 `Libs\HereBeDragons-2.0\HereBeDragons-Pins-2.0.lua` → `Compat.lua` → `Theme.lua` → `UI.lua` →
 `AccountSync.lua` → `Pearls.lua` → `SettingsSync.lua` → `Core\ToolItems.lua` → `Core\Bags.lua` →
 `Core\Merchant.lua` → `Core\AuraAlert.lua` → `Core\Notice.lua` → `Core\BagMarks.lua` → `Core\Compass.lua` → `Core\EquipSets.lua` →
-`Data\Landmarks.lua` → `Data\SpellRanks.lua` → `Data\AuraDurations.lua` → `Data\Training.lua` → `Data\Restock.lua` → `Data\Books.lua` → *(pearl files: `Pearls\BagsFullFrame.lua` →
+`Data\Landmarks.lua` → `Data\SpellRanks.lua` → `Data\AuraDurations.lua` → `Data\Training.lua` → `Data\Restock.lua` → `Data\Books.lua` → `Data\GearSkills.lua` → `Data\Reals.lua` → *(pearl files: `Pearls\BagsFullFrame.lua` →
 `Pearls\BagsFull.lua` → `Pearls\Landmarks.lua` → `Pearls\SpellRanksFrame.lua` →
 `Pearls\SpellRanks.lua` → `Pearls\JunkFrame.lua` → `Pearls\Junk.lua` → `Pearls\FixateFrame.lua` →
 `Pearls\Fixate.lua` → `Pearls\Uncrushable.lua` → `Pearls\BuffsFrame.lua` → `Pearls\Buffs.lua` → `Pearls\PaladinTank.lua` → `Pearls\TrainingFrame.lua` →
@@ -41,7 +41,7 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` → `Libs\LibAccountSync-1.
 `Pearls\MarkWheel.lua` → `Pearls\AutoGossipFrame.lua` → `Pearls\AutoGossip.lua` → `Pearls\FastLootFrame.lua` →
 `Pearls\FastLoot.lua` → `Pearls\LowBuffs.lua` → `Pearls\InstanceGearFrame.lua` → `Pearls\InstanceGear.lua` →
 `Pearls\PetCareFrame.lua` → `Pearls\PetCare.lua` → ... → `Pearls\Fishing.lua` → `Pearls\BooksFrame.lua` →
-`Pearls\Books.lua` → ... → `Pearls\WayFrame.lua` → `Pearls\Way.lua` → `Pearls\SetGuard.lua` → `Pearls\CampFrame.lua` → `Pearls\Camp.lua` → `Pearls\LFGWho.lua` → `Pearls\LFGLocations.lua` → `Pearls\TradeBags.lua` → `Pearls\Mute.lua`)* →
+`Pearls\Books.lua` → ... → `Pearls\WayFrame.lua` → `Pearls\Way.lua` → `Pearls\SetGuard.lua` → `Pearls\CampFrame.lua` → `Pearls\Camp.lua` → `Pearls\LFGWho.lua` → `Pearls\LFGLocations.lua` → `Pearls\TradeBags.lua` → `Pearls\Mute.lua` → `Pearls\Reals.lua`)* →
 `Options.lua` → `Minimap.lua` → `GlassPearls.lua`. Pearls load after
 everything they may use (they register sets with settings sync at file scope; test_toc checks the
 order) and before the options window and bootstrap.
@@ -770,6 +770,41 @@ order) and before the options window and bootstrap.
   on or off, so a reload, crash or logout leaves nothing muted. Limit: `held` is per WoW account, a mute the
   client's: switching accounts without exiting can leave files muted. `/gpearls mute` (muted now, and what a
   failed call left to put right). Unmeasured: the window events in game, a mute across a logout, stacking.
+- **`Data\Reals.lua`**: **generated** by `Tools\gen_reals.py` (never edit it) from `Tools\reals\bosses.csv` (key,
+  encounters, NPCs, count, map, evidence: `measured` for Lower Blackrock Spire's eight, `reference` for the rest, the
+  boss lists of community Forever add-ons used as game facts, never named in public), checked against the client's
+  DungeonEncounter and Map: the run stops on an unknown encounter, one on another map, one at difficulty 215 (Season
+  of Discovery's 20-player Sunken Temple raid), an encounter or NPC in two keys. `byEncounter`, `byNpc`, `shared` (more
+  than one NPC: Dreamscythe and Weaver, Morphaz and Hazzas, the Ravasaur Hunters), `mapByKey`, `dungeons` (109, 229,
+  230, 289, 329, 429, 2974, 3001), `keys` in the CSV's order, English `names` and `dungeonNames` for the command and a
+  restored reminder only. `Tools\reals\report.txt` lists every encounter of those maps left out and why. Not in this
+  build's table, so left out: Thaurissan's 245 and Emberseer's 276.
+- **`Pearls\Reals.lua`**: loot the boss's Real (#26, pearl `reals`, Loot & Bags > Loot, on by default; `sound`; its
+  panel inside; Codex five rounds to consensus, the plan on #26; LootBossProbe's measurements in
+  docs/FOREVER-PROBE.md). **A kill**: `ENCOUNTER_END` with a plain listed ID and plain success 1, `IsInInstance` plainly
+  true, the instance ID in `dungeons` and the key's own map, `UnitLevel` plainly 52 or more; nothing when the key is
+  done today, credited in the last `RECENT` (60) s (a Real looted before its kill event), already pending (its other
+  encounter ID joins) or at the cap (`GetCurrencyInfo(3469)` plain quantity at or above a plain maximum above 0).
+  Pending = `{ key, name (the payload's, memory only), at, server, map, alerts }`. **Credit, never a fallback**: the
+  loot window's evidence (from the first `LOOT_READY` / `LOOT_OPENED` that reads rows to `LOOT_CLOSED`; later reads add,
+  never erase: per slot `real`, `realKey` when every `GetLootSourceInfo` GUID is a plain Creature or Vehicle whose NPC
+  names one key, `handled`; `corpseKeys`; `complete` when every type and currency ID read plainly); a Real slot's first
+  `LOOT_SLOT_CLEARED` (the client sends two) queues `{ key, at }` (`CLEARED_KEEP` 15 s, survives a new window), a gain
+  (`CURRENCY_DISPLAY_UPDATE` 3469 with a plain positive change, else the plain quantity above the last) queues `{ at }`
+  (`GAIN_KEEP` 2 s), oldest pairs with oldest and credits that key: done today (`GlassPearlsCharDB.reals.done[key]` =
+  server time + `GetSecondsUntilDailyReset`, else `GetQuestResetTime`, each plain in (0, 86400]; neither: no stamp),
+  `recent`, pending cleared. A loading screen empties both queues. **Retired, not done**: a complete window with no
+  Real whose `corpseKeys` hold a pending key that isn't `shared`. **Reminders**, at most `ALERTS` (3): the first `WAIT`
+  (8) s after the kill out of combat (`API.InCombat`), else at the fight's end; then at each later
+  `PLAYER_REGEN_ENABLED`, every entry at least `WAIT` old due; the cap read first (at it, all dropped silently); one
+  `Notice` ("Check <name> for your <Real>" or "Check n bosses"), one chat line naming each, one `PlaySound(RAID_WARNING,
+  "Master")` (a refusal recorded, `reals sound`). **Leaving**: a `PLAYER_ENTERING_WORLD` whose instance (0 outdoors)
+  reads plainly other than the pending map: one line per entry with alerts under 3 unless at the cap, then all cleared;
+  dead, a ghost or unreadable keeps them. **A /reload**: `reals.pending` saves `{ key, map, server, alerts }` (never the
+  name); the first PEW after Enable restores those in the same instance, under 30 min, not done, due at the next fight's
+  end, named from the data. `reals.log`: the last 20 Real rows from an unlisted NPC in a listed dungeon (NPC, the
+  `ENCOUNTER_END` within 60 s, instance), once a window each. Switched off: everything pending dropped. `/gpearls reals
+  [test]`. Measured only in Lower Blackrock Spire (71346); Dreamscythe and Weaver's corpses are the first live check.
 - **`Pearls\Fishing.lua`**: easy fishing (#64, pearl `fishing`, Professions > Fishing, on by default; its panel
   inside; `interact` on, `sounds` and `names` off, `volume` 10-100). Never click the bobber. **A session** is a
   Fishing channel of the player's, from anywhere: `UNIT_SPELLCAST_CHANNEL_START` / `_STOP` with a plain ID of

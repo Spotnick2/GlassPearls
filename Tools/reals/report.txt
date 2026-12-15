@@ -1,0 +1,145 @@
+Tarnished Undermine Real bosses, client build 1.60.1.71427
+
+109 Sunken Temple
+  dreamscythe      Dreamscythe | encounters 3588 3587 486 487 | npcs 5721 5720 | 1 Real | reference | shared
+  morphaz          Morphaz | encounters 3586 490 | npcs 5719 5722 | 1 Real | reference | shared
+  jammalan         Jammal'an the Prophet | encounters 3589 488 | npcs 5710 | 1 Real | reference
+  avatar           Avatar of Hakkar | encounters 3583 492 | npcs 8443 | 1 Real | reference
+  eranikus         Shade of Eranikus | encounters 3584 493 | npcs 5709 | 1 Real | reference
+  left out: 3582 Atal'alarion (difficulty 0): no Real (the references' lists)
+  left out: 3585 Hazzas (difficulty 0): no Real (the references' lists)
+  left out: 491 Hazzas (difficulty 201): no Real (the references' lists)
+  left out: 2814 Atal'alarion (difficulty 201): no Real (the references' lists)
+  left out: 2952 Atal'alarion (difficulty 215): Season of Discovery raid (difficulty 215)
+  left out: 2953 Festering Rotslime (difficulty 215): Season of Discovery raid (difficulty 215)
+  left out: 2954 Atal'ai Defenders (difficulty 215): Season of Discovery raid (difficulty 215)
+  left out: 2955 Dreamscythe and Weaver (difficulty 215): Season of Discovery raid (difficulty 215)
+  left out: 2956 Avatar of Hakkar (difficulty 215): Season of Discovery raid (difficulty 215)
+  left out: 2957 Jammal'an and Ogom (difficulty 215): Season of Discovery raid (difficulty 215)
+  left out: 2958 Morphaz and Hazzas (difficulty 215): Season of Discovery raid (difficulty 215)
+  left out: 2959 Shade of Eranikus (difficulty 215): Season of Discovery raid (difficulty 215)
+
+229 Blackrock Spire
+  omokk            Highlord Omokk | encounters 267 | npcs 9196 | 1 Real | measured
+  voshgajin        Shadow Hunter Vosh'gajin | encounters 268 | npcs 9236 | 1 Real | measured
+  voone            War Master Voone | encounters 269 | npcs 9237 | 1 Real | measured
+  smolderweb       Mother Smolderweb | encounters 270 | npcs 10596 | 1 Real | measured
+  urok             Urok Doomhowl | encounters 271 | npcs 10584 | 1 Real | measured
+  gizrul           Gizrul the Slavener | encounters 273 | npcs 10268 | 1 Real | measured
+  halycon          Halycon | encounters 274 | npcs 10220 | 1 Real | measured
+  wyrmthalak       Overlord Wyrmthalak | encounters 275 | npcs 9568 | 3 Reals | measured
+  emberseer        Pyroguard Emberseer | encounters 3062 | npcs 9816 | 1 Real | reference
+  rend             Warchief Rend Blackhand | encounters 3063 | npcs 10429 | 1 Real | reference
+  beast            The Beast | encounters 3068 | npcs 10430 | 1 Real | reference
+  drakkisath       General Drakkisath | encounters 3069 | npcs 10363 | 3 Reals | reference
+  left out: 272 Quartermaster Zigris (difficulty 0): no Real (measured)
+  left out: 3070 Lord Valthalak (difficulty 0): no Real (the references' lists)
+  left out: 3761 Mor Grayhoof (difficulty 0): summoned (flags 4): no ENCOUNTER_END measured
+
+230 Blackrock Depths
+  incendius        Lord Incendius | encounters 232 | npcs 9017 | 1 Real | reference
+  darkvire         Fineous Darkvire | encounters 234 | npcs 9056 | 1 Real | reference
+  baelgar          Bael'Gar | encounters 235 | npcs 9016 | 1 Real | reference
+  angerforge       General Angerforge | encounters 236 | npcs 9033 | 1 Real | reference
+  argelmach        Golem Lord Argelmach | encounters 237 | npcs 8983 | 1 Real | reference
+  hurley           Hurley Blackbreath | encounters 238 | npcs 9537 | 1 Real | reference
+  phalanx          Phalanx | encounters 239 | npcs 9502 | 1 Real | reference
+  flamelash        Ambassador Flamelash | encounters 242 | npcs 9156 | 1 Real | reference
+  magmus           Magmus | encounters 244 | npcs 9938 | 1 Real | reference
+  thaurissan       Emperor Dagran Thaurissan | encounters 2790 | npcs 9019 | 2 Reals | reference
+  left out: 227 High Interrogator Gerstahn (difficulty 0): no Real (the references' lists)
+  left out: 228 Lord Roccor (difficulty 0): no Real (the references' lists)
+  left out: 229 Houndmaster Grebmar (difficulty 0): no Real (the references' lists)
+  left out: 230 Ring of Law (difficulty 0): no Real (the references' lists)
+  left out: 3758 Theldren (difficulty 0): summoned (flags 4): no ENCOUNTER_END measured
+  left out: 231 Pyromancer Loregrain (difficulty 0): no Real (the references' lists)
+  left out: 233 Warder Stilgiss (difficulty 0): no Real (the references' lists)
+  left out: 240 Ribbly Screwspigot (difficulty 0): no Real (the references' lists)
+  left out: 241 Plugger Spazzring (difficulty 0): no Real (the references' lists)
+  left out: 2791 The Vault (difficulty 0): no Real (the references' lists)
+  left out: 243 The Seven (difficulty 0): no Real (the references' lists)
+  left out: 2789 Princess Moira Bronzebeard (difficulty 0): no Real (the references' lists)
+
+289 Scholomance
+  kirtonos         Kirtonos | encounters 2805 | npcs 10506 | 1 Real | reference
+  jandice          Jandice Barov | encounters 2804 | npcs 10503 | 1 Real | reference
+  rattlegore       Rattlegore | encounters 2811 | npcs 11622 | 1 Real | reference
+  marduk           Marduk Blackpool | encounters 2809 | npcs 10433 | 1 Real | reference
+  vectus           Vectus | encounters 2813 | npcs 10432 | 1 Real | reference
+  ras              Ras Frostwhisperer | encounters 2810 | npcs 10508 | 1 Real | reference
+  malicia          Instructor Malicia | encounters 2803 | npcs 10505 | 1 Real | reference
+  krastinov        Doctor Theolen Krastinov | encounters 2802 | npcs 11261 | 1 Real | reference
+  polkelt          Lorekeeper Polkelt | encounters 2808 | npcs 10901 | 1 Real | reference
+  ravenian         The Ravenian | encounters 2812 | npcs 10507 | 1 Real | reference
+  alexei           Lord Alexei Barov | encounters 2807 | npcs 10504 | 1 Real | reference
+  illucia          Lady Illucia Barov | encounters 2806 | npcs 10502 | 1 Real | reference
+  gandling         Darkmaster Gandling | encounters 2801 | npcs 1853 | 1 Real | reference
+  left out: 3055 Kormok (difficulty 0): no Real (the references' lists)
+
+329 Stratholme
+  unforgiven       The Unforgiven | encounters 472 | npcs 10516 | 1 Real | reference
+  timmy            Timmy the Cruel | encounters 474 | npcs 10808 | 1 Real | reference
+  willey           Cannon Master Willey | encounters 475 | npcs 10997 | 1 Real | reference
+  malor            Malor the Zealous | encounters 476 | npcs 11032 | 1 Real | reference
+  galford          Archivist Galford | encounters 477 | npcs 10811 | 1 Real | reference
+  balnazzar        Balnazzar | encounters 478 | npcs 10813 | 1 Real | reference
+  ezra             Ezra Grimm | encounters 2797 | npcs 11058 | 1 Real | reference
+  malown           Postmaster Malown | encounters 2798 | npcs 11143 | 1 Real | reference
+  anastari         Baroness Anastari | encounters 479 | npcs 10436 | 1 Real | reference
+  nerubenkan       Nerub'enkan | encounters 480 | npcs 10437 | 1 Real | reference
+  maleki           Maleki the Pallid | encounters 481 | npcs 10438 | 1 Real | reference
+  barthilas        Magistrate Barthilas | encounters 482 | npcs 10435 | 1 Real | reference
+  ramstein         Ramstein the Gorger | encounters 483 | npcs 10439 | 1 Real | reference
+  rivendare        Baron Rivendare | encounters 484 | npcs 10440 | 2 Reals | reference
+  left out: 473 Hearthsinger Forresten (difficulty 0): no Real (the references' lists)
+  left out: 2795 Black Guard Swordsmith (difficulty 0): no Real (the references' lists)
+  left out: 2796 Crimson Hammersmith (difficulty 0): no Real (the references' lists)
+  left out: 2799 Skul (difficulty 0): no Real (the references' lists)
+  left out: 2800 Stonespine (difficulty 0): no Real (the references' lists)
+  left out: 3760 Jarien and Sothos (difficulty 0): summoned (flags 4): no ENCOUNTER_END measured
+
+429 Dire Maul
+  pusillin         Pusillin | encounters 2792 | npcs 14354 | 1 Real | reference
+  zevrim           Zevrim Thornhoof | encounters 343 | npcs 11490 | 1 Real | reference
+  hydrospawn       Hydrospawn | encounters 344 | npcs 13280 | 1 Real | reference
+  lethtendris      Lethtendris | encounters 345 | npcs 14327 | 1 Real | reference
+  alzzin           Alzzin the Wildshaper | encounters 346 | npcs 11492 | 1 Real | reference
+  tendris          Tendris Warpwood | encounters 350 | npcs 11489 | 1 Real | reference
+  illyanna         Illyanna Ravenoak | encounters 347 | npcs 11488 | 1 Real | reference
+  kalendris        Magister Kalendris | encounters 348 | npcs 11487 | 1 Real | reference
+  immolthar        Immol'thar | encounters 349 | npcs 11496 | 1 Real | reference
+  tortheldrin      Prince Tortheldrin | encounters 361 | npcs 11486 | 1 Real | reference
+  gordok           King Gordok | encounters 368 | npcs 11501 | 3 Reals | reference
+  left out: 3759 Isalien (difficulty 0): summoned (flags 4): no ENCOUNTER_END measured
+  left out: 362 Guard Mol'dar (difficulty 0): no Real (the references' lists)
+  left out: 363 Stomper Kreeg (difficulty 0): no Real (the references' lists)
+  left out: 364 Guard Fengus (difficulty 0): no Real (the references' lists)
+  left out: 365 Guard Slip'kik (difficulty 0): no Real (the references' lists)
+  left out: 366 Captain Kromcrush (difficulty 0): no Real (the references' lists)
+  left out: 367 Cho'Rush the Observer (difficulty 0): no Real (the references' lists)
+  left out: 2793 Lord Hel'nurath (difficulty 0): no Real (the references' lists)
+  left out: 2794 Tsu'zee (difficulty 0): no Real (the references' lists)
+
+2974 Blackmaw Hold
+  impaan           Impaan the Imprisoner | encounters 3316 | npcs 247206 | 1 Real | reference
+  withermaw        Withermaw | encounters 3315 | npcs 247195 | 1 Real | reference
+  bonesnout        Bonesnout the Unbroken | encounters 3322 | npcs 247198 | 1 Real | reference
+  bloodmane        Elder Shaman Bloodmane | encounters 3327 | npcs 247209 | 1 Real | reference
+  behemoth         Blackmaw Behemoth | encounters 3323 | npcs 247207 | 1 Real | reference
+  unboundspirit    Unbound Spirit | encounters 3336 | npcs 247231 | 1 Real | reference
+  varrox           Varrox Bleakhoof | encounters 3334 | npcs 247234 | 1 Real | reference
+
+3001 The Shaper's Terrace
+  titanosaur       Titanosaur | encounters 3498 | npcs 253201 | 1 Real | reference
+  ravasaurhunters  Ravasaur Hunters | encounters 3499 | npcs 253218 261811 | 1 Real | reference | shared
+  venomridge       Venomridge | encounters 3501 | npcs 261813 | 1 Real | reference
+  thunderhoof      Thunderhoof | encounters 3500 | npcs 261812 | 1 Real | reference
+  matriarch        Direhorn Matriarch | encounters 3507 | npcs 262127 | 1 Real | reference
+  nanaya           Nanaya | encounters 3502 | npcs 261809 | 1 Real | reference
+  left out: 3503 Cinder (difficulty 0): no Real (the references' lists)
+  left out: 3504 King Op (difficulty 0): no Real (the references' lists)
+  left out: 3597 Snowtalon (difficulty 0): no Real (the references' lists)
+  left out: 3505 Bolt (difficulty 0): no Real (the references' lists)
+  left out: 3600 Vitrix (difficulty 0): no Real (the references' lists)
+
+78 bosses in 8 dungeons.
