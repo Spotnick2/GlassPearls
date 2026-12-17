@@ -12,8 +12,11 @@ the curated list is the source and the client tables only check it:
   TraitDefinition  every requiredTalentId is one of the client's talent spells
 
 Entry fields kept: id, level (the spellsByLevel key), cost (copper),
-requiredIds, requiredTalentId, race, faction, skills. Anything else stops the
-script: a new field needs a decision. overriddenGroups (a later member known
+requiredIds, requiredTalentId, race, faction, skills. Fields dropped (IGNORED):
+creates, the item a poison recipe makes (#208: the reminder trains spells, not
+items). Anything else stops the script: a new field needs a decision. Lines
+other than overriddenGroups and spellsByLevel (skillNameSpells) aren't read.
+overriddenGroups (a later member known
 means the earlier ones are learned) are resolved from the file's local lists.
 
 FIXES corrects an ID the list still uses after the client changed it,
@@ -47,6 +50,7 @@ OUT = os.path.join(HERE, "..", "Data", "Training.lua")
 REPORT = os.path.join(HERE, "training", "report.txt")
 CLASSES = ("Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior")
 FIELDS = {"id", "cost", "requiredIds", "requiredTalentId", "race", "faction", "skills"}
+IGNORED = {"creates"}
 FACTIONS = {"Alliance", "Horde"}
 # (class, old ID) -> (new ID, why). See the docstring.
 FIXES = {
@@ -161,6 +165,7 @@ def parse_class(path):
     entries = []
     for level in sorted(byLevel):
         for e in byLevel[level]:
+            e = {k: v for k, v in e.items() if k not in IGNORED}
             unknown = set(e) - FIELDS
             if unknown:
                 raise ValueError("%s level %d: unknown fields %s" % (path, level, sorted(unknown)))
