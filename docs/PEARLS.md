@@ -59,7 +59,18 @@ The framework and shared modules are [CORE.md](CORE.md); the index of both is th
   raid entrances (doors shared by several are one entry), boat, zeppelin, skyboat (Zephras Isle's, kind
   `skyboat`, #180) and tram stops, zone level ranges, and every zone map ID. The five Forever dungeons
   new since 70532 (#158) have no client trigger near their door: their spots are the pins Wowhead's
-  dungeon guides label "Dungeon Entrance" (`hand`). Sources: the client's tables (`References\Forever\db`: AreaTrigger,
+  dungeon guides label "Dungeon Entrance" (`hand`). Forever's two raids (#210, 71427) are Wowhead's raid
+  guides' `/way` spots, also `hand`: Hyjal Summit at Mount Hyjal 89, 32
+  (https://www.wowhead.com/forever/guide/raids/hyjal-summit-overview) and The Barrow Deeps at two doors,
+  Mount Hyjal 70, 62 and Winterspring 52.8, 40.4 (https://www.wowhead.com/forever/guide/raids/barrow-deeps-overview;
+  its third way in is through Blackmaw Hold, already pinned). LFGDungeons doesn't list them, so their
+  rows have no `lfg` (a `door` key instead) and the tooltip shows our English name; their group finder
+  difficulties are their own (242 for 20 players, 243 for 10). Molten Core, Blackwing Lair and Zul'Gurub
+  are still in the group finder but aren't open on Forever (the owner, 2026-12-17: Wowhead's raid guides
+  name only those two and Onyxia's Lair): the generator's `CLOSED` keeps them unpinned and refuses a row
+  for one; take an ID out of it and add the row back when Blizzard opens it. Mount Hyjal and Shen'dralas
+  have no zone level: their AreaTable rows have no ContentTuning and Wowhead's tooltips give none
+  (checked 2026-12-17, #210; Riverglades stays at Wowhead's 36-44). Sources: the client's tables (`References\Forever\db`: AreaTrigger,
   TaxiPath / TaxiPathNode, TaxiNodes, UiMap*, LFGDungeons) where they have the answer, `Tools\landmarks\*.csv`
   (our verified list, with a confidence per entrance) otherwise. Dungeon and raid levels are the
   client's group finder's (#160): GroupFinderActivity's MinLevel and MaxLevelSuggestion for the

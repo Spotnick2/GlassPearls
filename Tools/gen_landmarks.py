@@ -16,7 +16,15 @@ MinLevel and MaxLevelSuggestion (what C_LFGList.GetActivityInfoTable answers),
 for the activities entrances.csv names (`activity`, ';' between several: the
 lowest minimum and the highest maximum, so Scarlet Monastery's one door shows
 its four wings' 30-46); each must be on the entrance's map, the ordinary
-difficulty, and named by one row only.
+difficulty, and named by the rows of one instance only (an instance may have
+several doors, each its own row with its own `door` key: The Barrow Deeps).
+`lfg` (LFGDungeons, the client's localized name in game) may be empty for an
+instance LFGDungeons doesn't list (Forever's raids, 71427); such a row needs a
+`door` key, and the pearl shows its English name.
+CLOSED: raids the group finder lists but Forever hasn't opened (#210, the owner,
+2026-12-17: Wowhead's Forever raid guides name only Hyjal Summit, The Barrow
+Deeps and Onyxia's Lair): never pinned, listed in the report; a row naming one
+stops the script. Take an ID out of CLOSED and add its row back when it opens.
 ContentTuning has one level per dungeon, not a range, so it isn't used.
 Zone levels: Wowhead's Forever zone tooltips ("Level a-b"), read from the
 shared cache only (References/Tools/Wowhead/wowhead.py ... --offline): the
@@ -59,8 +67,11 @@ DRUID_NODES = {62: "Nighthaven, Moonglade", 63: "Nighthaven, Moonglade"}
 # The ordinary versions of a dungeon or raid (Difficulty: 1 a 5-player dungeon,
 # 9 a 40-player raid, 148 a 20-player raid); the Season of Discovery copies on
 # the same maps (186, 197, 215, 226, ...) have their own ranges (Gnomeregan's
-# 1605: 40-49).
-DIFFICULTIES = {1, 9, 148}
+# 1605: 40-49). Forever's raids have their own (71427): 242 Hyjal Summit's 20
+# players, 243 The Barrow Deeps' 10.
+DIFFICULTIES = {1, 9, 148, 242, 243}
+# GroupFinderActivity ID -> name: raids not open on Forever (see the docstring).
+CLOSED = {836: "Zul'Gurub", 839: "Molten Core", 840: "Blackwing Lair"}
 # Cities: Wowhead gives them 1-60, which says nothing.
 CITIES = {1453, 1454, 1455, 1456, 1457, 1458}
 
@@ -127,6 +138,8 @@ def main():
         if not (0 < x < 1 and 0 < y < 1):
             raise SystemExit("%s: position off the map" % r["name"])
         w = maps.to_world(zone, x, y)
+        if not (r["door"] or r["lfg"]):
+            raise SystemExit("%s: no lfg ID, so it needs a door key" % r["name"])
         key = r["door"] or ("lfg" + r["lfg"])
         if key not in doors:
             near = min(triggers[w[0]], key=lambda t: math.hypot(t[1] - w[1], t[2] - w[2]), default=None)
@@ -156,15 +169,18 @@ def main():
             if int(act["DifficultyID"]) not in DIFFICULTIES:
                 raise SystemExit("%s: activity %s is difficulty %s, not the ordinary one" % (
                     r["name"], a, act["DifficultyID"]))
-            if a in used:
-                raise SystemExit("%s: activity %s is %s's too" % (r["name"], a, used[a]))
-            used[a] = r["name"]
+            if a in CLOSED:
+                raise SystemExit("%s: activity %s is a raid Forever hasn't opened (CLOSED)" % (r["name"], a))
+            # Another door of the same instance may name it again (The Barrow Deeps).
+            if a in used and used[a] != (r["name"], r["map"]):
+                raise SystemExit("%s: activity %s is %s's too" % (r["name"], a, used[a][0]))
+            used[a] = (r["name"], r["map"])
             amin, amax = int(act["MinLevel"]), int(act["MaxLevelSuggestion"])
             if not (1 <= amin <= amax <= 60):
                 raise SystemExit("%s: activity %s has levels %d-%d" % (r["name"], a, amin, amax))
             lo, hi = min(lo or amin, amin), max(hi or amax, amax)
         wowhead = levels.get(int(r["area"])) if r["area"] else None
-        doors[key]["list"].append({"lfg": int(r["lfg"]), "name": r["name"], "kind": r["kind"], "levels": (lo, hi),
+        doors[key]["list"].append({"lfg": int(r["lfg"]) if r["lfg"] else None, "name": r["name"], "kind": r["kind"], "levels": (lo, hi),
                                    "activities": acts, "wowhead": wowhead})
     report.append("Entrances (door: nearest client trigger, confidence)")
     for key in order:
@@ -177,6 +193,12 @@ def main():
         names = ", ".join("%s %s" % (e["name"], lvtext(e)) for e in d["list"])
         report.append("  %-8s %-20s %5.0f yd (trigger %s) %-6s  %s" % (
             key, maps.name(d["zone"]), d["dist"], d["trigger"], d["conf"], names))
+    report.append("Raids the group finder lists that Forever hasn't opened: not pinned (CLOSED)")
+    for a in sorted(CLOSED):
+        act = activities.get(a)
+        if not act:
+            raise SystemExit("CLOSED activity %d (%s) is no longer in GroupFinderActivity" % (a, CLOSED[a]))
+        report.append("  activity %d %s (map %s)" % (a, act["FullName_lang"], act["MapID"]))
 
     # Transports: the transport taxi paths' stops.
     names = {(int(r["path"]), int(r["stop"])): r for r in rows("transports.csv")}
@@ -251,8 +273,9 @@ def main():
             lua_str(d["conf"])))
         for e in d["list"]:
             lv = "min = %d, max = %d, " % e["levels"]   # always both: checked above
-            L.append("            { lfg = %d, name = %s, %sraid = %s }," % (
-                e["lfg"], lua_str(e["name"]), lv, "true" if e["kind"] == "raid" else "false"))
+            L.append("            { %sname = %s, %sraid = %s }," % (
+                ("lfg = %d, " % e["lfg"]) if e["lfg"] else "", lua_str(e["name"]), lv,
+                "true" if e["kind"] == "raid" else "false"))
         L.append("        } },")
     L.append("    },")
     L.append("    transports = {")
