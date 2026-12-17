@@ -1,4 +1,4 @@
-gen_training.py: WhatsTraining 12.0.0-beta4, checked against build 1.60.1.71309
+gen_training.py: WhatsTraining 12.1.0-beta2, checked against build 1.60.1.71309
 
 DRUID: 184 spells, 17 override groups, 12 with a talent, 0 race, 0 faction, 0 skill
   not a talent: 414647 Lacerate (Lacerate: a rune (SkillLineAbility AcquireMethod 3), not in TraitDefinition; rank 1 requires it and each later rank the one before), dropped from 1328616, 414644, 1235826, 1235827
