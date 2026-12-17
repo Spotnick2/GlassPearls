@@ -17,13 +17,10 @@ lfg,map,kind,zone,x,y,door,area,name,activity
 29,230,dungeon,1427,34.8,85.3,brm,1584,Blackrock Depths,811
 31,229,dungeon,1427,34.8,85.3,brm,1583,Lower Blackrock Spire,812
 43,229,dungeon,1427,34.8,85.3,brm,1583,Upper Blackrock Spire,837
-47,409,raid,1427,34.8,85.3,brm,2717,Molten Core,839
-49,469,raid,1427,34.8,85.3,brm,2677,Blackwing Lair,840
 33,429,dungeon,1444,59.2,45.1,dm,2557,Dire Maul: East,813
 35,429,dungeon,1444,59.2,45.1,dm,2557,Dire Maul: West,814
 37,429,dungeon,1444,59.2,45.1,dm,2557,Dire Maul: North,815
 39,329,dungeon,1423,26.5,10.4,,2017,Stratholme,816;1603
-41,309,raid,1434,53.9,17.6,,1977,Zul'Gurub,836
 45,249,raid,1445,52.6,76.8,,2159,Onyxia's Lair,838
 3271,2959,dungeon,1416,8.46,59.21,,16544,City of Dalaran,1983
 3272,2999,dungeon,1458,72.48,11.33,,16611,Ruins of Lordaeron,1982
@@ -34,3 +31,6 @@ lfg,map,kind,zone,x,y,door,area,name,activity
 3269,2994,dungeon,1445,75,15,,16620,Alcaz Prison,1980
 3270,2970,dungeon,1434,21,28,,16550,The Drowned City,1985
 3275,3039,dungeon,2548,39,39,,16842,Krol'dok Stronghold,1986
+,2981,raid,2482,89.0,32.0,hyjal,16597,Hyjal Summit,1987
+,3052,raid,2482,70.0,62.0,barrow-hyjal,16871,The Barrow Deeps,1988
+,3052,raid,1452,52.8,40.4,barrow-ws,16871,The Barrow Deeps,1988

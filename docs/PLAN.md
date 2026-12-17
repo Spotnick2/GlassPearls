@@ -114,8 +114,8 @@ Each line is a claim the code relies on that only the live client can settle.
 **Map landmarks (#10)** (`Tools\landmarks\report.txt` lists each position's source and confidence)
 - [ ] HereBeDragons-Pins loads from our copy (no Lua error; `/gpearls failures` names no `pearl landmarks`).
 - [ ] **The icons sit where they belong** on the zone and the continent maps, and the minimap: walk
-      or fly past a few "hand" entrances first (Blackrock Mountain, Dire Maul, Zul'Gurub, Onyxia's
-      Lair, the four new Forever dungeons) and a few "client" ones; correct `entrances.csv` and
+      or fly past a few "hand" entrances first (Blackrock Mountain, Dire Maul, Onyxia's Lair, the
+      new Forever dungeons, Hyjal Summit and The Barrow Deeps' two doors, #210) and a few "client" ones; correct `entrances.csv` and
       regenerate. A swapped axis would put everything mirrored across the zone: check one first.
 - [ ] Docks: Menethil, Auberdine's three piers, Ratchet, Booty Bay, the zeppelin towers, the
       Deeprun Tram ends, Stormwind Harbor, Tanaris and the Riverglades.
