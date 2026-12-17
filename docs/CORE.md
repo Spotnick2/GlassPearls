@@ -148,6 +148,10 @@ section before changing that file, and update it in the same PR. The pearls are
   if visit `s` is still open), and one pearl's outcome for a visit that another waits for:
   `Report(key, s, outcome)` (the first counts; another or a closed visit's is ignored) and
   `Await(key, s, seconds, fn)` (told the report, or "skip" after `seconds`; nothing once closed).
+  `Hold(key, s)` (#209): `key` will report for visit `s` however long that takes, so its waiters
+  wait past their `seconds` until the report or the close; a wait that already ended "skip" stays
+  ended, and a hold never carries to another visit (the junk seller holds while the game asks about
+  a tradeable item, so restock doesn't give up on the visit).
   Deliberately small: what a pearl does at a merchant stays in it.
 
 ## `Core\AuraAlert.lua`

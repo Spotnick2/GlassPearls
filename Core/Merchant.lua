@@ -23,7 +23,7 @@ GP.Merchant = Merchant
 
 local session, open = 0, false
 local listeners = {}
-local outcomes, waiters = {}, {}   -- this visit's: key -> outcome, key -> { fn, ... }
+local outcomes, waiters, holds = {}, {}, {}   -- this visit's: key -> outcome, key -> { fn, ... }, key -> true
 local events = CreateFrame("Frame")
 
 local function tell(event)
@@ -44,7 +44,7 @@ events:SetScript("OnEvent", function(_, event)
     if event == "MERCHANT_SHOW" then
         close()   -- a show with no close before it: that visit ends first
         session, open = session + 1, true
-        outcomes, waiters = {}, {}
+        outcomes, waiters, holds = {}, {}, {}
         tell("MERCHANT_SHOW")
     else      -- MERCHANT_CLOSED, PLAYER_ENTERING_WORLD
         close()
@@ -78,6 +78,7 @@ end
 function Merchant.Report(key, s, outcome)
     if not Merchant.Current(s) or outcomes[key] then return end
     outcomes[key] = outcome
+    holds[key] = nil
     local list = waiters[key]
     waiters[key] = nil
     for _, fn in ipairs(list or {}) do
@@ -86,8 +87,17 @@ function Merchant.Report(key, s, outcome)
     end
 end
 
+-- `key` will report for visit `s`, however long that takes: whoever awaits it
+-- waits past its seconds until the report or the close (#209: the junk seller
+-- waits for the player to answer the game's question about a tradeable item).
+-- A wait that already ended "skip" stays ended.
+function Merchant.Hold(key, s)
+    if Merchant.Current(s) and not outcomes[key] then holds[key] = true end
+end
+
 -- fn(outcome) once `key` reports for visit `s`, or fn("skip") after
--- `seconds` without one; nothing if the visit closes first.
+-- `seconds` without one (each `seconds` more while `key` is held); nothing if
+-- the visit closes first.
 function Merchant.Await(key, s, seconds, fn)
     if not Merchant.Current(s) then return end
     if outcomes[key] then return fn(outcomes[key]) end
@@ -99,9 +109,13 @@ function Merchant.Await(key, s, seconds, fn)
     end
     waiters[key] = waiters[key] or {}
     table.insert(waiters[key], once)
-    Merchant.After(seconds, s, function() once("skip") end)
+    local function expire()
+        if holds[key] then return Merchant.After(seconds, s, expire) end
+        once("skip")
+    end
+    Merchant.After(seconds, s, expire)
 end
 
 Merchant._test = { events = events, reset = function()
-    session, open, listeners, outcomes, waiters = 0, false, {}, {}, {}
+    session, open, listeners, outcomes, waiters, holds = 0, false, {}, {}, {}, {}
 end }

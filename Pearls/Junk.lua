@@ -50,7 +50,9 @@
 -- plainly empty, however the player answered, then goes on with the next
 -- stack; closing the merchant ends it as ever. That stack is never counted as
 -- ours, and its GUID is skipped for TRADE_WINDOW in this session, so a later
--- visit doesn't ask again. Unmeasured: the event's order on Forever (JunkProbe).
+-- visit doesn't ask again. While it asks, restock's wait for this visit is held
+-- (Merchant.Hold) until the run reports. Unmeasured: the event's order on
+-- Forever (JunkProbe).
 --
 -- The visit's outcome, for the restock pearl (#14), through Merchant.Report:
 -- "ready" once selling and repairing ended with nothing that may still land;
@@ -574,6 +576,9 @@ local function onTradeTimer(link)
     if not e or API.IsSecret(link) or type(link) ~= "string" or link ~= e.link then return end
     r.inFlight, r.asked = nil, e
     state.tradeable[e.guid] = GetTime()
+    -- The answer comes at the player's pace: restock waits for this visit's
+    -- report past its usual seconds (it comes at the run's end or the close).
+    Merchant.Hold(J.KEY, r.session)
     say(e.link .. " can still be traded, so the game asks before selling it: answer its window. "
         .. "Selling goes on after.")
     awaitAnswer(r, e)

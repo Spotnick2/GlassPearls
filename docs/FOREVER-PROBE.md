@@ -10,7 +10,9 @@ merchant opened with Shift held, with an item looted in a group in the last two 
 `C_Container.UseContainerItem` on it and records, in order: whether `MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL` fires inside
 the call and with the slot's link; the cursor; the slot's item, GUID and lock; the buyback count; Blizzard's popup;
 `BAG_UPDATE_DELAYED`, `ITEM_LOCK_CHANGED`, `CURSOR_CHANGED`, `UI_ERROR_MESSAGE`, `PLAYER_MONEY`. Then the same after
-Cancel and, optionally, after Okay. The junk seller assumes the slot keeps its GUID until the player answers (a pick-up
+Cancel and, optionally, after Okay. Sell refuses unless a merchant is open (its own `MERCHANT_SHOW` / `MERCHANT_CLOSED`),
+the cursor is empty and the marked slot still holds the marked GUID; with no window from the game, the call sells at
+once (the step says so). The junk seller assumes the slot keeps its GUID until the player answers (a pick-up
 never reads as a sale) and that the event names the slot's link.
 
 ## LootBossProbe: boss kills and the Tarnished Undermine Real (#26)

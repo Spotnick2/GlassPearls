@@ -27,6 +27,7 @@ end
 local target         -- { bag, slot, id, link, guid } of the marked item
 local inside = false -- inside our UseContainerItem call
 local watching = false
+local merchantOpen = false   -- from MERCHANT_SHOW / MERCHANT_CLOSED, read always
 local t0 = 0
 
 local function slotState(bag, slot)
@@ -73,6 +74,7 @@ local events = CreateFrame("Frame")
 Probe:RegisterEvents(events, { "MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED",
     "CURSOR_CHANGED", "UI_ERROR_MESSAGE", "PLAYER_MONEY", "MERCHANT_SHOW", "MERCHANT_CLOSED" })
 events:SetScript("OnEvent", function(_, event, ...)
+    if event == "MERCHANT_SHOW" then merchantOpen = true elseif event == "MERCHANT_CLOSED" then merchantOpen = false end
     if not watching then return end
     local args = {}
     for i = 1, select("#", ...) do args[#args + 1] = Show((select(i, ...))) end
@@ -107,8 +109,31 @@ local function mark()
     return false, "its slot wasn't found (bags 0-4)"
 end
 
-local function sell()
+-- Nothing is used unless all of this holds now: outside a merchant the call
+-- would use the item, and another item in the marked slot would sell at once.
+local function safeToSell()
     if not target then return false, "no item marked" end
+    if not merchantOpen then return false, "no merchant open: open one (with Shift), then Sell" end
+    local okC, kind = pcall(GetCursorInfo)
+    if not okC or kind ~= nil then return false, "the cursor isn't empty: put the item down first" end
+    if not target.guid or (issecretvalue and issecretvalue(target.guid)) then
+        return false, "the marked item's GUID wasn't read: Mark it again"
+    end
+    local okL, loc = pcall(ItemLocation.CreateFromBagAndSlot, ItemLocation, target.bag, target.slot)
+    local okG, guid = false, nil
+    if okL and loc then okG, guid = pcall(C_Item.GetItemGUID, loc) end
+    if not okG or (issecretvalue and issecretvalue(guid)) or guid ~= target.guid then
+        return false, "the marked item isn't in its slot any more: Mark it again"
+    end
+    return true
+end
+
+local function sell()
+    local safe, why = safeToSell()
+    if not safe then
+        say("Sell refused: " .. why)
+        return false, why
+    end
     t0, watching = GetTime(), true
     snapshot("BEFORE")
     inside = true
@@ -130,15 +155,18 @@ Probe:Command("state", function() read() end, "the marked item's slot, the curso
 Probe:Command("clear", function() Probe:ClearLog(); say("log cleared") end, "empty the saved log")
 
 local steps = {
-    rev = 1,
+    rev = 2,
     title = "Selling a tradeable item (#209)",
     { text = "You need an item you can still trade: one looted in a group in the last two hours whose tooltip "
-        .. "says you may trade it. Nothing is sold unless you press Okay in the game's own window.\n\n"
+        .. "says you may trade it. If the game asks, nothing is sold unless you press Okay in its window; "
+        .. "if it doesn't, the item is sold at once (the Buyback tab gets it back).\n\n"
         .. "Hold Shift while you open a merchant (so Glass Pearls' junk seller does nothing this visit), then Next." },
     { text = "Pick the tradeable item up with the cursor (click it once), then press Mark. It goes back to its slot.",
       button = "Mark", run = mark },
-    { text = "Press Sell: the probe sells it the way the junk seller does and records 3 seconds.\n\n"
-        .. "If the game asks (a window naming the item), leave it open until the 3 seconds are up.",
+    { text = "Press Sell: the probe sells it the way the junk seller does and records 3 seconds. It refuses "
+        .. "unless the merchant is open, the cursor is empty and the marked item is still in its slot.\n\n"
+        .. "If the game asks (a window naming the item), leave it open until the 3 seconds are up. If no window "
+        .. "comes, the item is sold at once: the Buyback tab gets it back.",
       button = "Sell", run = sell },
     { text = "Did the game show a window asking about the item?", ask = true },
     { text = "Press Cancel in the game's window (if there is one), then press Read.", button = "Read", run = read },
