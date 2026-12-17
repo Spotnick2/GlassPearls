@@ -1,4 +1,4 @@
-Map landmarks evidence, client build 1.60.1.71309
+Map landmarks evidence, client build 1.60.1.71427
 
 Entrances (door: nearest client trigger, confidence)
   lfg1     The Barrens            754 yd (trigger 742) hand    Wailing Caverns 15-24 [activity 796; Wowhead 17-27]
@@ -16,10 +16,9 @@ Entrances (door: nearest client trigger, confidence)
   lfg23    Tanaris                906 yd (trigger 1726) hand    Zul'Farrak 44-54 [activity 808; Wowhead 46-56]
   lfg25    Desolace               281 yd (trigger 2267) hand    Maraudon 46-55 [activity 809; Wowhead 42-52]
   lfg27    Swamp of Sorrows        10 yd (trigger 362) client  The Temple of Atal'Hakkar 50-60 [activity 810; Wowhead 50-60]
-  brm      Searing Gorge          156 yd (trigger 3528) near    Blackrock Depths 52-60 [activity 811; Wowhead 52-60], Lower Blackrock Spire 55-60 [activity 812; Wowhead 55-60], Upper Blackrock Spire 59-60 [activity 837; Wowhead 55-60], Molten Core 60-60 [activity 839; Wowhead 60-60], Blackwing Lair 60-60 [activity 840; Wowhead 60-60]
+  brm      Searing Gorge          156 yd (trigger 3528) near    Blackrock Depths 52-60 [activity 811; Wowhead 52-60], Lower Blackrock Spire 55-60 [activity 812; Wowhead 55-60], Upper Blackrock Spire 59-60 [activity 837; Wowhead 55-60]
   dm       Feralas               1085 yd (trigger 1025) hand    Dire Maul: East 54-60 [activity 813; Wowhead 44-54], Dire Maul: West 56-60 [activity 814; Wowhead 44-54], Dire Maul: North 56-60 [activity 815; Wowhead 44-54]
   lfg39    Eastern Plaguelands    423 yd (trigger 4055) hand    Stratholme 58-60 [activity 816,1603; Wowhead 48-58]
-  lfg41    Stranglethorn Vale      18 yd (trigger 3928) client  Zul'Gurub 60-60 [activity 836; Wowhead 60-60]
   lfg45    Dustwallow Marsh        50 yd (trigger 2848) near    Onyxia's Lair 60-60 [activity 838; Wowhead none]
   lfg3271  Alterac Mountains      568 yd (trigger 83) hand    City of Dalaran 28-35 [activity 1983; Wowhead none]
   lfg3272  Undercity               35 yd (trigger 4189) client  Ruins of Lordaeron 15-22 [activity 1982; Wowhead none]
@@ -30,6 +29,13 @@ Entrances (door: nearest client trigger, confidence)
   lfg3269  Dustwallow Marsh      1055 yd (trigger 522) hand    Alcaz Prison 48-55 [activity 1980; Wowhead none]
   lfg3270  Stranglethorn Vale     207 yd (trigger 196) hand    The Drowned City 35-42 [activity 1985; Wowhead none]
   lfg3275  Riverglades           1195 yd (trigger 1506) hand    Krol'dok Stronghold 40-47 [activity 1986; Wowhead none]
+  hyjal    Mount Hyjal            332 yd (trigger 2213) hand    Hyjal Summit 60-60 [activity 1987; Wowhead none]
+  barrow-hyjal Mount Hyjal           1219 yd (trigger 2327) hand    The Barrow Deeps 60-60 [activity 1988; Wowhead none]
+  barrow-ws Winterspring           526 yd (trigger 2211) hand    The Barrow Deeps 60-60 [activity 1988; Wowhead none]
+Raids the group finder lists that Forever hasn't opened: not pinned (CLOSED)
+  activity 836 Zul'Gurub (map 309)
+  activity 839 Molten Core (map 409)
+  activity 840 Blackwing Lair (map 469)
 
 Transports (client positions: taxi path stops, tram triggers)
   ship      Ratchet                AH  near Durotar 35.5,79.8  -> Booty Bay

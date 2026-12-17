@@ -8,7 +8,7 @@ dofile("tests/harness.lua")
 local GP = loadAddon({ pearls = false })
 local D = GP.LandmarkData
 check(type(D) == "table", "the data loads")
-eq(D.build, "1.60.1.71309", "built from the client build's tables")
+eq(D.build, "1.60.1.71427", "built from the client build's tables")
 
 local function isNum(v) return type(v) == "number" and v == v end
 local CONTINENTS = { [0] = true, [1] = true }
@@ -25,8 +25,11 @@ for _, e in ipairs(D.entrances) do
     check(#e.list >= 1, e.key .. ": at least one dungeon")
     local allRaid = true
     for _, d in ipairs(e.list) do
-        check(isNum(d.lfg) and not seenLfg[d.lfg], e.key .. ": LFG ID once: " .. tostring(d.lfg))
-        seenLfg[d.lfg] = true
+        -- No LFG ID for an instance LFGDungeons doesn't list (Forever's raids, #210).
+        if d.lfg ~= nil then
+            check(isNum(d.lfg) and not seenLfg[d.lfg], e.key .. ": LFG ID once: " .. tostring(d.lfg))
+            seenLfg[d.lfg] = true
+        end
         check(type(d.name) == "string" and d.name ~= "", e.key .. ": a name")
         -- The group finder's range (#160): every dungeon has both ends.
         check(isNum(d.min) and d.min >= 1 and d.min <= 60, d.name .. ": min level")
@@ -36,20 +39,51 @@ for _, e in ipairs(D.entrances) do
     eq(e.kind, allRaid and "raid" or "dungeon", e.key .. ": raid only when every one is a raid")
 end
 -- Every row of the source is there, and shared doors are one icon.
-local csv = 0
+local csv, csvDoors = 0, 0
 for line in io.lines("Tools/landmarks/entrances.csv") do
     local lfg = tonumber(line:match("^(%d+),"))
     if lfg then
         csv = csv + 1
         check(seenLfg[lfg], "entrances.csv's LFG " .. lfg .. " is in the data")
+    elseif line:match("^,") then
+        local door = line:match("^,[^,]*,[^,]*,[^,]*,[^,]*,[^,]*,([^,]*),")
+        csvDoors = csvDoors + 1
+        check(door ~= "" and doors[door] ~= nil, "entrances.csv's door " .. tostring(door) .. " is in the data")
     end
 end
 local n = 0
 for _ in pairs(seenLfg) do n = n + 1 end
 eq(n, csv, "as many dungeons as the CSV has rows")
-eq(#doors.brm.list, 5, "Blackrock Mountain: one door for its five")
+eq(csvDoors, 3, "three rows without an LFG ID: Hyjal Summit and The Barrow Deeps' two doors")
+eq(#doors.brm.list, 3, "Blackrock Mountain: one door for its three")
 eq(#doors.dm.list, 3, "Dire Maul: one door for its three wings")
-eq(doors.lfg41.kind, "raid", "Zul'Gurub is a raid door")
+eq(doors.lfg45.kind, "raid", "Onyxia's Lair is a raid door")
+-- Raids Forever hasn't opened aren't pinned (#210, the generator's CLOSED).
+for _, e in ipairs(D.entrances) do
+    for _, d in ipairs(e.list) do
+        check(d.name ~= "Molten Core" and d.name ~= "Blackwing Lair" and d.name ~= "Zul'Gurub",
+            e.key .. ": no closed raid (" .. d.name .. ")")
+    end
+end
+-- Forever's raids (#210): Wowhead's raid guides' spots, the finder's levels, no LFG ID.
+for _, t in ipairs({
+    { "hyjal", 2482, 5563.5, -4013.8, "Hyjal Summit" },             -- Mount Hyjal 89, 32
+    { "barrow-hyjal", 2482, 4869.1, -3354.0, "The Barrow Deeps" },  -- Mount Hyjal 70, 62
+    { "barrow-ws", 1452, 6621.1, -4065.5, "The Barrow Deeps" },     -- Winterspring 52.8, 40.4
+}) do
+    local e = doors[t[1]]
+    check(e ~= nil, t[1] .. ": placed")
+    if e then
+        eq(e.kind, "raid", t[1] .. ": a raid door")
+        eq(e.zone, t[2], t[1] .. ": its zone")
+        check(e.c == 1 and math.abs(e.x - t[3]) < 0.1 and math.abs(e.y - t[4]) < 0.1, t[1] .. ": its spot")
+        eq(#e.list, 1, t[1] .. ": one instance")
+        eq(e.list[1].name, t[5], t[1] .. ": its name")
+        eq(e.list[1].lfg, nil, t[1] .. ": no LFG ID")
+        eq(e.list[1].min .. "-" .. e.list[1].max, "60-60", t[1] .. ": level 60")
+        eq(e.confidence, "hand", t[1] .. ": no client trigger near it")
+    end
+end
 -- Levels from GroupFinderActivity (#160): one activity, several (the widest), and a filled maximum.
 local function levels(key, i) local d = doors[key].list[i or 1]; return d.min .. "-" .. d.max end
 eq(levels("lfg1"), "15-24", "Wailing Caverns: activity 796")

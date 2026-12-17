@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Map landmarks**: the entrances of Forever's raids, Hyjal Summit (Mount Hyjal) and The Barrow Deeps (Mount
+  Hyjal and Winterspring). Molten Core, Blackwing Lair and Zul'Gurub no longer have a pin: they aren't open on
+  Forever.
+
 ## v1.7.0 - 2026-12-15
 
 A new pearl, loot the boss's Real. The fixate and buff alerts' sounds survive a reload inside a dungeon.

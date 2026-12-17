@@ -60,10 +60,20 @@ WoW.atlases.Dungeon = nil
 local function door(key) for _, e in ipairs(D.entrances) do if e.key == key then return e end end end
 local function text(lines) local t = {} for _, l in ipairs(lines) do t[#t + 1] = l[1] end return table.concat(t, "\n") end
 local brm = text(LM.TooltipLines(door("brm")))
-check(brm:find("Blackrock Depths", 1, true) and brm:find("Molten Core", 1, true), "Blackrock Mountain: all five")
-check(brm:find("Dungeon and raid entrance", 1, true), "  'Dungeon and raid entrance'")
+check(brm:find("Blackrock Depths", 1, true) and brm:find("Upper Blackrock Spire", 1, true), "Blackrock Mountain: all three")
+check(brm:find("Dungeon entrance", 1, true) and not brm:find("raid", 1, true), "  'Dungeon entrance' (its raids aren't open, #210)")
 check(brm:find("(52-60)", 1, true), "  with each range")
-check(text(LM.TooltipLines(door("lfg41"))):find("Raid entrance", 1, true), "Zul'Gurub: 'Raid entrance'")
+check(text(LM.TooltipLines({ list = { { lfg = 4, name = "A dungeon", min = 50, max = 60, raid = false },
+    { lfg = 5, name = "A raid", min = 60, max = 60, raid = true } } })):find("Dungeon and raid entrance", 1, true),
+    "a dungeon and a raid: 'Dungeon and raid entrance'")
+check(text(LM.TooltipLines(door("lfg45"))):find("Raid entrance", 1, true), "Onyxia's Lair: 'Raid entrance'")
+-- No LFG ID (Forever's raids, #210): our name, and the client isn't asked.
+local asked, realInfo = 0, GetLFGDungeonInfo
+GetLFGDungeonInfo = function(id) asked = asked + 1; return "Something" end
+local hyjal = text(LM.TooltipLines(door("hyjal")))
+GetLFGDungeonInfo = realInfo
+check(hyjal:find("Hyjal Summit", 1, true) and hyjal:find("Raid entrance", 1, true), "Hyjal Summit: its name, 'Raid entrance'")
+eq(asked, 0, "  GetLFGDungeonInfo isn't asked without an ID")
 check(text(LM.TooltipLines(door("lfg3271"))):find("(28-35)", 1, true), "City of Dalaran: the group finder's range (#160)")
 check(text(LM.TooltipLines({ list = { { lfg = 99999, name = "Somewhere", min = 28, raid = false } } })):find("(28+)", 1, true),
     "a minimum alone: '28+'")

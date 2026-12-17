@@ -115,10 +115,11 @@ end
 LM.LevelText = levelText
 
 -- A dungeon's name: the client's own (localized) when GetLFGDungeonInfo gives
--- a plain string for that ID, else our English one.
+-- a plain string for that ID, else our English one. An entry may have no ID:
+-- LFGDungeons doesn't list Forever's raids (#210), so it isn't asked.
 local function dungeonName(e)
     local info = rawget(_G, "GetLFGDungeonInfo")
-    if info then
+    if info and e.lfg then
         local ok, name = pcall(info, e.lfg)
         name = ok and plainString(name)
         if name then return name end
