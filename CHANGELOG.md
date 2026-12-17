@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Sell junk & repair**: an item you can still trade (looted in a group in the last two hours) no longer stops the
+  whole sale. The game asks before selling it; the junk seller now waits for your answer, then sells the rest, and
+  doesn't offer that item again this session (#209).
+
 ## v1.7.0 - 2026-12-15
 
 A new pearl, loot the boss's Real. The fixate and buff alerts' sounds survive a reload inside a dungeon.

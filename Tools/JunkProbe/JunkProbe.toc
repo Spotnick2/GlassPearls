@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: JunkProbe
+## Notes: Throwaway probe for Glass Pearls #209: what selling an item that can still be traded does, in order. A ForeverProbe module: /fp junk
+## Author: Spotnick
+## Version: dev
+## Dependencies: ForeverProbe
+## OptionalDeps: GlassPearls
+## SavedVariables: JunkProbeDB
+
+JunkProbe.lua

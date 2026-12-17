@@ -2,6 +2,17 @@
 
 Glass Pearls' probes are ForeverProbe modules in `Tools/` (never packaged). Each finding has its build.
 
+## JunkProbe: selling an item that can still be traded (#209)
+
+Not run yet. A guided procedure: deploy with
+`pwsh C:\Projects\WoW\References\Tools\Deploy-Probe.ps1 -Path Tools\JunkProbe`, then `/fp steps junk tradeable`, at a
+merchant opened with Shift held, with an item looted in a group in the last two hours. It calls
+`C_Container.UseContainerItem` on it and records, in order: whether `MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL` fires inside
+the call and with the slot's link; the cursor; the slot's item, GUID and lock; the buyback count; Blizzard's popup;
+`BAG_UPDATE_DELAYED`, `ITEM_LOCK_CHANGED`, `CURSOR_CHANGED`, `UI_ERROR_MESSAGE`, `PLAYER_MONEY`. Then the same after
+Cancel and, optionally, after Okay. The junk seller assumes the slot keeps its GUID until the player answers (a pick-up
+never reads as a sale) and that the event names the slot's link.
+
 ## LootBossProbe: boss kills and the Tarnished Undermine Real (#26)
 
 Passive: it records while you play. Deploy with

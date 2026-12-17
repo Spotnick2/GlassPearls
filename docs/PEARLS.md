@@ -171,7 +171,14 @@ The framework and shared modules are [CORE.md](CORE.md); the index of both is th
   `forget` (the pearl key `junk` is its on/off). It reports each visit's outcome
   (`Merchant.Report`) for restock: "skip" when a sale or repair may still land (a run ended
   unconfirmed, by the buyback check, refused or by combat; an unconfirmed repair; combat; switched
-  off mid-visit), "ready" otherwise, from every terminal path. Unmeasured until day one.
+  off mid-visit), "ready" otherwise, from every terminal path. **A tradeable item** (#209: inside its loot trade window, the client asks first with
+  `MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL`, and Blizzard's popup holds the item on the cursor): when the payload's link is
+  the sale in flight's, that sale leaves flight and the run pauses, polling `GetCursorInfo` every `ASK_POLL` (0.2 s)
+  while the visit and the run are live, never touching the popup or the cursor, and with no cap (a repair never runs
+  beside an open popup); once the cursor reads plainly empty (Okay sold it or Cancel cleared it) it goes on with the
+  next stack. That stack is never counted as ours, and its GUID is skipped for `TRADE_WINDOW` (2 h) in this session
+  (memory only, before the buyback cap; `/gpearls sell` lists it as skipped). Another link, or none in flight, changes
+  nothing. JunkProbe (`Tools/JunkProbe`) measures the event's order on Forever. Unmeasured until day one.
 - **`Pearls\JunkFrame.lua`**: its Configuration Panel (four switches, the two repair choices, the
   sell and keep lists).
 
