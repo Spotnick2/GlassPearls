@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Sell junk & repair**: an item you can still trade (looted in a group in the last two hours) no longer stops the
+  whole sale. The game asks before selling it; the junk seller now waits for your answer, then sells the rest, and
+  doesn't offer that item again this session. Restock still buys once you've answered (#209).
 - **Map landmarks**: the entrances of Forever's raids, Hyjal Summit (Mount Hyjal) and The Barrow Deeps (Mount
   Hyjal and Winterspring). Molten Core, Blackwing Lair and Zul'Gurub no longer have a pin: they aren't open on
   Forever.

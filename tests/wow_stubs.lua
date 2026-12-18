@@ -842,6 +842,12 @@ function Methods.SetSpellByID(t, id) t._lines = { "spell:" .. tostring(id) } end
 --     pending action); WoW.repairSilent: RepairAllItems does nothing
 --   UseContainerItem with no merchant open USES the item on the client (eats,
 --     equips, opens it): recorded in WoW.usedItems as { bag, slot, id }
+--   a stack's `tradeTimer = true` (#209): UseContainerItem at a merchant puts
+--     it on the cursor and fires MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL(link)
+--     (SynchronousEvent in ItemDocumentation.lua) at once, or WoW.tradeDelay
+--     seconds later; nothing sells. Blizzard's popup answers with
+--     SellCursorItem() (sells the cursor's stack) or ClearCursor()
+--     (GameDialogDefs.lua:2213); both are in the 70959 _G walk.
 -- RepairAllItems(true) pays from the guild allowance and takes the rest from
 -- the player when it can (Blizzard's guild repair tooltip, MerchantFrame.xml:345).
 --------------------------------------------------------------------------------
@@ -911,12 +917,30 @@ function C_Container.UseContainerItem(bag, slot)
         WoW.fire("UI_ERROR_MESSAGE", WoW.merchantRefuses, rawget(_G, WoW.errorNames[WoW.merchantRefuses]) or "?")
         return
     end
+    if s and s.tradeTimer then
+        WoW.cursor = { bag = bag, slot = slot, id = s.id }
+        local link = itemLink(s.id)
+        if WoW.tradeDelay then
+            C_Timer.After(WoW.tradeDelay, function() WoW.fire("MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL", link) end)
+        else
+            WoW.fire("MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL", link)
+        end
+        return
+    end
     if WoW.salesAsync then
         if s then s.pendingSale = true end
         table.insert(WoW.pendingSales, { bag, slot })
     else
         sell(bag, slot)
     end
+end
+-- The popup's Accept: sells the stack on the cursor.
+function SellCursorItem()
+    call("SellCursorItem")
+    local c = WoW.cursor
+    if not (c and c.bag and WoW.merchant) then return end
+    WoW.cursor = nil
+    sell(c.bag, c.slot)
 end
 function WoW.applySales()
     local pending = WoW.pendingSales

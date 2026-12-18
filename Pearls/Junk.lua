@@ -42,6 +42,18 @@
 -- Nothing starts once the pearl is off, a settle wait still pending included.
 -- Unmeasured until 2026-11-04.
 --
+-- An item still inside its loot trade window (#209): the client asks first
+-- (MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL with the item's link; Blizzard's
+-- merchant frame shows a popup that holds the item on the cursor, Accept
+-- sells it, Cancel clears it). When the link is the sale in flight's, the run
+-- pauses (never touching the popup or the cursor) until the cursor reads
+-- plainly empty, however the player answered, then goes on with the next
+-- stack; closing the merchant ends it as ever. That stack is never counted as
+-- ours, and its GUID is skipped for TRADE_WINDOW in this session, so a later
+-- visit doesn't ask again. While it asks, restock's wait for this visit is held
+-- (Merchant.Hold) until the run reports. Unmeasured: the event's order on
+-- Forever (JunkProbe).
+--
 -- The visit's outcome, for the restock pearl (#14), through Merchant.Report:
 -- "ready" once selling and repairing ended with nothing that may still land;
 -- "skip" when a sale or repair may (a run ended unconfirmed, by the buyback
@@ -73,12 +85,15 @@ J.GEAR_CLASSES = { [2] = true, [4] = true }   -- weapon, armour (ItemConstantsDo
 J.REFUSALS = { ERR_VENDOR_DOESNT_BUY = true, ERR_TOO_MUCH_GOLD = true }
 -- A run that ended this way may still have a sale landing: the visit is "skip".
 J.UNSAFE = { unconfirmed = true, buyback = true, refused = true, combat = true }
+J.ASK_POLL = 0.2                -- while the game asks about a tradeable item: how often the cursor is read
+J.TRADE_WINDOW = 7200           -- a stack the game asked about: not sold again for this long (the loot trade window)
 
 local events = CreateFrame("Frame")
 local state = {
     run = nil,        -- the selling run of this visit
     repair = nil,     -- the repair in progress
     lastMoney = 0,    -- PLAYER_MONEY's generation, for the settle wait
+    tradeable = {},   -- item GUID -> GetTime() the game asked about it (#209), memory only
 }
 J.state = state
 
@@ -489,11 +504,18 @@ nextSale = function(r)
     confirm(r)   -- a client that answers at once
 end
 
+-- Did the game ask about this stack (by GUID) within TRADE_WINDOW (#209)?
+function J.Asked(guid)
+    local t = guid and state.tradeable[guid]
+    return t ~= nil and GetTime() - t < J.TRADE_WINDOW
+end
+
 function J.Sell(s)
     local queue = {}
     for _, e in ipairs(J.Candidates()) do
         e.guid = guidOf(e.bag, e.slot)
-        if e.guid then queue[#queue + 1] = e end
+        -- Before the buyback cap, so an asked stack takes no room (#209).
+        if e.guid and not J.Asked(e.guid) then queue[#queue + 1] = e end
     end
     local r = { session = s, queue = queue, i = 1, sold = {}, stacks = 0, items = 0, before = getMoney(),
                 total = #queue }
@@ -533,6 +555,35 @@ local function onError(errorType, message)
     if refused then endRun(r, "refused") end
 end
 
+-- The run paused on stack `e` while the game asks about it: read the cursor
+-- every ASK_POLL (only while this visit is open and this run is live); once it
+-- reads plainly empty the player answered, so go on with the next stack.
+local function awaitAnswer(r, e)
+    Merchant.After(J.ASK_POLL, r.session, function()
+        if r.ended or state.run ~= r or r.asked ~= e then return end
+        if not cursorEmpty() then return awaitAnswer(r, e) end
+        r.asked = nil
+        r.i = r.i + 1
+        nextSale(r)
+    end)
+end
+
+-- MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL (#209): only for the sale in flight,
+-- by its exact link. The popup and the cursor are the player's.
+local function onTradeTimer(link)
+    local r = state.run
+    local e = r and not r.ended and r.inFlight
+    if not e or API.IsSecret(link) or type(link) ~= "string" or link ~= e.link then return end
+    r.inFlight, r.asked = nil, e
+    state.tradeable[e.guid] = GetTime()
+    -- The answer comes at the player's pace: restock waits for this visit's
+    -- report past its usual seconds (it comes at the run's end or the close).
+    Merchant.Hold(J.KEY, r.session)
+    say(e.link .. " can still be traded, so the game asks before selling it: answer its window. "
+        .. "Selling goes on after.")
+    awaitAnswer(r, e)
+end
+
 events:SetScript("OnEvent", function(_, event, ...)
     API.NoteCombat(event)
     if event == "BAG_UPDATE_DELAYED" then
@@ -543,6 +594,8 @@ events:SetScript("OnEvent", function(_, event, ...)
         onError(...)
     elseif event == "UPDATE_INVENTORY_DURABILITY" then
         onDurability()
+    elseif event == "MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL" then
+        onTradeTimer(...)
     end
 end)
 
@@ -591,13 +644,28 @@ end
 
 local function sellCommand(arg)
     if arg and arg ~= "" then return listCommand("sell")(arg) end
-    local list = J.Candidates()
-    if #list == 0 then return say("Nothing in your bags would be sold.") end
-    local total = 0
-    for _, e in ipairs(list) do total = total + e.value end
-    say(#list .. (#list == 1 and " stack" or " stacks") .. " would be sold, worth " .. money(total) .. ":")
-    for i = 1, math.min(#list, 10) do say("  " .. list[i].link .. (list[i].count > 1 and (" x" .. list[i].count) or "")) end
-    if #list > 10 then say("  and " .. (#list - 10) .. " more") end
+    local list, asked = {}, {}
+    for _, e in ipairs(J.Candidates()) do
+        local into = J.Asked(guidOf(e.bag, e.slot)) and asked or list
+        into[#into + 1] = e
+    end
+    local function show(t)
+        for i = 1, math.min(#t, 10) do say("  " .. t[i].link .. (t[i].count > 1 and (" x" .. t[i].count) or "")) end
+        if #t > 10 then say("  and " .. (#t - 10) .. " more") end
+    end
+    if #list == 0 then
+        say("Nothing in your bags would be sold.")
+    else
+        local total = 0
+        for _, e in ipairs(list) do total = total + e.value end
+        say(#list .. (#list == 1 and " stack" or " stacks") .. " would be sold, worth " .. money(total) .. ":")
+        show(list)
+    end
+    if #asked > 0 then
+        say("Skipped: the game asked about " .. (#asked == 1 and "this one" or "these") .. " earlier this session "
+            .. "(still tradeable):")
+        show(asked)
+    end
 end
 
 local function forgetCommand(arg)
@@ -613,7 +681,8 @@ end
 local function enable()
     J.enabled = true
     API.RegisterEvents(events, { "BAG_UPDATE_DELAYED", "PLAYER_MONEY", "UI_ERROR_MESSAGE",
-        "UPDATE_INVENTORY_DURABILITY", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" })
+        "UPDATE_INVENTORY_DURABILITY", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
+        "MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL" })
     Merchant.On(J.KEY, function(event, s)
         if event == "MERCHANT_SHOW" then
             onOpen(s)
@@ -650,7 +719,9 @@ GP.Pearls.Register({
         .. "anything on your sell list (/gpearls sell, shift-click the item). Never your keep list (/gpearls keep), "
         .. "quest items, tools, equipment-set items or refundable purchases; not unbound grey gear or greys with a "
         .. "use unless listed. Then it repairs: guild funds first when your guild allows it (that can take your money "
-        .. "for what the guild doesn't cover), then your money. Hold Shift when you open the merchant to skip both.",
+        .. "for what the guild doesn't cover), then your money. Hold Shift when you open the merchant to skip both. "
+        .. "An item you can still trade makes the game ask before selling it: selling waits for your answer, and "
+        .. "that item isn't offered again this session.",
     default = true,
     category = "Loot & Bags",
     section = "Merchant",

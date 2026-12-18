@@ -309,4 +309,16 @@ check(has(chat, "Sweet Nectar changed at the merchant: skipped."), "  and said: 
 P.ResetSettings("restock")
 reset()
 
+-- The game asks about a tradeable junk stack (#209): restock waits past its
+-- 10 s for the player's answer, then buys once the junk seller reports.
+reset({ [1] = { id = 101, count = 1, tradeTimer = true } })
+WoW.openMerchant()
+WoW.advance(R.JUNK_WAIT + 5)
+eq(#buys(), 0, "the game asks about a junk stack: nothing bought, 15 s on")
+check(WoW.cursor ~= nil, "  the question still open")
+ClearCursor()
+drain()
+check(#buys() > 0, "answered after restock's usual 10 s: it buys once the junk seller reports")
+reset()
+
 done("test_restock_buy")
