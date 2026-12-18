@@ -37,10 +37,10 @@ A sound and an alert when **a mob fixates on you**. Alerts when **Clearcasting, 
 - **Your bags open for a trade**, and the **group finder shows where players are**.
 - **Quiet at the auction house**: the crowd of Ghost Wolves and the crafting sounds muted while a mailbox, a merchant or the auction house is open.
 
-## New in 1.7.0
+## New in 1.7.1
 
-- **Loot the boss's Real** (new): in Blackrock Depths and Spire, Dire Maul, Scholomance, Stratholme, Sunken Temple, Blackmaw Hold and the Shaper's Terrace, from level 52, a reminder in the middle of the screen and in chat after you kill a boss whose Tarnished Undermine Real you haven't taken today. Taking the Real counts the boss as done until the daily reset.
-- **Fixate and buff alerts:** reloading inside a dungeon no longer raises a burst of errors or leaves their sounds off; they come back as soon as the game allows.
+- **Sell junk & repair:** an item you can still trade no longer stops the sale. The game asks before selling it; selling waits for your answer, then sells the rest, and your restock still follows.
+- **Map landmarks:** the entrances of Forever's raids, Hyjal Summit and The Barrow Deeps (Mount Hyjal and Winterspring). Molten Core, Blackwing Lair and Zul'Gurub lose their pins, since they aren't open on Forever.
 
 ## Two looks, or Glass UI's
 
