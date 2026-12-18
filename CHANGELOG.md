@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.7.1 - 2026-12-17
+
+The junk seller copes with an item you can still trade, and Forever's raids are on the map.
 
 - **Sell junk & repair**: an item you can still trade (looted in a group in the last two hours) no longer stops the
   whole sale. The game asks before selling it; the junk seller now waits for your answer, then sells the rest, and

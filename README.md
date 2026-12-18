@@ -78,6 +78,9 @@ when your guild allows it.
 - Cheapest first, one at a time, each checked just before it goes, so the ones you can still buy
   back are the most valuable; "buyback-safe" (in the gear) sells only what the buyback page can
   hold. Hold Shift as you open the merchant to skip a visit.
+- An item you can still trade (looted in a group in the last two hours): the game asks before
+  selling it. Selling waits for your answer, then goes on with the rest, and that item isn't
+  offered again this session.
 - A guild whose info says `[noautorepair]` is never charged.
 
 **Restock** (on). At a merchant, after junk is sold, it tops up your food, water (if you use mana),
@@ -128,8 +131,10 @@ flight points on the world map (zone and continent) and the minimap.
 - Hover an icon: a dungeon's name and levels (the game's own group finder ranges), a boat's or
   zeppelin's destinations (the other faction's are marked), a flight master's name. Clicks go
   through to the map.
-- Every dungeon has its entrance, WoW Forever's five newest included. Each flight point is drawn
-  once; those nobody can learn are left out, and Nighthaven's shows to druids only.
+- Every dungeon has its entrance, WoW Forever's five newest included, and so do its raids: Hyjal
+  Summit, The Barrow Deeps (two doors, Mount Hyjal and Winterspring) and Onyxia's Lair. Raids
+  Forever hasn't opened (Molten Core, Blackwing Lair, Zul'Gurub) have none. Each flight point is
+  drawn once; those nobody can learn are left out, and Nighthaven's shows to druids only.
 - Hover a zone on a continent map to see its level range, when the game shows none.
 - Its gear switches each kind on the world map and minimap, and sets the icon size.
 
