@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.7.2 - 2026-12-22
+## v1.7.2 - 2026-12-23
 
 Balnazzar's Real counts when you loot it, and restock and the tool protection know the game's latest items.
 
