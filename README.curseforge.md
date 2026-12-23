@@ -37,10 +37,11 @@ A sound and an alert when **a mob fixates on you**. Alerts when **Clearcasting, 
 - **Your bags open for a trade**, and the **group finder shows where players are**.
 - **Quiet at the auction house**: the crowd of Ghost Wolves and the crafting sounds muted while a mailbox, a merchant or the auction house is open.
 
-## New in 1.7.1
+## New in 1.7.2
 
-- **Sell junk & repair:** an item you can still trade no longer stops the sale. The game asks before selling it; selling waits for your answer, then sells the rest, and your restock still follows.
-- **Map landmarks:** the entrances of Forever's raids, Hyjal Summit and The Barrow Deeps (Mount Hyjal and Winterspring). Molten Core, Blackwing Lair and Zul'Gurub lose their pins, since they aren't open on Forever.
+- **Loot the boss's Real:** looting Balnazzar's Real now ends his reminder. Cinder, Snowtalon, Bolt and Vitrix, in the Shaper's Terrace, are on the list too. A reminder you don't need goes with **Dismiss waiting** in its options, or `/gpearls reals dismiss`.
+- **Restock:** food and water follow the game's December changes, and four more kinds of arrows and bullets are known.
+- **Junk and full bags:** six more tools are never sold or destroyed: Pip's Skinner, Yeti Skinner, Twilight Forgehammer, Combat Tuning Wrench, Quel'Serrar and Quel'Shalla.
 
 ## Two looks, or Glass UI's
 
