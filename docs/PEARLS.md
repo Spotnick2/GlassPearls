@@ -998,14 +998,17 @@ The framework and shared modules are [CORE.md](CORE.md); the index of both is th
 ## Loot the boss's Real (`reals`)
 
 - **`Data\Reals.lua`**: **generated** by `Tools\gen_reals.py` (never edit it) from `Tools\reals\bosses.csv` (key,
-  encounters, NPCs, count, map, evidence: `measured` for Lower Blackrock Spire's eight, `reference` for the rest, the
+  encounters, NPCs, count, map, evidence, forms: `measured` for Lower Blackrock Spire's eight, Stratholme and four of
+  the Shaper's Terrace (#218, the pearl's own saved data), `reference` for the rest, the
   boss lists of community Forever add-ons used as game facts, never named in public), checked against the client's
   DungeonEncounter and Map: the run stops on an unknown encounter, one on another map, one at difficulty 215 (Season
   of Discovery's 20-player Sunken Temple raid), an encounter or NPC in two keys. `byEncounter`, `byNpc`, `shared` (more
-  than one NPC: Dreamscythe and Weaver, Morphaz and Hazzas, the Ravasaur Hunters), `mapByKey`, `dungeons` (109, 229,
+  than one NPC: Dreamscythe and Weaver, Morphaz and Hazzas, the Ravasaur Hunters; **`forms`**, other IDs of the *same* corpse, join `byNpc` but
+  never make a boss shared: Balnazzar's corpse carries Dathrohan's 10812, #218), `mapByKey`, `dungeons` (109, 229,
   230, 289, 329, 429, 2974, 3001), `keys` in the CSV's order, English `names` and `dungeonNames` for the command and a
   restored reminder only. `Tools\reals\report.txt` lists every encounter of those maps left out and why. Not in this
-  build's table, so left out: Thaurissan's 245 and Emberseer's 276.
+  build's table, so left out: Thaurissan's 245 and Emberseer's 276. King Op (3504)
+  waits for a Real seen from him.
 - **`Pearls\Reals.lua`**: loot the boss's Real (#26, pearl `reals`, Loot & Bags > Loot, on by default; `sound`; its
   panel inside; Codex five rounds to consensus, the plan on #26; LootBossProbe's measurements in
   docs/FOREVER-PROBE.md). **A kill**: `ENCOUNTER_END` with a plain listed ID and plain success 1, `IsInInstance` plainly
@@ -1036,5 +1039,7 @@ The framework and shared modules are [CORE.md](CORE.md); the index of both is th
   `savePending` keeps the saved list beside new entries, and a credit or retirement removes that boss's saved entry
   too; switched off drops it), restores those in the same instance, under 30 min, not done, due at the next fight's
   end, named from the data. `reals.log`: the last 20 Real rows from an unlisted NPC in a listed dungeon (NPC, the
-  `ENCOUNTER_END` within 60 s, instance), once a window each. Switched off: everything pending dropped. `/gpearls reals
-  [test]`. Measured only in Lower Blackrock Spire (71346); Dreamscythe and Weaver's corpses are the first live check.
+  `ENCOUNTER_END` within 60 s, instance), once a window each. `R.Clean` drops a row whose NPC the
+  list has since gained. Switched off: everything pending dropped. **Dismissed** (`R.Dismiss`, `/gpearls reals dismiss` or
+  the panel's button, #218): every pending boss and any saved one a restore waits for, none stamped done. `/gpearls reals
+  [dismiss | test]`. Measured in Lower Blackrock Spire (71346) and Stratholme (2026-12-22); Dreamscythe and Weaver's corpses are the first live check.

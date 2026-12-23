@@ -778,4 +778,63 @@ check(out:find("Blackrock Depths: Lord Incendius", 1, true), "  outside: every d
 SlashCmdList.GLASSPEARLS("reals test")
 eq(notices[#notices], "Check Highlord Omokk for your Tarnished Undermine Real", "  test: the centre text")
 
+
+-- Balnazzar's corpse keeps Dathrohan's ID (#218): the same single corpse.
+local STRAT = { name = "Stratholme", type = "party", id = 329 }
+local E_BALNAZZAR, DATHROHAN = 478, 10812
+reset()
+WoW.instance = STRAT
+kill(E_BALNAZZAR, "Balnazzar")
+check(pending("balnazzar"), "Balnazzar: pending")
+WoW.openLoot({ realRow(DATHROHAN) })
+take(1)
+WoW.closeLoot()
+check(not pending("balnazzar") and R.IsDone("balnazzar"), "  his Real on Dathrohan's ID: done")
+eq(#GlassPearlsCharDB.reals.log, 0, "  not logged as unlisted")
+reset()
+WoW.instance = STRAT
+kill(E_BALNAZZAR, "Balnazzar")
+WoW.openLoot({ itemRow(DATHROHAN) })
+WoW.closeLoot()
+check(not pending("balnazzar") and not R.IsDone("balnazzar"), "  that corpse with no Real: retired, not done")
+
+-- Dismissing (#218).
+reset()
+kill(E_OMOKK, "Highlord Omokk")
+kill(E_VOSH, "Shadow Hunter Vosh'gajin")
+newChat()
+SlashCmdList.GLASSPEARLS("reals")
+check(table.concat(newChat(), "\n"):find("reals dismiss", 1, true), "the command names the way to dismiss")
+SlashCmdList.GLASSPEARLS("reals dismiss")
+out = table.concat(newChat(), "\n")
+check(out:find("Highlord Omokk, Shadow Hunter Vosh'gajin", 1, true), "dismiss: says which")
+check(next(S.pending) == nil and #GlassPearlsCharDB.reals.pending == 0, "  nothing pending or saved")
+check(not R.IsDone("omokk"), "  not counted as done")
+WoW.advance(10)
+combat()
+calm()
+eq(#notices, 0, "  no reminder")
+kill(E_OMOKK, "Highlord Omokk")
+check(pending("omokk"), "  a later kill is pending again")
+reset()
+SlashCmdList.GLASSPEARLS("reals dismiss")
+check(table.concat(newChat(), "\n"):find("no reminder was waiting", 1, true), "  with none waiting: says so")
+reset()
+kill(E_OMOKK, "Highlord Omokk")
+WoW.instance = { name = "Blackrock Spire", type = "party", id = WoW.Secret("id") }
+reload()
+newChat()
+R.Dismiss()
+check(table.concat(newChat(), "\n"):find("Highlord Omokk", 1, true), "dismissed while a restore waits: named")
+WoW.instance = LBRS
+WoW.fire("PLAYER_ENTERING_WORLD", false, false)
+check(not pending("omokk") and #GlassPearlsCharDB.reals.pending == 0, "  never restored")
+
+-- A logged NPC the list has since gained leaves the log.
+reset()
+GlassPearlsCharDB.reals = { done = {}, pending = {}, log = { { npc = DATHROHAN, map = 329 }, { npc = 100001, map = 329 } } }
+R.Clean()
+log = GlassPearlsCharDB.reals.log
+check(#log == 1 and log[1].npc == 100001, "the log keeps only NPCs still unlisted")
+
 done("test_reals")

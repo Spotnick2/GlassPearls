@@ -11,6 +11,10 @@ The list is Tools/reals/bosses.csv, one row per boss:
     map         the instance ID (Map.ID, GetInstanceInfo's 8th value)
     evidence    measured (in game) or reference (community Forever add-ons'
                 boss lists, used as game facts)
+    forms       other NPC IDs the *same* corpse may carry, space-separated, or
+                empty (Balnazzar's keeps the ID of Dathrohan, the form he
+                starts the fight in, #218). Unlike a second NPC in npcs, a
+                form doesn't make the boss shared
 
 Checked against the client's DungeonEncounter and Map tables (References/
 Forever/db, fetched once per build with References/Tools/Wago/wago.py get
@@ -43,6 +47,7 @@ SOD_RAID = 215          # DifficultyID: Normal, 20 players (Season of Discovery'
 SUMMONED = 4            # DungeonEncounter.Flags of the summoned bosses (Mor Grayhoof, Theldren...)
 EVIDENCE = ("measured", "reference")
 NO_REAL_MEASURED = {272}  # Quartermaster Zigris: no Real (LootBossProbe, 71346; the owner)
+NOT_SEEN = {3504}         # King Op: no Real seen from him yet (#218); the pearl's log would name him
 
 
 def build_of(path):
@@ -116,11 +121,12 @@ def main():
                 if e in by_enc:
                     sys.exit("encounter %d is both %s's and %s's" % (e, by_enc[e], key))
                 by_enc[e] = key
-            for n in npcs:
+            forms = ids(r["forms"], "form", key) if r["forms"] else []
+            for n in npcs + forms:
                 if n in by_npc:
                     sys.exit("NPC %d is both %s's and %s's" % (n, by_npc[n], key))
                 by_npc[n] = key
-            bosses.append(dict(key=key, encs=encs, npcs=npcs, count=count, map=mid, evidence=evidence,
+            bosses.append(dict(key=key, encs=encs, npcs=npcs, forms=forms, count=count, map=mid, evidence=evidence,
                                name=encounters[encs[0]]["Name_lang"]))
 
     dungeons = sorted({b["map"] for b in bosses})
@@ -184,7 +190,8 @@ def main():
             total += 1
             rep.append("  %-16s %s | encounters %s | npcs %s | %d Real%s | %s%s" % (
                 b["key"], b["name"], " ".join(map(str, b["encs"])), " ".join(map(str, b["npcs"])), b["count"],
-                "s" if b["count"] > 1 else "", b["evidence"], " | shared" if len(b["npcs"]) > 1 else ""))
+                "s" if b["count"] > 1 else "", b["evidence"], (" | shared" if len(b["npcs"]) > 1 else "")
+                + (" | same corpse as npc " + " ".join(map(str, b["forms"])) if b["forms"] else "")))
         left = sorted((e for e, r in encounters.items() if int(r["MapID"]) == d and e not in by_enc),
                       key=lambda e: (int(encounters[e]["DifficultyID"]), int(encounters[e]["OrderIndex"])))
         for e in left:
@@ -195,6 +202,8 @@ def main():
                 why = "summoned (flags %s): no ENCOUNTER_END measured" % r["Flags"]
             elif e in NO_REAL_MEASURED:
                 why = "no Real (measured)"
+            elif e in NOT_SEEN:
+                why = "no Real seen yet"
             else:
                 why = "no Real (the references' lists)"
             rep.append("  left out: %d %s (difficulty %s): %s" % (e, r["Name_lang"], r["DifficultyID"], why))
