@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.7.2 - 2026-12-22
+
+Balnazzar's Real counts when you loot it, and restock and the tool protection know the game's latest items.
 
 - **Loot the boss's Real**: Balnazzar's Real is now seen taken, so the reminder ends when you loot it. Four bosses of
   the Shaper's Terrace were missing: Cinder, Snowtalon, Bolt and Vitrix. `/gpearls reals dismiss`, or the button in
