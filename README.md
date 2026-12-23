@@ -66,7 +66,7 @@ chat, with a sound (a setting).
 - The first comes 8 seconds after the kill, or when the fight ends; then one after each later fight,
   three at most. Leaving the dungeon names the ones still waiting.
 - Taking the Real from the loot window counts that boss as done until the daily reset; opening his
-  corpse when it has no Real ends the reminders too. Nothing once you're at the cap.
+  corpse when it has no Real ends the reminders too, and so does `/gpearls reals dismiss`. Nothing once you're at the cap.
 - A `/reload` in the dungeon keeps the reminders.
 
 **Sell junk & repair** (on). At a merchant, it sells your junk, then repairs, guild funds first
@@ -361,7 +361,7 @@ you can place it:
 |---|---|
 | Bags full helper | `/gpearls cheapest`: the item it would suggest now |
 | Faster loot | `/gpearls fastloot`: its last pass, and what was left to the game |
-| Loot the boss's Real | `/gpearls reals`: what's done today and what's waiting; `reals test` |
+| Loot the boss's Real | `/gpearls reals`: what's done today and what's waiting; `reals dismiss`: end the reminders waiting; `reals test` |
 | Sell junk & repair | `/gpearls sell`: what would be sold; `sell <item>`, `keep <item>`, `forget <item>` manage the lists |
 | Restock | `/gpearls restock`: at a merchant, what it would buy there and why not |
 | Easy delete | `/gpearls easydelete`: what it last filled in or skipped |

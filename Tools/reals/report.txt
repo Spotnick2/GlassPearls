@@ -1,4 +1,4 @@
-Tarnished Undermine Real bosses, client build 1.60.1.71427
+Tarnished Undermine Real bosses, client build 1.60.1.71619
 
 109 Sunken Temple
   dreamscythe      Dreamscythe | encounters 3588 3587 486 487 | npcs 5721 5720 | 1 Real | reference | shared
@@ -77,20 +77,20 @@ Tarnished Undermine Real bosses, client build 1.60.1.71427
   left out: 3055 Kormok (difficulty 0): no Real (the references' lists)
 
 329 Stratholme
-  unforgiven       The Unforgiven | encounters 472 | npcs 10516 | 1 Real | reference
-  timmy            Timmy the Cruel | encounters 474 | npcs 10808 | 1 Real | reference
-  willey           Cannon Master Willey | encounters 475 | npcs 10997 | 1 Real | reference
-  malor            Malor the Zealous | encounters 476 | npcs 11032 | 1 Real | reference
-  galford          Archivist Galford | encounters 477 | npcs 10811 | 1 Real | reference
-  balnazzar        Balnazzar | encounters 478 | npcs 10813 | 1 Real | reference
-  ezra             Ezra Grimm | encounters 2797 | npcs 11058 | 1 Real | reference
-  malown           Postmaster Malown | encounters 2798 | npcs 11143 | 1 Real | reference
-  anastari         Baroness Anastari | encounters 479 | npcs 10436 | 1 Real | reference
-  nerubenkan       Nerub'enkan | encounters 480 | npcs 10437 | 1 Real | reference
-  maleki           Maleki the Pallid | encounters 481 | npcs 10438 | 1 Real | reference
-  barthilas        Magistrate Barthilas | encounters 482 | npcs 10435 | 1 Real | reference
-  ramstein         Ramstein the Gorger | encounters 483 | npcs 10439 | 1 Real | reference
-  rivendare        Baron Rivendare | encounters 484 | npcs 10440 | 2 Reals | reference
+  unforgiven       The Unforgiven | encounters 472 | npcs 10516 | 1 Real | measured
+  timmy            Timmy the Cruel | encounters 474 | npcs 10808 | 1 Real | measured
+  willey           Cannon Master Willey | encounters 475 | npcs 10997 | 1 Real | measured
+  malor            Malor the Zealous | encounters 476 | npcs 11032 | 1 Real | measured
+  galford          Archivist Galford | encounters 477 | npcs 10811 | 1 Real | measured
+  balnazzar        Balnazzar | encounters 478 | npcs 10813 | 1 Real | measured | same corpse as npc 10812
+  ezra             Ezra Grimm | encounters 2797 | npcs 11058 | 1 Real | measured
+  malown           Postmaster Malown | encounters 2798 | npcs 11143 | 1 Real | measured
+  anastari         Baroness Anastari | encounters 479 | npcs 10436 | 1 Real | measured
+  nerubenkan       Nerub'enkan | encounters 480 | npcs 10437 | 1 Real | measured
+  maleki           Maleki the Pallid | encounters 481 | npcs 10438 | 1 Real | measured
+  barthilas        Magistrate Barthilas | encounters 482 | npcs 10435 | 1 Real | measured
+  ramstein         Ramstein the Gorger | encounters 483 | npcs 10439 | 1 Real | measured
+  rivendare        Baron Rivendare | encounters 484 | npcs 10440 | 2 Reals | measured
   left out: 473 Hearthsinger Forresten (difficulty 0): no Real (the references' lists)
   left out: 2795 Black Guard Swordsmith (difficulty 0): no Real (the references' lists)
   left out: 2796 Crimson Hammersmith (difficulty 0): no Real (the references' lists)
@@ -136,10 +136,10 @@ Tarnished Undermine Real bosses, client build 1.60.1.71427
   thunderhoof      Thunderhoof | encounters 3500 | npcs 261812 | 1 Real | reference
   matriarch        Direhorn Matriarch | encounters 3507 | npcs 262127 | 1 Real | reference
   nanaya           Nanaya | encounters 3502 | npcs 261809 | 1 Real | reference
-  left out: 3503 Cinder (difficulty 0): no Real (the references' lists)
-  left out: 3504 King Op (difficulty 0): no Real (the references' lists)
-  left out: 3597 Snowtalon (difficulty 0): no Real (the references' lists)
-  left out: 3505 Bolt (difficulty 0): no Real (the references' lists)
-  left out: 3600 Vitrix (difficulty 0): no Real (the references' lists)
+  cinder           Cinder | encounters 3503 | npcs 261974 | 1 Real | measured
+  snowtalon        Snowtalon | encounters 3597 | npcs 262297 | 1 Real | measured
+  bolt             Bolt | encounters 3505 | npcs 262081 | 1 Real | measured
+  vitrix           Vitrix | encounters 3600 | npcs 272561 | 1 Real | measured
+  left out: 3504 King Op (difficulty 0): no Real seen yet
 
-78 bosses in 8 dungeons.
+82 bosses in 8 dungeons.

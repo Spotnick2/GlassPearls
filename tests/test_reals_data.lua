@@ -19,7 +19,7 @@ for i, key in ipairs(D.keys) do
     check(type(D.names[key]) == "string" and D.names[key] ~= "", key .. ": a name")
     check(D.dungeons[D.mapByKey[key]] == true, key .. ": in a listed dungeon")
 end
-eq(#D.keys, 78, "78 bosses")
+eq(#D.keys, 82, "82 bosses")
 
 local encounters, byKey = 0, {}
 for id, key in pairs(D.byEncounter) do
@@ -29,11 +29,14 @@ for id, key in pairs(D.byEncounter) do
     byKey[key] = true
 end
 for key in pairs(known) do check(byKey[key], key .. ": has an encounter") end
+-- Another ID of the same corpse: known, never counted as a second one.
+local FORMS = { [10812] = "balnazzar" }
+for npc, key in pairs(FORMS) do eq(D.byNpc[npc], key, "NPC " .. npc .. ": a form of " .. key) end
 local npcByKey = {}
 for npc, key in pairs(D.byNpc) do
     check(type(npc) == "number" and npc % 1 == 0 and npc > 0, "NPC IDs are whole numbers")
     check(known[key] ~= nil, "NPC " .. npc .. ": a listed key")
-    npcByKey[key] = (npcByKey[key] or 0) + 1
+    if not FORMS[npc] then npcByKey[key] = (npcByKey[key] or 0) + 1 end
 end
 for key in pairs(known) do
     check((npcByKey[key] or 0) >= 1, key .. ": has an NPC")
@@ -58,6 +61,15 @@ eq(D.byEncounter[3761], nil, "Mor Grayhoof (summoned): not listed")
 local npcs = { [9196] = "omokk", [9237] = "voone", [9236] = "voshgajin", [10596] = "smolderweb", [10584] = "urok",
     [10220] = "halycon", [10268] = "gizrul", [9568] = "wyrmthalak" }
 for npc, key in pairs(npcs) do eq(D.byNpc[npc], key, "LBRS NPC " .. npc .. ": " .. key) end
+
+-- The Shaper's Terrace, from the pearl's own log (#218).
+for _, b in ipairs({ { "cinder", 3503, 261974 }, { "snowtalon", 3597, 262297 }, { "bolt", 3505, 262081 },
+    { "vitrix", 3600, 272561 } }) do
+    eq(D.byEncounter[b[2]], b[1], b[1] .. ": its encounter")
+    eq(D.byNpc[b[3]], b[1], "  its NPC")
+    eq(D.mapByKey[b[1]], 3001, "  its dungeon")
+end
+eq(D.byEncounter[3504], nil, "King Op: no Real seen yet, not listed")
 
 -- Sunken Temple: never the Season of Discovery raid's set (difficulty 215).
 for _, id in ipairs({ 2952, 2953, 2954, 2955, 2956, 2957, 2958, 2959 }) do

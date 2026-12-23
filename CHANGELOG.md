@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Loot the boss's Real**: Balnazzar's Real is now seen taken, so the reminder ends when you loot it. Four bosses of
+  the Shaper's Terrace were missing: Cinder, Snowtalon, Bolt and Vitrix. `/gpearls reals dismiss`, or the button in
+  its settings, ends the reminders still waiting (#218).
 - **Restock**: food and water values follow the game's December changes (the Manna Biscuits, Essence Mango, Blessed
   Sunfruit, Morning Glory Dew), and it knows Warm Apple Juice, Precision Arrow, Doomshot, Rockshard Pellets and
   Miniature Cannon Balls (#205).

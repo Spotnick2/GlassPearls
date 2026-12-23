@@ -17,9 +17,10 @@
 -- 52 or more, plainly) makes its key pending unless it is done today, was
 -- credited in the last RECENT s, or the character is at the cap. A pending boss
 -- ends when its Real is credited, when its own corpse is opened complete with no
--- Real (a boss with one corpse only), on leaving the dungeon, or when the pearl
--- is switched off. Credit pairs a cleared Real slot (whose source NPCs all name
--- one key) with a currency gain, oldest with oldest, in either order: no gain
+-- Real (a boss with one corpse only), on leaving the dungeon, when the player
+-- dismisses it (/gpearls reals dismiss), or when the pearl is switched off.
+-- Credit pairs a cleared Real slot (whose source NPCs all name one key) with a
+-- currency gain, oldest with oldest, in either order: no gain
 -- without its own cleared slot is ever credited, and nothing falls back to a
 -- pending boss. Reminders: at most ALERTS per boss, the first WAIT s after the
 -- kill out of combat (else at the fight's end), then at each later fight's end.
@@ -98,7 +99,8 @@ local function db()
     return r
 end
 
--- What was saved: stale or malformed stamps, pending entries and log rows go.
+-- What was saved: stale or malformed stamps, pending entries and log rows go, and
+-- the rows of an NPC the list has since gained.
 function R.Clean()
     local r = db()
     if not r then return end
@@ -115,7 +117,7 @@ function R.Clean()
     end
     r.pending = keep
     local log = {}
-    for _, e in ipairs(r.log) do if type(e) == "table" then log[#log + 1] = e end end
+    for _, e in ipairs(r.log) do if type(e) == "table" and not D.byNpc[e.npc or 0] then log[#log + 1] = e end end
     while #log > R.LOG_MAX do table.remove(log, 1) end
     r.log = log
 end
@@ -248,6 +250,27 @@ local function dropAll()
     state.pending = {}
     state.map = nil
     savePending()
+end
+
+-- The player's own end to the reminders (#218): every pending boss goes, one a restore
+-- still waits for too. None is counted as done: a later kill reminds again.
+function R.Dismiss()
+    R.TryRestore()
+    local names, r = {}, db()
+    for _, key in ipairs(D.keys) do
+        local e = state.pending[key]
+        for _, s in ipairs(not e and not state.restored and r and r.pending or {}) do
+            if type(s) == "table" and s.key == key then e = s end
+        end
+        if e then names[#names + 1] = escape(nameOf(e)) end
+    end
+    state.restored = true
+    dropAll()
+    if #names == 0 then
+        API.Print("Reals: no reminder was waiting.")
+    else
+        API.Print(("Reals: no more reminders for %s, until you kill them again."):format(table.concat(names, ", ")))
+    end
 end
 
 -- A boss settled while a restore still waits: its saved entry goes too, so the
@@ -569,6 +592,7 @@ local function age(e)
 end
 
 local function report(arg)
+    if arg == "dismiss" then R.Dismiss() return end
     if arg == "test" then
         local real = escape(R.RealName())
         local name = D.names.omokk or "Highlord Omokk"
@@ -607,7 +631,7 @@ local function report(arg)
                 R.ALERTS, age(e)))
         end
     end
-    if not any then API.Print("  Waiting: none.") end
+    API.Print(any and "  /gpearls reals dismiss stops these reminders." or "  Waiting: none.")
     local r = db()
     if r and #r.log > 0 then
         API.Print("  A Real from an unlisted NPC (for the boss list):")
@@ -629,6 +653,8 @@ local function configure(panel, refreshers)
     refreshers[#refreshers + 1] = refreshSound
     local test = GP.UI.Button(panel, "Test", 80, function() report("test") end)
     test:SetPoint("TOPLEFT", sound, "BOTTOMLEFT", 4, -10)
+    local dismiss = GP.UI.Button(panel, "Dismiss waiting", 140, R.Dismiss)
+    dismiss:SetPoint("LEFT", test, "RIGHT", 8, 0)
     local note = GP.UI.Label(panel,
         "Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, Stratholme, Sunken Temple, Blackmaw Hold and "
             .. "the Shaper's Terrace, from level 52. A Real is seen taken only from the loot window: one taken while "
@@ -666,9 +692,9 @@ GP.Pearls.Register({
         .. "screen and in your chat, with a sound. The first comes 8 seconds after the kill (or when the fight ends), "
         .. "then one after each later fight, three at most; leaving the dungeon says the ones still waiting. Taking "
         .. "the Real from the loot window ends it and counts the boss as done until the daily reset. Opening that "
-        .. "boss's corpse with no Real on it ends it too. Nothing at the cap. Bosses are recognized by their IDs, "
-        .. "never their names. /gpearls reals shows what's done today and what's waiting. Unverified in every "
-        .. "dungeon but Lower Blackrock Spire.",
+        .. "boss's corpse with no Real on it ends it too, and so does /gpearls reals dismiss, for every "
+        .. "boss waiting. Nothing at the cap. Bosses are recognized by their IDs, never their names. /gpearls reals shows what's done today and what's waiting. Verified in "
+        .. "Lower Blackrock Spire and Stratholme only.",
     default = true,
     category = "Loot & Bags",
     section = "Loot",
@@ -676,7 +702,8 @@ GP.Pearls.Register({
     Enable = enable,
     Disable = disable,
     configure = configure,
-    commands = { reals = { help = "[test] - the bosses done today and waiting, or a test reminder", run = report } },
+    commands = { reals = { run = report,
+        help = "[dismiss or test] - the bosses done today and waiting; end the reminders; a test reminder" } },
 })
 
 R._test = { events = events, state = state }
