@@ -111,6 +111,12 @@ section before changing that file, and update it in the same PR. The pearls are
   TotemCategory tables (`References\Forever\db`, the `wago-tools` skill): every item the client
   marks as a tool (`TotemCategoryID > 0`: picks, knives, hammers, spanners, rods, shaman totems,
   the philosopher's stone). Never edit it; re-run the script on a new build.
+- **The server's hotfixes** (#205): `gen_tools.py` and `gen_restock.py` read each table with the server's hotfixed
+  rows on top (`Tools\wago_tables.py`, through `wago.py where <Table> --hotfix`), since those are what the live client
+  plays with; the generated header names each table's push. Run `wago.py hotfixes <tables> --build <build>` first:
+  a table never checked at the build stops the script (`--no-hotfix`: the build's own rows). The hotfixed ItemSparse also holds rows
+  this client asked the server for, so a later cache can have fewer: **an item the regenerated diff drops is checked
+  before it is accepted**, above all a tool. The other generators read the build's own rows.
 
 ## `Core\Bags.lua`
 

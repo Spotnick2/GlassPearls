@@ -283,7 +283,8 @@ The framework and shared modules are [CORE.md](CORE.md); the index of both is th
 
 - **`Data\Restock.lua`**: **generated** by `Tools\gen_restock.py` (never edit it) from the client's
   Item, ItemSparse, ItemXItemEffect, ItemEffect, SpellEffect, SpellMisc, SpellDuration,
-  SpellReagents, SkillLineAbility and SpellLevels tables: food (use spell aura 84) and water (85; alcohol has
+  SpellReagents, SkillLineAbility and SpellLevels tables, the server's hotfixes included (#205,
+  [CORE.md](CORE.md#coretoolitemslua)): food (use spell aura 84) and water (85; alcohol has
   neither; the Manna Biscuits trigger both), `value` = the total restored (points × duration / 5 s,
   as the tooltips say), `bop` (bind on pickup: Forever's level-1 copies of high-end food are),
   `conjured`; ammo (2 arrows, 3 bullets) with its level; per class the reagents its own spells

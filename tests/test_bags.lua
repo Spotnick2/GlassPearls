@@ -45,6 +45,9 @@ eq(B.Fits(2, 1, B.Snapshot()) and B.Snapshot().stacks[2], nil, "a locked stack i
 WoW.bags[0].items[2].locked = nil
 WoW.bags[1] = nil
 
+-- The tools' data holds the server's hotfixed rows (#205): the build's own don't have this one.
+check(GP.ToolItems[12709] == true, "Pip's Skinner is a tool")
+
 -- Eligibility: grey scope.
 local opts = { scope = "grey", tools = GP.ToolItems, setItems = {}, keep = function() return false end }
 local function why(bag, slot, o)

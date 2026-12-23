@@ -1,6 +1,6 @@
-gen_restock.py, build 1.60.1.71309
+gen_restock.py, build 1.60.1.71619 (hotfixes: itemsparse to push 115258, spelleffect to push 115255)
 
-226 food, 42 water (Manna Biscuits and the like are both), 36 ammo
+226 food, 43 water (Manna Biscuits and the like are both), 40 ammo
 
 Classic vendor lines, value beside required level (each should rise):
   water: Refreshing Spring Water 191@1, Ice Cold Milk 546@5, Melon Juice 1046@15, Sweet Nectar 1679@25, Moonberry Juice 2490@35, Morning Glory Dew 3666@45
