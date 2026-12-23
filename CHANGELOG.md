@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Restock**: food and water values follow the game's December changes (the Manna Biscuits, Essence Mango, Blessed
+  Sunfruit, Morning Glory Dew), and it knows Warm Apple Juice, Precision Arrow, Doomshot, Rockshard Pellets and
+  Miniature Cannon Balls (#205).
+- **Bags full helper** and **sell junk**: six more tools they never destroy or sell: Pip's Skinner, Yeti Skinner,
+  Twilight Forgehammer, Combat Tuning Wrench, Quel'Serrar and Quel'Shalla, the Perfect Darkness (#205).
+
 ## v1.7.1 - 2026-12-17
 
 The junk seller copes with an item you can still trade, and Forever's raids are on the map.

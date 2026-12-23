@@ -15,6 +15,11 @@ eq(D.drink[159] and D.drink[159].value, 191, "  Refreshing Spring Water restores
 check(D.food[2287] ~= nil and D.drink[2287] == nil, "Haunch of Meat is food, not water")
 check(D.drink[19222] == nil and D.food[19222] == nil, "Cheap Beer is neither")
 check(D.food[19301] and D.drink[19301] and D.food[19301].bop and D.drink[19301].bop, "the Alterac Manna Biscuit is both, bind on pickup")
+-- The server's hotfixes are read too (#205): each value differs in the build's own rows.
+eq(D.drink[13724] and D.drink[13724].value, 5514, "Enriched Manna Biscuit's water, hotfixed (71619's own row: 4410)")
+eq(D.food[13724] and D.food[13724].value, 2688, "  its food")
+eq(D.drink[285359] and D.drink[285359].value, 3666, "Warm Apple Juice is water: only the hotfixed rows have it")
+eq(D.ammo[12654] and D.ammo[12654].kind, 2, "Doomshot is an arrow: only the hotfixed rows have it")
 check(D.drink[287964] and D.drink[287964].bop and D.drink[287964].level == 1, "Forever's level-1 Morning Glory Dew is bind on pickup")
 check(D.drink[5350] and D.drink[5350].conjured, "Conjured Water is conjured")
 check(not D.drink[159].bop and not D.drink[159].conjured, "  Refreshing Spring Water is neither")
